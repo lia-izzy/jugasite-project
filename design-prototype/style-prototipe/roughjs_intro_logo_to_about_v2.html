@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>rough — intro logo &rarr; about + orbita · bordo disegnato a mano</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Patrick+Hand&family=Gochi+Hand&family=Shadows+Into+Light&display=swap" rel="stylesheet">
+<body style="margin:0;background:#f4f4f2;font-family:system-ui,sans-serif;display:flex;justify-content:center;padding:2rem 1rem">
+<div style="background:#ffffff;border-radius:12px;padding:1.5rem;display:flex;flex-direction:column;align-items:center;gap:0.75rem;border:0.5px solid #e0e0e0;max-width:1260px;width:100%">
+<svg id="stage" viewBox="0 0 1200 780" style="width:100%;height:auto;overflow:visible"></svg>
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:13px;color:#2c2c2a">
+<span>fase: <span id="state-label" style="font-weight:500">intro</span></span>
+<span style="color:#555">·</span>
+<button id="reset" style="font:inherit;padding:3px 10px;border:1px solid #c9c9c9;border-radius:6px;background:#fafafa;cursor:pointer">&#8635; riavvia intro</button>
+<span style="color:#555">·</span>
+<label for="fps">fps boil</label>
+<input type="range" id="fps" min="4" max="30" step="1" value="16" style="width:110px">
+<span id="fps-out" style="font-weight:500;min-width:20px">16</span>
+<span style="color:#555">·</span>
+<button id="reroll" style="font:inherit;padding:3px 10px;border:1px solid #c9c9c9;border-radius:6px;background:#fafafa;cursor:pointer">&#8635; rigenera satelliti</button>
+<span style="color:#555">·</span>
+<label for="sat-size">grandezza satelliti</label>
+<input type="range" id="sat-size" min="70" max="220" step="10" value="130" style="width:110px">
+<span id="sat-size-out" style="font-weight:500;min-width:26px">130</span>
+</div>
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:13px;color:#2c2c2a">
+<label for="font-sel">font etichette</label>
+<select id="font-sel" style="font:inherit;padding:2px 6px">
+<option>Caveat</option>
+<option>Patrick Hand</option>
+<option>Gochi Hand</option>
+<option>Shadows Into Light</option>
+</select>
+<span style="color:#555">&#183;</span>
+<label for="txt-fps">fps testo</label>
+<input type="range" id="txt-fps" min="1" max="16" step="1" value="6" style="width:110px">
+<span id="txt-fps-out" style="font-weight:500;min-width:20px">6</span>
+<span style="color:#555">&#183;</span>
+<label for="txt-int">intensit&agrave;</label>
+<input type="range" id="txt-int" min="0" max="100" step="5" value="50" style="width:110px">
+<span id="txt-int-out" style="font-weight:500;min-width:26px">50</span>
+</div>
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:13px;color:#2c2c2a">
+<label for="orbit-r">raggio orbita</label>
+<input type="range" id="orbit-r" min="150" max="340" step="10" value="250" style="width:150px">
+<span id="orbit-r-out" style="font-weight:500;min-width:30px">250</span>
+<span style="color:#555">&#183;</span>
+<label for="float-amp">estensione movimento (% cella)</label>
+<input type="range" id="float-amp" min="20" max="100" step="5" value="85" style="width:130px">
+<span id="float-amp-out" style="font-weight:500;min-width:26px">85</span>
+</div>
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:13px;color:#2c2c2a">
+<label for="gif-speed">velocit&agrave; gif</label>
+<input type="range" id="gif-speed" min="0.2" max="3" step="0.1" value="1" style="width:130px">
+<span id="gif-speed-out" style="font-weight:500;min-width:28px">1.0&times;</span>
+<span style="color:#555">&#183;</span>
+<label for="disc-color">sfondo nodo logo</label>
+<input type="color" id="disc-color" value="#EFFF0F" style="width:34px;height:24px;padding:0;border:1px solid #c9c9c9;border-radius:4px;background:none;cursor:pointer">
+</div>
+<div style="font-size:11px;color:#767676;font-style:italic">v2: il bordo del nodo-logo &egrave; <b>un tratto di penna continuo di ~4 giri sovrapposti</b> (come nel video di riferimento: si traccia all'avvio e resta fermo, niente boil), con attacco interno visibile e giri mai coincidenti. <b>Click sul nodo centrale</b>: diventa <b>About</b>, poi spuntano gli altri nodi. Da <i>live</i>: trascina i cerchi, click su un nodo &rarr; satelliti.</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/rough.js/2.1.1/rough.umd.min.js"></script>
+<script>
+const svgNS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('stage');
+const rc = rough.svg(svg);
+const label = document.getElementById('state-label');
+const fpsSlider = document.getElementById('fps');
+const fpsOut = document.getElementById('fps-out');
+const rerollBtn = document.getElementById('reroll');
+const satSizeSlider = document.getElementById('sat-size');
+const satSizeOut = document.getElementById('sat-size-out');
+
+const W = 1200, H = 780;
+const R = 50;
+const SAT_R = R * 0.1;
+const RING_R = 80;
+const RAY_LEN = 55;
+const SAT_COLOR = '#FF8A3D';
+const LINE_DURATION = 450;
+const DRAW_SPEED = RAY_LEN / LINE_DURATION;
+
+// --- intro: dal grande nodo-logo al piccolo About + orbitanti ---
+const INTRO_FACTOR = 3.4;
+const GROW_MS = 750;
+const POP_MS = 520;
+const STAGGER = 170;
+let phase = 'intro';          // 'intro' | 'live'
+let growStart = 0;
+let logoOpacity = 1, aboutLabelOpacity = 0;
+
+// logo: 12 frame estratti dalla gif (playback ricronometrabile, impossibile su una <img> gif)
+const LOGO_FRAMES = Array.from({length: 12}, (_, i) => `logo-frames/${i}.png`);
+const LOGO_FRAME_MS = 110;    // ritardo nativo per frame della gif
+LOGO_FRAMES.forEach(src => { const im = new Image(); im.src = src; }); // preload
+let gifSpeed = 1, gifIdx = 0, lastGif = 0;
+let DISC_FILL = '#EFFF0F';   // sfondo (giallo) del nodo-logo, regolabile da UI
+
+// interpola due colori esadecimali (t=0 -> a, t=1 -> b)
+function hexLerp(a, b, t){
+  const pa = [1,3,5].map(i => parseInt(a.slice(i, i+2), 16));
+  const pb = [1,3,5].map(i => parseInt(b.slice(i, i+2), 16));
+  const c = pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0'));
+  return '#' + c.join('');
+}
+
+const CENTER = { x: W/2, y: H/2 };
+let ORBIT_R = 250;
+let FLOAT_FILL = 0.85;
+const FLOAT_SLOW = 2.5;
+const ORBIT_HALF = 90;
+const ORBIT_SPEED = 0.45;
+
+const HOME_K = 0.025;
+const EDGE_K = 0.05;
+const DMP = 0.86;
+const DRAG_LERP = 0.5;
+const NODE_GAP = 6;
+let dragNode = null, dragInfo = null, justDragged = 0;
+
+const COLORS = { idle: '#6155F5', hover: '#FF8A3D', selected: '#7F77DD' };
+const LABELS = { idle: 'riposo', hover: 'hover', selected: 'selezionato' };
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const MEDIA = '../../juga-space/public/media/';
+const IMG_RATIO = {
+  'ble-ble.jpg':      599/600,
+  'game-over.jpg':    600/450,
+  'dune.jpg':         600/600,
+  'planet-rock.jpg':  600/370,
+  'dancers-map.jpg':  600/425,
+  'giulia.jpg':        600/398
+};
+let SAT_BASE = Number(satSizeSlider.value);
+
+const NODES = [
+  { id:'interactive', name:'Interactive', images:['game-over.jpg'] },
+  { id:'motion',      name:'Motion',      images:['ble-ble.jpg'] },
+  { id:'concept',     name:'Concept',     images:['dune.jpg','planet-rock.jpg','dancers-map.jpg'] },
+  { id:'about',       name:'About',       images:['giulia.jpg'] }
+];
+const about = NODES.find(n => n.id === 'about');
+const orbiters = NODES.filter(n => n.id !== 'about');
+
+const FLOAT_PHASES = [
+  [1.87, 4.64, 6.13, 1.63],
+  [4.12, 1.89, 3.50, 2.48],
+  [1.05, 1.02, 1.31, 5.69],
+  [3.12, 1.38, 5.69, 6.26]
+];
+NODES.forEach((n, i) => {
+  n.seedBase = 100 + i * 1000;
+  n.hovering = false;
+  n.selected = false;
+  n.revealStart = 0;
+  n.appeared = [];
+  n.imgEls = [];
+  n.vx = 0; n.vy = 0;
+  n.scale = n.id === 'about' ? INTRO_FACTOR : 0; // scala visiva: about grande, orbitanti nascosti
+});
+
+about.baseX = about.x = CENTER.x;
+about.baseY = about.y = CENTER.y;
+about.halfX = about.halfY = 16;
+
+function layoutOrbiters(){
+  const N = orbiters.length;
+  orbiters.forEach((n, i) => {
+    const ang = -Math.PI/2 + i * (2*Math.PI / N);
+    n.baseX = CENTER.x + ORBIT_R * Math.cos(ang);
+    n.baseY = CENTER.y + ORBIT_R * Math.sin(ang);
+    if(n.x === undefined){ n.x = n.baseX; n.y = n.baseY; }
+    n.halfX = ORBIT_HALF;
+    n.halfY = ORBIT_HALF;
+  });
+}
+orbiters.forEach((n, i) => {
+  const ph = FLOAT_PHASES[i % FLOAT_PHASES.length];
+  const S = FLOAT_SLOW;
+  n.wx1 = (2*Math.PI)/((7.3 + i*0.9)*S); n.px1 = ph[0];
+  n.wx2 = (2*Math.PI)/((11.1 - i*0.6)*S); n.px2 = ph[1];
+  n.wy1 = (2*Math.PI)/((8.7 + i*0.7)*S); n.py1 = ph[2];
+  n.wy2 = (2*Math.PI)/((12.5 - i*0.8)*S); n.py2 = ph[3];
+});
+{ const ph = FLOAT_PHASES[3], S = FLOAT_SLOW;
+  about.wx1 = (2*Math.PI)/(9.5*S);  about.px1 = ph[0];
+  about.wx2 = (2*Math.PI)/(13.0*S); about.px2 = ph[1];
+  about.wy1 = (2*Math.PI)/(10.5*S); about.py1 = ph[2];
+  about.wy2 = (2*Math.PI)/(14.0*S); about.py2 = ph[3];
+}
+layoutOrbiters();
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+function easeOutBack(t){ const c1 = 1.70158, c3 = c1 + 1; return 1 + c3*Math.pow(t-1,3) + c1*Math.pow(t-1,2); }
+
+const EDGES = orbiters.map(o => [about, o]);
+
+// scale/opacità in funzione della fase e del tempo dal click. Guida solo il
+// disegno; la fisica gira sempre e tiene gli orbitanti (invisibili) alle ancore,
+// così spuntano già in posizione senza voli.
+function updateIntro(now){
+  if(phase === 'intro'){
+    about.scale = INTRO_FACTOR;
+    orbiters.forEach(o => o.scale = 0);
+    logoOpacity = 1; aboutLabelOpacity = 0;
+    return;
+  }
+  const e = now - growStart;
+  const g = clamp(e / GROW_MS, 0, 1);
+  about.scale = INTRO_FACTOR + (1 - INTRO_FACTOR) * easeOutCubic(g);
+  logoOpacity = 1 - clamp(e / (GROW_MS*0.55), 0, 1);
+  aboutLabelOpacity = clamp((e - GROW_MS*0.45) / 300, 0, 1);
+  orbiters.forEach((o, i) => {
+    const st = GROW_MS*0.55 + i*STAGGER;
+    const p = clamp((e - st) / POP_MS, 0, 1);
+    o.scale = p <= 0 ? 0 : clamp(easeOutBack(p), 0, 1.08);
+  });
+}
+
+function floatOffset(n, t){
+  const ox = (n.halfX*FLOAT_FILL) * (0.6*Math.sin(t*n.wx1 + n.px1) + 0.4*Math.sin(t*n.wx2 + n.px2));
+  const oy = (n.halfY*FLOAT_FILL) * (0.6*Math.sin(t*n.wy1 + n.py1) + 0.4*Math.sin(t*n.wy2 + n.py2));
+  return [ox, oy];
+}
+
+function physics(now){
+  const t = now / 1000;
+  NODES.forEach(n => {
+    const [fx, fy] = floatOffset(n, t);
+    n.tx = n.baseX + fx; n.ty = n.baseY + fy;
+    n.fx = 0; n.fy = 0;
+  });
+  NODES.forEach(n => {
+    if(n === dragNode) return;
+    n.fx += (n.tx - n.x) * HOME_K;
+    n.fy += (n.ty - n.y) * HOME_K;
+  });
+  EDGES.forEach(([a, b]) => {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const f = (d - ORBIT_R) * EDGE_K, ux = dx/d, uy = dy/d;
+    if(a !== dragNode){ a.fx += ux*f; a.fy += uy*f; }
+    if(b !== dragNode){ b.fx -= ux*f; b.fy -= uy*f; }
+  });
+  NODES.forEach(n => {
+    if(n === dragNode){
+      const nx = n.x + (dragInfo.curX - n.x) * DRAG_LERP;
+      const ny = n.y + (dragInfo.curY - n.y) * DRAG_LERP;
+      n.vx = nx - n.x; n.vy = ny - n.y;
+      n.x = clamp(nx, R + 20, W - R - 20);
+      n.y = clamp(ny, R + 20, H - R - 20);
+    } else {
+      n.vx = (n.vx + n.fx) * DMP;
+      n.vy = (n.vy + n.fy) * DMP;
+      n.x = clamp(n.x + n.vx, R + 20, W - R - 20);
+      n.y = clamp(n.y + n.vy, R + 20, H - R - 20);
+    }
+  });
+
+  const minD = 2*R + NODE_GAP;
+  for(let i = 0; i < NODES.length; i++) for(let j = i+1; j < NODES.length; j++){
+    const a = NODES[i], b = NODES[j];
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01;
+    if(d < minD){
+      const push = minD - d, ux = dx/d, uy = dy/d;
+      if(a === dragNode){ b.x += ux*push; b.y += uy*push; }
+      else if(b === dragNode){ a.x -= ux*push; a.y -= uy*push; }
+      else { a.x -= ux*push*0.5; a.y -= uy*push*0.5; b.x += ux*push*0.5; b.y += uy*push*0.5; }
+    }
+  }
+  NODES.forEach(n => { n.x = clamp(n.x, R+20, W-R-20); n.y = clamp(n.y, R+20, H-R-20); });
+}
+
+function randomizeSats(){
+  NODES.forEach(n => {
+    const count = n.images.length;
+    const base = Math.atan2(n.y - H/2, n.x - W/2);
+    n.sats = n.images.map((file, i) => {
+      const a = base + i * (2*Math.PI / count);
+      const r = IMG_RATIO[file];
+      const im = r >= 1 ? { w: SAT_BASE, h: SAT_BASE / r } : { w: SAT_BASE * r, h: SAT_BASE };
+      im.href = MEDIA + file;
+      im.borderDuration = 2 * (im.w + im.h) / DRAW_SPEED;
+      return { baseA: a, im, ray: RAY_LEN + (i % 2) * 48 };
+    });
+  });
+}
+
+function getPaths(el){
+  const inner = el.querySelectorAll ? el.querySelectorAll('path') : [];
+  if(inner.length) return Array.from(inner);
+  return el.tagName && el.tagName.toLowerCase() === 'path' ? [el] : [];
+}
+function dirKey(s){
+  return Math.abs(s.dx) >= Math.abs(s.dy) ? (s.dx > 0 ? 'e' : 'w') : (s.dy > 0 ? 's' : 'n');
+}
+function cornersFor(key, box){
+  const { bx, by, w, h } = box;
+  const TL={x:bx,y:by}, TR={x:bx+w,y:by}, BR={x:bx+w,y:by+h}, BL={x:bx,y:by+h};
+  if(key === 'n') return { anchor:{x:bx+w/2,y:by+h}, order:[BR,TR,TL,BL] };
+  if(key === 'e') return { anchor:{x:bx,y:by+h/2},   order:[TL,TR,BR,BL] };
+  if(key === 's') return { anchor:{x:bx+w/2,y:by},   order:[TL,BL,BR,TR] };
+  return { anchor:{x:bx+w,y:by+h/2}, order:[TR,TL,BL,BR] };
+}
+function nodeState(n){
+  if(n.selected) return 'selected';
+  if(n.hovering) return 'hover';
+  return 'idle';
+}
+
+let boilSeed = 1;
+let ms = 1000 / Number(fpsSlider.value);
+let lastDraw = 0;
+
+function mkLayer(){
+  const g = document.createElementNS(svgNS, 'g');
+  g.setAttribute('style', 'pointer-events:none');
+  svg.appendChild(g);
+  return g;
+}
+const connLayer = mkLayer();
+const boilGroup = mkLayer();
+
+// logo clippato a cerchio, sopra il cerchio di About; sfuma durante il restringimento.
+const defs = document.createElementNS(svgNS, 'defs');
+svg.appendChild(defs);
+const logoClip = document.createElementNS(svgNS, 'clipPath');
+logoClip.id = 'logoClip';
+const logoClipC = document.createElementNS(svgNS, 'circle');
+logoClip.appendChild(logoClipC);
+defs.appendChild(logoClip);
+const logoLayer = mkLayer();
+// nessun disco liscio: lo sfondo del logo È il cerchio boil di About (colorato DISC_FILL),
+// così il giallo è animato/disegnato a mano e arriva al bordo esterno. Il logo (png a
+// sfondo trasparente) ci sta sopra clippato.
+const logoImg = document.createElementNS(svgNS, 'image');
+logoImg.setAttribute('href', LOGO_FRAMES[0]);
+logoImg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+logoImg.setAttribute('clip-path', 'url(#logoClip)');
+logoLayer.appendChild(logoImg);
+
+// bordo del nodo-logo: NON un cerchio rough rigenerato ogni frame di boil, ma
+// un'unica polilinea attorno al cerchio unitario con wobble di raggio (la mano
+// non fa mai un cerchio perfetto), leggera deriva e overshoot oltre i 360°
+// (la mano ripassa l'attacco). Rivelata una volta con dashoffset come un tratto
+// di penna; poi resta ferma. Scalata al raggio corrente in updateLogo.
+const logoBorder = document.createElementNS(svgNS, 'path');
+logoBorder.setAttribute('fill', 'none');
+logoBorder.setAttribute('stroke', '#404040');
+logoBorder.setAttribute('stroke-width', 2.2); // linea fine: i ~4 giri sovrapposti danno già corpo
+logoBorder.setAttribute('stroke-linecap', 'round');
+logoBorder.setAttribute('stroke-linejoin', 'round');
+logoBorder.setAttribute('vector-effect', 'non-scaling-stroke');
+logoLayer.appendChild(logoBorder);
+// il tracciamento avviene in tempo reale nel loop di render (come le linee dei
+// satelliti in updateReveal): progresso = tempo trascorso / durata, applicato
+// via dashoffset ad ogni frame di boil — niente transition CSS.
+const BORDER_DRAW_MS = 1900;  // ~4 giri a velocità di mano costante
+let logoBorderLen = 0, borderDrawStart = 0;
+
+function genHandBorder(){
+  // come nel video di riferimento (line_draw.mp4): la mano non fa un giro solo,
+  // ma ~4 giri continui che si sovrappongono senza mai coincidere. L'attacco
+  // parte un filo più interno (il ricciolo resta visibile dentro), i giri
+  // successivi si allargano; il centro deriva piano, così nessun giro condivide
+  // esattamente centro e raggio dei precedenti. Tratto unico, velocità costante.
+  const start = Math.random() * 2 * Math.PI;
+  const loops = 3.6 + Math.random() * 0.8;          // giri totali
+  const total = loops * 2 * Math.PI;
+  const p1 = Math.random()*6.28, p2 = Math.random()*6.28,
+        p3 = Math.random()*6.28, p4 = Math.random()*6.28;
+  const STEPS = Math.round(110 * loops), pts = [];
+  for(let i = 0; i <= STEPS; i++){
+    const t = i/STEPS, a = start + t*total;
+    const grow = 0.90 + 0.10 * Math.min(t*loops, 1); // primo giro più stretto, poi si assesta
+    // frequenze non intere: il wobble non si ripete mai uguale al giro dopo
+    const r = grow + 0.035*Math.sin(1.7*a + p1) + 0.018*Math.sin(4.3*a + p2);
+    const cx = 0.05*Math.sin(0.9*a + p3), cy = 0.05*Math.sin(1.3*a + p4);
+    pts.push(`${(cx + Math.cos(a)*r).toFixed(4)} ${(cy + Math.sin(a)*r*1.04).toFixed(4)}`);
+  }
+  logoBorder.setAttribute('d', 'M' + pts.join(' L'));
+  logoBorderLen = logoBorder.getTotalLength();
+  logoBorder.style.strokeDasharray = logoBorderLen;
+  logoBorder.style.strokeDashoffset = REDUCED ? 0 : logoBorderLen;
+  borderDrawStart = performance.now();
+}
+
+const labelLayer = mkLayer();
+const lineLayer = mkLayer();
+NODES.forEach(n => { n.revealGroup = mkLayer(); });
+const borderLayer = mkLayer();
+
+const fontSel = document.getElementById('font-sel');
+const txtFps = document.getElementById('txt-fps');
+const txtFpsOut = document.getElementById('txt-fps-out');
+const txtInt = document.getElementById('txt-int');
+const txtIntOut = document.getElementById('txt-int-out');
+const FONT_SIZE = { 'Caveat': 22, 'Patrick Hand': 17, 'Gochi Hand': 17, 'Shadows Into Light': 19 };
+let textMs = 1000 / Number(txtFps.value);
+let lastText = 0;
+
+NODES.forEach(n => {
+  const t = document.createElementNS(svgNS, 'text');
+  t.setAttribute('x', n.x); t.setAttribute('y', n.y + 6);
+  t.setAttribute('text-anchor', 'middle');
+  t.textContent = n.name;
+  labelLayer.appendChild(t);
+  n.labelEl = t;
+});
+function applyFont(){
+  const f = fontSel.value;
+  NODES.forEach(n => { n.labelEl.style.font = `600 ${FONT_SIZE[f]}px "${f}", cursive`; });
+}
+applyFont();
+
+function jitterLabels(){
+  const k = Number(txtInt.value) / 100;
+  NODES.forEach(n => {
+    const rot = Array.from(n.name, () => ((Math.random() * 2 - 1) * 8 * k).toFixed(1)).join(' ');
+    n.labelEl.setAttribute('rotate', rot);
+    const dx = (Math.random() * 2 - 1) * 2 * k;
+    const dy = (Math.random() * 2 - 1) * 2 * k;
+    const tilt = (Math.random() * 2 - 1) * 2.5 * k;
+    n.labelEl.setAttribute('transform', `translate(${dx.toFixed(1)} ${dy.toFixed(1)}) rotate(${tilt.toFixed(1)} ${n.x} ${n.y})`);
+  });
+}
+
+function satAngle(n, s, now){
+  const spin = REDUCED ? 0 : (now / 1000) * ORBIT_SPEED;
+  return s.baseA + spin;
+}
+function satPoints(n, now){
+  return n.sats.map(s => {
+    const a = satAngle(n, s, now);
+    const dx = Math.cos(a), dy = Math.sin(a);
+    return { ...s, dx, dy, sx: n.x + RING_R * dx, sy: n.y + RING_R * dy };
+  });
+}
+
+function drawBoil(now){
+  boilGroup.replaceChildren();
+  NODES.forEach((n) => {
+    const vr = R * n.scale;
+    if(vr < 0.5){ n.labelEl.style.opacity = 0; return; }
+    const state = nodeState(n);
+    // dot-satelliti orbitanti attorno ai nodi (come nel riferimento), tranne il grande logo in intro
+    if(!(phase === 'intro' && n === about) && vr >= R*0.5){
+      satPoints(n, now).forEach((p, i) => {
+        boilGroup.appendChild(rc.circle(p.sx, p.sy, SAT_R*2, {
+          fill: SAT_COLOR, fillStyle:'solid', stroke:'none', roughness:2, bowing:2,
+          seed: boilSeed + n.seedBase + i*13
+        }));
+      });
+    }
+    // About: sfondo giallo (DISC_FILL) mentre il logo è visibile, poi vira al viola idle.
+    // In intro il bordo boil è spento: al suo posto c'è logoBorder, la linea fissa
+    // disegnata a mano (il boil resta solo sul riempimento).
+    const fill = n === about ? hexLerp(COLORS[state], DISC_FILL, logoOpacity) : COLORS[state];
+    const stroke = (n === about && phase === 'intro') ? 'none' : '#404040';
+    boilGroup.appendChild(rc.circle(n.x, n.y, vr*2, {
+      fill, fillStyle:'solid', stroke, strokeWidth:2.5,
+      roughness:2.2, bowing:3, seed: boilSeed + n.seedBase
+    }));
+    n.labelEl.style.fill = state === 'hover' ? '#1a1a1a' : '#ffffff';
+    n.labelEl.style.opacity = n === about ? aboutLabelOpacity : clamp(n.scale, 0, 1);
+  });
+}
+
+function updateConnections(now){
+  connLayer.replaceChildren();
+  const a = about;
+  const aR = R * a.scale;
+  orbiters.forEach((b, idx) => {
+    if(b.scale < 0.03) return;
+    const bR = R * b.scale;
+    const ux = (b.x - a.x), uy = (b.y - a.y);
+    const len = Math.hypot(ux, uy) || 1;
+    const nx = ux / len, ny = uy / len;
+    const ax = a.x + aR * nx,  ay = a.y + aR * ny;
+    const bx = b.x - bR * nx,  by = b.y - bR * ny;
+    const el = rc.line(ax, ay, bx, by, {
+      stroke:'#404040', strokeWidth:2.5, roughness:2.2, bowing:2.5,
+      seed: boilSeed + idx*131 + 17, disableMultiStroke: true
+    });
+    getPaths(el).forEach(pp => { pp.style.strokeDasharray = '9 7'; pp.style.opacity = clamp(b.scale, 0, 1); });
+    connLayer.appendChild(el);
+  });
+}
+
+function updateReveal(now){
+  lineLayer.replaceChildren();
+  borderLayer.replaceChildren();
+  NODES.filter(n => n.selected).forEach(n => {
+    const elapsed = REDUCED ? Infinity : now - n.revealStart;
+    const lineProgress = Math.min(elapsed / LINE_DURATION, 1);
+    satPoints(n, now).forEach((p, i) => {
+      const x1 = n.x + (RING_R + SAT_R) * p.dx,          y1 = n.y + (RING_R + SAT_R) * p.dy;
+      const x2 = n.x + (RING_R + SAT_R + p.ray) * p.dx,  y2 = n.y + (RING_R + SAT_R + p.ray) * p.dy;
+      const lineEl = rc.line(x1, y1, x2, y2, {
+        stroke:'#404040', strokeWidth:2, roughness:1.8, bowing:1,
+        seed: boilSeed + n.seedBase + i*17 + 3, disableMultiStroke: true
+      });
+      getPaths(lineEl).forEach(pp => {
+        const len = pp.getTotalLength();
+        pp.style.strokeDasharray = len;
+        pp.style.strokeDashoffset = len * (1 - lineProgress);
+      });
+      lineLayer.appendChild(lineEl);
+      const borderElapsed = elapsed - LINE_DURATION;
+      if(borderElapsed >= 0){
+        const im = p.im;
+        const off = (Math.abs(p.dx) * im.w + Math.abs(p.dy) * im.h) / 2;
+        const cx = x2 + off * p.dx, cy = y2 + off * p.dy;
+        const box = { bx: cx - im.w/2, by: cy - im.h/2, w: im.w, h: im.h };
+        if(!n.appeared[i]){
+          const imageEl = document.createElementNS(svgNS, 'image');
+          imageEl.setAttribute('href', p.im.href);
+          imageEl.setAttribute('width', box.w); imageEl.setAttribute('height', box.h);
+          imageEl.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+          n.revealGroup.appendChild(imageEl);
+          n.imgEls[i] = imageEl;
+          n.appeared[i] = true;
+        }
+        n.imgEls[i].setAttribute('x', box.bx);
+        n.imgEls[i].setAttribute('y', box.by);
+        const borderProgress = Math.min(borderElapsed / p.im.borderDuration, 1);
+        const { anchor, order } = cornersFor(dirKey(p), box);
+        const pts = [anchor, ...order, anchor].map(pt => [pt.x, pt.y]);
+        const borderEl = rc.linearPath(pts, {
+          stroke:'#404040', strokeWidth:2.5, roughness:2.2, bowing:2.5,
+          seed: boilSeed + n.seedBase + i*23 + 7, disableMultiStroke: true
+        });
+        getPaths(borderEl).forEach(pp => {
+          const len = pp.getTotalLength();
+          pp.style.strokeDasharray = len;
+          pp.style.strokeDashoffset = len * (1 - borderProgress);
+        });
+        borderLayer.appendChild(borderEl);
+      }
+    });
+  });
+}
+
+function startReveal(n){
+  n.revealStart = performance.now();
+  n.appeared = n.sats.map(() => false);
+  n.imgEls = n.sats.map(() => null);
+}
+function clearReveal(n){
+  while(n.revealGroup.firstChild) n.revealGroup.removeChild(n.revealGroup.firstChild);
+  n.appeared = []; n.imgEls = [];
+}
+
+function updateLogo(now){
+  const vr = R * about.scale;
+  const lr = vr * 0.82;
+  // tracciamento del bordo in tempo reale, come le linee reveal dei satelliti
+  if(logoBorderLen && !REDUCED){
+    const progress = Math.min((now - borderDrawStart) / BORDER_DRAW_MS, 1);
+    logoBorder.style.strokeDashoffset = logoBorderLen * (1 - progress);
+  }
+  logoClipC.setAttribute('cx', about.x); logoClipC.setAttribute('cy', about.y); logoClipC.setAttribute('r', lr);
+  logoImg.setAttribute('x', about.x - lr); logoImg.setAttribute('y', about.y - lr);
+  logoImg.setAttribute('width', lr*2); logoImg.setAttribute('height', lr*2);
+  // la polilinea è sul cerchio unitario: la porto sul nodo scalandola al raggio pieno
+  logoBorder.setAttribute('transform', `translate(${about.x} ${about.y}) scale(${vr})`);
+  logoLayer.style.opacity = logoOpacity;
+  logoLayer.style.display = logoOpacity <= 0.01 ? 'none' : '';
+}
+
+function render(now){
+  NODES.forEach(n => {
+    n.labelEl.setAttribute('x', n.x);
+    n.labelEl.setAttribute('y', n.y + 6);
+    n.hitEl.setAttribute('cx', n.x);
+    n.hitEl.setAttribute('cy', n.y);
+    n.hitEl.setAttribute('r', n === about ? R * about.scale + 8 : (phase === 'intro' ? 0 : R + 8));
+  });
+  drawBoil(now);
+  updateConnections(now);
+  updateReveal(now);
+  updateLogo(now);
+}
+
+function frame(now){
+  updateIntro(now);
+  physics(now);
+  if(now - lastDraw >= ms){ render(now); boilSeed++; lastDraw = now; }
+  if(now - lastText >= textMs){ jitterLabels(); lastText = now; }
+  // playback gif ricronometrato: avanza il frame solo mentre il logo è visibile
+  if(logoOpacity > 0.01 && now - lastGif >= LOGO_FRAME_MS / gifSpeed){
+    gifIdx = (gifIdx + 1) % LOGO_FRAMES.length;
+    logoImg.setAttribute('href', LOGO_FRAMES[gifIdx]);
+    lastGif = now;
+  }
+  requestAnimationFrame(frame);
+}
+
+const hitLayer = document.createElementNS(svgNS, 'g');
+NODES.forEach(n => {
+  const hit = document.createElementNS(svgNS, 'circle');
+  hit.setAttribute('cx', n.x); hit.setAttribute('cy', n.y); hit.setAttribute('r', R + 8);
+  hit.setAttribute('fill', 'transparent');
+  hit.setAttribute('style', `cursor:${n === about ? 'pointer' : 'default'};pointer-events:all;touch-action:none`);
+  hit.addEventListener('pointerenter', e => {
+    if(phase !== 'live') return;
+    if(e.pointerType === 'mouse' || e.pointerType === 'pen'){ n.hovering = true; sync(n); }
+  });
+  hit.addEventListener('pointerleave', e => {
+    if(e.pointerType === 'mouse' || e.pointerType === 'pen'){ n.hovering = false; sync(n); }
+  });
+  hit.addEventListener('pointerdown', e => {
+    if(phase !== 'live') return; // in intro: nessun drag, solo il click d'ingresso
+    if(e.pointerType === 'mouse' && e.button !== 0) return;
+    const p = toSvg(e);
+    dragNode = n;
+    dragInfo = { offX: n.x - p.x, offY: n.y - p.y, sx: p.x, sy: p.y, curX: n.x, curY: n.y, moved: false };
+    e.preventDefault();
+  });
+  hit.addEventListener('click', () => {
+    if(phase === 'intro'){ if(n === about) enterLive(); return; }
+    if(justDragged && performance.now() - justDragged < 250) return;
+    const wasSelected = n.selected;
+    NODES.forEach(o => { if(o.selected){ o.selected = false; clearReveal(o); } });
+    n.selected = !wasSelected;
+    if(n.selected){ startReveal(n); }
+    sync(n);
+  });
+  hitLayer.appendChild(hit);
+  n.hitEl = hit;
+});
+svg.appendChild(hitLayer);
+
+function enterLive(){
+  if(phase !== 'intro') return;
+  phase = 'live';
+  label.textContent = 'live';
+  NODES.forEach(n => n.hitEl.style.cursor = 'grab');
+  growStart = performance.now();
+  if(REDUCED){
+    growStart -= (GROW_MS + orbiters.length*STAGGER + POP_MS + 100); // salto allo stato finale
+    updateIntro(performance.now());
+    render(performance.now());
+  }
+}
+
+function toSvg(e){
+  const pt = svg.createSVGPoint();
+  pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  return { x: p.x, y: p.y };
+}
+window.addEventListener('pointermove', e => {
+  if(!dragNode) return;
+  const p = toSvg(e);
+  dragInfo.curX = p.x + dragInfo.offX;
+  dragInfo.curY = p.y + dragInfo.offY;
+  if(Math.hypot(p.x - dragInfo.sx, p.y - dragInfo.sy) > 6) dragInfo.moved = true;
+});
+window.addEventListener('pointerup', () => {
+  if(!dragNode) return;
+  if(dragInfo.moved) justDragged = performance.now();
+  dragNode = null; dragInfo = null;
+});
+
+function sync(n){
+  if(phase === 'live') label.textContent = `${n.name} — ${LABELS[nodeState(n)]}`;
+  if(REDUCED) render(performance.now());
+}
+
+fpsSlider.addEventListener('input', () => {
+  fpsOut.textContent = fpsSlider.value;
+  ms = 1000 / Number(fpsSlider.value);
+});
+fontSel.addEventListener('change', applyFont);
+txtFps.addEventListener('input', () => {
+  txtFpsOut.textContent = txtFps.value;
+  textMs = 1000 / Number(txtFps.value);
+});
+txtInt.addEventListener('input', () => {
+  txtIntOut.textContent = txtInt.value;
+  if(REDUCED || Number(txtInt.value) === 0) jitterLabels();
+});
+
+const orbitR = document.getElementById('orbit-r');
+const orbitROut = document.getElementById('orbit-r-out');
+const floatAmp = document.getElementById('float-amp');
+const floatAmpOut = document.getElementById('float-amp-out');
+orbitR.addEventListener('input', () => {
+  orbitROut.textContent = orbitR.value;
+  ORBIT_R = Number(orbitR.value);
+  layoutOrbiters();
+  if(REDUCED) render(performance.now());
+});
+floatAmp.addEventListener('input', () => {
+  floatAmpOut.textContent = floatAmp.value;
+  FLOAT_FILL = Number(floatAmp.value) / 100;
+});
+
+// velocità gif e colore sfondo del nodo-logo
+const gifSpeedSlider = document.getElementById('gif-speed');
+const gifSpeedOut = document.getElementById('gif-speed-out');
+gifSpeedSlider.addEventListener('input', () => {
+  gifSpeed = Number(gifSpeedSlider.value);
+  gifSpeedOut.textContent = gifSpeed.toFixed(1) + '×';
+});
+const discColor = document.getElementById('disc-color');
+discColor.addEventListener('input', () => {
+  DISC_FILL = discColor.value;
+  if(REDUCED) render(performance.now());
+});
+
+function resetSats(){
+  NODES.forEach(n => { n.selected = false; clearReveal(n); });
+  randomizeSats();
+  if(phase === 'live') label.textContent = '—';
+  if(REDUCED) render(performance.now());
+}
+rerollBtn.addEventListener('click', resetSats);
+satSizeSlider.addEventListener('input', () => {
+  satSizeOut.textContent = satSizeSlider.value;
+  SAT_BASE = Number(satSizeSlider.value);
+  resetSats();
+});
+
+document.getElementById('reset').addEventListener('click', () => {
+  phase = 'intro';
+  label.textContent = 'intro';
+  logoOpacity = 1; aboutLabelOpacity = 0; gifIdx = 0;
+  NODES.forEach(n => { n.selected = false; n.hovering = false; clearReveal(n); });
+  about.scale = INTRO_FACTOR; orbiters.forEach(o => o.scale = 0);
+  NODES.forEach(n => n.hitEl.style.cursor = (n === about ? 'pointer' : 'default'));
+  randomizeSats();
+  genHandBorder(); // nuovo tratto a mano ad ogni riavvio
+  render(performance.now());
+});
+
+randomizeSats();
+genHandBorder();
+render(performance.now());
+jitterLabels();
+if(!REDUCED) requestAnimationFrame(frame);
+</script>
+</body>
+</html>

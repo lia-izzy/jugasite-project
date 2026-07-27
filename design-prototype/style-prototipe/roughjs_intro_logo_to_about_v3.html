@@ -1,0 +1,970 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>rough — intro logo &rarr; about + orbita · bordo p5 scarabocchio vivo</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Patrick+Hand&family=Gochi+Hand&family=Shadows+Into+Light&display=swap" rel="stylesheet">
+<body style="margin:0;background:#f4f4f2;font-family:system-ui,sans-serif;display:flex;justify-content:center;padding:2rem 1rem">
+<div style="background:#ffffff;border-radius:12px;padding:1.5rem;display:flex;flex-direction:column;align-items:center;gap:0.75rem;border:0.5px solid #e0e0e0;max-width:1260px;width:100%">
+<div id="stage-wrap" style="position:relative;width:100%">
+<svg id="stage" viewBox="0 0 1200 780" style="width:100%;height:auto;overflow:visible;display:block"></svg>
+</div>
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:13px;color:#2c2c2a">
+<span>fase: <span id="state-label" style="font-weight:500">intro</span></span>
+<span style="color:#555">·</span>
+<button id="reset" style="font:inherit;padding:3px 10px;border:1px solid #c9c9c9;border-radius:6px;background:#fafafa;cursor:pointer">&#8635; riavvia intro</button>
+<span style="color:#555">·</span>
+<label for="fps">fps boil</label>
+<input type="range" id="fps" min="4" max="30" step="1" value="16" style="width:110px">
+<span id="fps-out" style="font-weight:500;min-width:20px">16</span>
+<span style="color:#555">·</span>
+<button id="reroll" style="font:inherit;padding:3px 10px;border:1px solid #c9c9c9;border-radius:6px;background:#fafafa;cursor:pointer">&#8635; rigenera satelliti</button>
+<span style="color:#555">·</span>
+<label for="sat-size">grandezza satelliti</label>
+<input type="range" id="sat-size" min="70" max="220" step="10" value="130" style="width:110px">
+<span id="sat-size-out" style="font-weight:500;min-width:26px">130</span>
+<span style="color:#555">&#183;</span>
+<label for="prev-size">grandezza preview</label>
+<input type="range" id="prev-size" min="8" max="64" step="2" value="10" style="width:110px">
+<span id="prev-size-out" style="font-weight:500;min-width:20px">10</span>
+</div>
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:13px;color:#2c2c2a">
+<label for="font-sel">font etichette</label>
+<select id="font-sel" style="font:inherit;padding:2px 6px">
+<option>Caveat</option>
+<option>Patrick Hand</option>
+<option>Gochi Hand</option>
+<option>Shadows Into Light</option>
+</select>
+<span style="color:#555">&#183;</span>
+<label for="txt-fps">fps testo</label>
+<input type="range" id="txt-fps" min="1" max="16" step="1" value="6" style="width:110px">
+<span id="txt-fps-out" style="font-weight:500;min-width:20px">6</span>
+<span style="color:#555">&#183;</span>
+<label for="txt-int">intensit&agrave;</label>
+<input type="range" id="txt-int" min="0" max="100" step="5" value="50" style="width:110px">
+<span id="txt-int-out" style="font-weight:500;min-width:26px">50</span>
+</div>
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:13px;color:#2c2c2a">
+<label for="orbit-r">raggio orbita</label>
+<input type="range" id="orbit-r" min="150" max="340" step="10" value="250" style="width:150px">
+<span id="orbit-r-out" style="font-weight:500;min-width:30px">250</span>
+<span style="color:#555">&#183;</span>
+<label for="float-amp">estensione movimento (% cella)</label>
+<input type="range" id="float-amp" min="20" max="100" step="5" value="85" style="width:130px">
+<span id="float-amp-out" style="font-weight:500;min-width:26px">85</span>
+</div>
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:13px;color:#2c2c2a">
+<label for="gif-speed">velocit&agrave; gif</label>
+<input type="range" id="gif-speed" min="0.2" max="3" step="0.1" value="1" style="width:130px">
+<span id="gif-speed-out" style="font-weight:500;min-width:28px">1.0&times;</span>
+<span style="color:#555">&#183;</span>
+<label for="disc-color">sfondo nodo logo</label>
+<input type="color" id="disc-color" value="#EFFF0F" style="width:34px;height:24px;padding:0;border:1px solid #c9c9c9;border-radius:4px;background:none;cursor:pointer">
+<span style="color:#555">&#183;</span>
+<label for="pen-speed">velocit&agrave; tratto</label>
+<input type="range" id="pen-speed" min="0.5" max="6" step="0.1" value="3.5" style="width:110px">
+<span id="pen-speed-out" style="font-weight:500;min-width:26px">3.5</span>
+<span style="color:#555">&#183;</span>
+<label for="vis-loops">giri visibili</label>
+<input type="range" id="vis-loops" min="2" max="8" step="0.5" value="4.5" style="width:110px">
+<span id="vis-loops-out" style="font-weight:500;min-width:26px">4.5</span>
+<span style="color:#555">&#183;</span>
+<label for="zoom-ms">durata zoom (ms)</label>
+<input type="range" id="zoom-ms" min="400" max="4000" step="100" value="1600" style="width:130px">
+<span id="zoom-ms-out" style="font-weight:500;min-width:34px">1600</span>
+</div>
+<div style="font-size:11px;color:#767676;font-style:italic">v3: il bordo del nodo-logo &egrave; <b>una linea viva p5.js</b>: nasce da un punto unico, gira all'infinito attorno al logo e la coda si cancella dietro la testa &mdash; sempre ~4-5 giri visibili, mai coincidenti. Regola <i>velocit&agrave; tratto</i> e <i>giri visibili</i>. Attorno al logo orbitano <b>3 mini-satelliti</b> (Concept, Interactive, Motion). <b>Click sul nodo centrale</b>: zoom &mdash; il logo diventa <b>About</b> mentre i mini crescono fino ai cerchi finali e compaiono le tratteggiate. Da <i>live</i>: trascina i cerchi; <b>click su Interactive/Concept/Motion</b> &rarr; il cerchio cresce al centro e le sue preview si allargano sull'anello (click sul cerchio per tornare); click su About &rarr; fan immagini.</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/rough.js/2.1.1/rough.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+<script>
+const svgNS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('stage');
+const rc = rough.svg(svg);
+const label = document.getElementById('state-label');
+const fpsSlider = document.getElementById('fps');
+const fpsOut = document.getElementById('fps-out');
+const rerollBtn = document.getElementById('reroll');
+const satSizeSlider = document.getElementById('sat-size');
+const satSizeOut = document.getElementById('sat-size-out');
+
+const W = 1200, H = 780;
+const R = 50;
+const SAT_R = R * 0.1;
+const RING_R = 80;
+const RAY_LEN = 55;
+const SAT_COLOR = '#FF8A3D';
+const LINE_DURATION = 450;
+const DRAW_SPEED = RAY_LEN / LINE_DURATION;
+
+// --- intro: dal grande nodo-logo al piccolo About + orbitanti ---
+const INTRO_FACTOR = 3.4;
+let GROW_MS = 1600;        // durata dello zoom intro -> live (regolabile da UI)
+const SAT_MINI = 0.18;     // scala dei mini-satelliti attorno al logo in intro
+const SAT_RING_GAP = 28;   // distanza dei mini-satelliti dal bordo del logo
+let phase = 'intro';          // 'intro' | 'live' | 'focus'
+let growStart = 0;
+let logoOpacity = 1, aboutLabelOpacity = 0;
+
+// livello 2 (focus): click su uno dei tre cerchi -> cresce a dimensione logo al
+// centro, il resto sfuma, le sue preview si allargano sull'anello con tratteggiate.
+let focusNode = null, focusStart = 0, focusDir = 1, focusT = 0;
+
+// logo: 12 frame estratti dalla gif (playback ricronometrabile, impossibile su una <img> gif)
+const LOGO_FRAMES = Array.from({length: 12}, (_, i) => `logo-frames/${i}.png`);
+const LOGO_FRAME_MS = 110;    // ritardo nativo per frame della gif
+LOGO_FRAMES.forEach(src => { const im = new Image(); im.src = src; }); // preload
+let gifSpeed = 1, gifIdx = 0, lastGif = 0;
+let DISC_FILL = '#EFFF0F';   // sfondo (giallo) del nodo-logo, regolabile da UI
+
+// interpola due colori esadecimali (t=0 -> a, t=1 -> b)
+function hexLerp(a, b, t){
+  const pa = [1,3,5].map(i => parseInt(a.slice(i, i+2), 16));
+  const pb = [1,3,5].map(i => parseInt(b.slice(i, i+2), 16));
+  const c = pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0'));
+  return '#' + c.join('');
+}
+
+const CENTER = { x: W/2, y: H/2 };
+let ORBIT_R = 250;
+let FLOAT_FILL = 0.85;
+const FLOAT_SLOW = 2.5;
+const ORBIT_HALF = 90;
+const ORBIT_SPEED = 0.45;
+
+const HOME_K = 0.025;
+const EDGE_K = 0.05;
+const DMP = 0.86;
+const DRAG_LERP = 0.5;
+const NODE_GAP = 6;
+let dragNode = null, dragInfo = null, justDragged = 0;
+
+const COLORS = { idle: '#6155F5', hover: '#FF8A3D', selected: '#7F77DD' };
+const LABELS = { idle: 'riposo', hover: 'hover', selected: 'selezionato' };
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const MEDIA = '../../juga-space/public/media/';
+const IMG_RATIO = {
+  'ble-ble.jpg':      599/600,
+  'game-over.jpg':    600/450,
+  'dune.jpg':         600/600,
+  'planet-rock.jpg':  600/370,
+  'dancers-map.jpg':  600/425,
+  'giulia.jpg':        600/398
+};
+let SAT_BASE = Number(satSizeSlider.value);
+let PREV_SIZE = 10; // lato lungo delle mini-preview orbitanti (regolabile da UI)
+
+const NODES = [
+  { id:'interactive', name:'Interactive', images:['game-over.jpg'] },
+  { id:'motion',      name:'Motion',      images:['ble-ble.jpg'] },
+  { id:'concept',     name:'Concept',     images:['dune.jpg','planet-rock.jpg','dancers-map.jpg'] },
+  { id:'about',       name:'About',       images:['giulia.jpg'] }
+];
+const about = NODES.find(n => n.id === 'about');
+const orbiters = NODES.filter(n => n.id !== 'about');
+
+const FLOAT_PHASES = [
+  [1.87, 4.64, 6.13, 1.63],
+  [4.12, 1.89, 3.50, 2.48],
+  [1.05, 1.02, 1.31, 5.69],
+  [3.12, 1.38, 5.69, 6.26]
+];
+NODES.forEach((n, i) => {
+  n.seedBase = 100 + i * 1000;
+  n.hovering = false;
+  n.selected = false;
+  n.revealStart = 0;
+  n.appeared = [];
+  n.imgEls = [];
+  n.vx = 0; n.vy = 0;
+  n.scale = n.id === 'about' ? INTRO_FACTOR : SAT_MINI; // about grande, orbitanti mini
+  n.pinned = n.id !== 'about'; // in intro gli orbitanti sono pilotati sull'anello del logo
+  n.morphT = 0;                // 0 = mini-satellite, 1 = cerchio pieno (guida linee/etichette)
+});
+
+about.baseX = about.x = CENTER.x;
+about.baseY = about.y = CENTER.y;
+about.halfX = about.halfY = 16;
+
+function layoutOrbiters(){
+  const N = orbiters.length;
+  orbiters.forEach((n, i) => {
+    const ang = -Math.PI/2 + i * (2*Math.PI / N);
+    n.baseX = CENTER.x + ORBIT_R * Math.cos(ang);
+    n.baseY = CENTER.y + ORBIT_R * Math.sin(ang);
+    if(n.x === undefined){ n.x = n.baseX; n.y = n.baseY; }
+    n.halfX = ORBIT_HALF;
+    n.halfY = ORBIT_HALF;
+  });
+}
+orbiters.forEach((n, i) => {
+  const ph = FLOAT_PHASES[i % FLOAT_PHASES.length];
+  const S = FLOAT_SLOW;
+  n.wx1 = (2*Math.PI)/((7.3 + i*0.9)*S); n.px1 = ph[0];
+  n.wx2 = (2*Math.PI)/((11.1 - i*0.6)*S); n.px2 = ph[1];
+  n.wy1 = (2*Math.PI)/((8.7 + i*0.7)*S); n.py1 = ph[2];
+  n.wy2 = (2*Math.PI)/((12.5 - i*0.8)*S); n.py2 = ph[3];
+});
+{ const ph = FLOAT_PHASES[3], S = FLOAT_SLOW;
+  about.wx1 = (2*Math.PI)/(9.5*S);  about.px1 = ph[0];
+  about.wx2 = (2*Math.PI)/(13.0*S); about.px2 = ph[1];
+  about.wy1 = (2*Math.PI)/(10.5*S); about.py1 = ph[2];
+  about.wy2 = (2*Math.PI)/(14.0*S); about.py2 = ph[3];
+}
+layoutOrbiters();
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+
+const EDGES = orbiters.map(o => [about, o]);
+
+// scale/opacità in funzione della fase e del tempo dal click. Guida solo il
+// disegno; la fisica gira sempre e tiene gli orbitanti (invisibili) alle ancore,
+// così spuntano già in posizione senza voli.
+function updateIntro(now){
+  if(phase === 'intro'){
+    about.scale = INTRO_FACTOR;
+    logoOpacity = 1; aboutLabelOpacity = 0;
+    // mini-satelliti pilotati sull'anello del logo, fuori dalla fisica: orbitano
+    // lentamente (stesso spin dei dot) e seguono la fluttuazione di about.
+    const spin = REDUCED ? 0 : (now / 1000) * ORBIT_SPEED;
+    const ringR = R * INTRO_FACTOR + SAT_RING_GAP;
+    orbiters.forEach((o, i) => {
+      o.scale = SAT_MINI; o.morphT = 0; o.pinned = true;
+      const a = -Math.PI/2 + i * (2*Math.PI / orbiters.length) + spin;
+      o.x = about.x + ringR * Math.cos(a);
+      o.y = about.y + ringR * Math.sin(a);
+      o.vx = 0; o.vy = 0;
+    });
+    return;
+  }
+  const e = now - growStart;
+  const g = clamp(e / GROW_MS, 0, 1);
+  const t = easeOutCubic(g);
+  about.scale = INTRO_FACTOR + (1 - INTRO_FACTOR) * t;
+  logoOpacity = 1 - clamp(e / (GROW_MS*0.55), 0, 1);
+  aboutLabelOpacity = clamp((e - GROW_MS*0.45) / 300, 0, 1);
+  // morph simultaneo (lo "zoom"): ogni mini-satellite parte da dov'era al click
+  // (mx,my) e cresce fino al cerchio pieno sull'ancora fluttuante; tratteggiate
+  // ed etichette compaiono con morphT.
+  orbiters.forEach(o => {
+    if(!o.pinned || o === focusNode) return; // morph concluso o nodo in focus (livello 2)
+    o.morphT = t;
+    o.scale = SAT_MINI + (1 - SAT_MINI) * t;
+    const tx = o.tx !== undefined ? o.tx : o.baseX; // fisica mai girata (reduced motion)
+    const ty = o.ty !== undefined ? o.ty : o.baseY;
+    // lerp polare attorno ad About: angolo lungo l'arco più corto, raggio anello->ancora
+    const ta = Math.atan2(ty - about.y, tx - about.x);
+    const tr = Math.hypot(tx - about.x, ty - about.y);
+    let da = ta - o.ma0;
+    da = Math.atan2(Math.sin(da), Math.cos(da)); // wrap in [-π, π]
+    const a = o.ma0 + da * t;
+    const r = o.mr0 + (tr - o.mr0) * t;
+    o.x = about.x + r * Math.cos(a);
+    o.y = about.y + r * Math.sin(a);
+    if(g >= 1){ o.pinned = false; o.vx = 0; o.vy = 0; } // aggancio senza scarti
+  });
+}
+
+// livello 2: F cresce fino a dimensione logo e migra al centro; il ritorno
+// (focusDir = -1) ripercorre lo stesso tragitto. Chiamata dopo physics così
+// l'ancora fluttuante (tx,ty) è fresca. Il resto della scena sfuma in drawBoil.
+function updateFocus(now){
+  if(!focusNode) return;
+  const F = focusNode;
+  const g = clamp((now - focusStart) / GROW_MS, 0, 1);
+  const t = easeOutCubic(g);
+  focusT = focusDir === 1 ? t : 1 - t;
+  F.scale = 1 + (INTRO_FACTOR - 1) * focusT;
+  const ax = F.tx !== undefined ? F.tx : F.baseX;
+  const ay = F.ty !== undefined ? F.ty : F.baseY;
+  F.x = ax + (CENTER.x - ax) * focusT;
+  F.y = ay + (CENTER.y - ay) * focusT;
+  if(g >= 1 && focusDir === -1){ // ritorno completato: la fisica riprende
+    F.pinned = false; F.vx = 0; F.vy = 0; F.scale = 1;
+    focusNode = null; focusT = 0; phase = 'live';
+    NODES.forEach(n => n.hitEl.style.cursor = 'grab');
+    label.textContent = '—';
+  }
+}
+
+function floatOffset(n, t){
+  const ox = (n.halfX*FLOAT_FILL) * (0.6*Math.sin(t*n.wx1 + n.px1) + 0.4*Math.sin(t*n.wx2 + n.px2));
+  const oy = (n.halfY*FLOAT_FILL) * (0.6*Math.sin(t*n.wy1 + n.py1) + 0.4*Math.sin(t*n.wy2 + n.py2));
+  return [ox, oy];
+}
+
+function physics(now){
+  const t = now / 1000;
+  NODES.forEach(n => {
+    const [fx, fy] = floatOffset(n, t);
+    n.tx = n.baseX + fx; n.ty = n.baseY + fy;
+    n.fx = 0; n.fy = 0;
+  });
+  NODES.forEach(n => {
+    if(n === dragNode || n.pinned) return;
+    n.fx += (n.tx - n.x) * HOME_K;
+    n.fy += (n.ty - n.y) * HOME_K;
+  });
+  EDGES.forEach(([a, b]) => {
+    if(a.pinned || b.pinned) return; // niente molle sui mini-satelliti pilotati
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const f = (d - ORBIT_R) * EDGE_K, ux = dx/d, uy = dy/d;
+    if(a !== dragNode){ a.fx += ux*f; a.fy += uy*f; }
+    if(b !== dragNode){ b.fx -= ux*f; b.fy -= uy*f; }
+  });
+  NODES.forEach(n => {
+    if(n.pinned) return; // posizione assegnata da updateIntro (anello/morph)
+    if(n === dragNode){
+      const nx = n.x + (dragInfo.curX - n.x) * DRAG_LERP;
+      const ny = n.y + (dragInfo.curY - n.y) * DRAG_LERP;
+      n.vx = nx - n.x; n.vy = ny - n.y;
+      n.x = clamp(nx, R + 20, W - R - 20);
+      n.y = clamp(ny, R + 20, H - R - 20);
+    } else {
+      n.vx = (n.vx + n.fx) * DMP;
+      n.vy = (n.vy + n.fy) * DMP;
+      n.x = clamp(n.x + n.vx, R + 20, W - R - 20);
+      n.y = clamp(n.y + n.vy, R + 20, H - R - 20);
+    }
+  });
+
+  const minD = 2*R + NODE_GAP;
+  for(let i = 0; i < NODES.length; i++) for(let j = i+1; j < NODES.length; j++){
+    const a = NODES[i], b = NODES[j];
+    if(a.pinned || b.pinned) continue; // la collisione a R pieno scaglierebbe via i mini
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01;
+    if(d < minD){
+      const push = minD - d, ux = dx/d, uy = dy/d;
+      if(a === dragNode){ b.x += ux*push; b.y += uy*push; }
+      else if(b === dragNode){ a.x -= ux*push; a.y -= uy*push; }
+      else { a.x -= ux*push*0.5; a.y -= uy*push*0.5; b.x += ux*push*0.5; b.y += uy*push*0.5; }
+    }
+  }
+  NODES.forEach(n => { n.x = clamp(n.x, R+20, W-R-20); n.y = clamp(n.y, R+20, H-R-20); });
+}
+
+function randomizeSats(){
+  NODES.forEach(n => {
+    const count = n.images.length;
+    const base = Math.atan2(n.y - H/2, n.x - W/2);
+    n.sats = n.images.map((file, i) => {
+      const a = base + i * (2*Math.PI / count);
+      const r = IMG_RATIO[file];
+      const im = r >= 1 ? { w: SAT_BASE, h: SAT_BASE / r } : { w: SAT_BASE * r, h: SAT_BASE };
+      im.href = MEDIA + file;
+      im.borderDuration = 2 * (im.w + im.h) / DRAW_SPEED;
+      return { baseA: a, im, ray: RAY_LEN + (i % 2) * 48 };
+    });
+  });
+}
+
+function getPaths(el){
+  const inner = el.querySelectorAll ? el.querySelectorAll('path') : [];
+  if(inner.length) return Array.from(inner);
+  return el.tagName && el.tagName.toLowerCase() === 'path' ? [el] : [];
+}
+function dirKey(s){
+  return Math.abs(s.dx) >= Math.abs(s.dy) ? (s.dx > 0 ? 'e' : 'w') : (s.dy > 0 ? 's' : 'n');
+}
+function cornersFor(key, box){
+  const { bx, by, w, h } = box;
+  const TL={x:bx,y:by}, TR={x:bx+w,y:by}, BR={x:bx+w,y:by+h}, BL={x:bx,y:by+h};
+  if(key === 'n') return { anchor:{x:bx+w/2,y:by+h}, order:[BR,TR,TL,BL] };
+  if(key === 'e') return { anchor:{x:bx,y:by+h/2},   order:[TL,TR,BR,BL] };
+  if(key === 's') return { anchor:{x:bx+w/2,y:by},   order:[TL,BL,BR,TR] };
+  return { anchor:{x:bx+w,y:by+h/2}, order:[TR,TL,BL,BR] };
+}
+function nodeState(n){
+  if(n.selected) return 'selected';
+  if(n.hovering) return 'hover';
+  return 'idle';
+}
+
+let boilSeed = 1;
+let ms = 1000 / Number(fpsSlider.value);
+let lastDraw = 0;
+
+function mkLayer(){
+  const g = document.createElementNS(svgNS, 'g');
+  g.setAttribute('style', 'pointer-events:none');
+  svg.appendChild(g);
+  return g;
+}
+const connLayer = mkLayer();
+const boilGroup = mkLayer();
+
+// mini-preview orbitanti dei tre cerchi: <image> persistenti (mai ricreate ->
+// niente flicker), riposizionate ad ogni render; le cornici rough vivono in
+// boilGroup e boilano col seed. About resta coi dot arancioni.
+const prevLayer = mkLayer();
+orbiters.forEach(n => {
+  n.prevEls = n.images.map(file => {
+    const el = document.createElementNS(svgNS, 'image');
+    el.setAttribute('href', MEDIA + file);
+    el.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    el.style.display = 'none';
+    prevLayer.appendChild(el);
+    return el;
+  });
+});
+
+// logo clippato a cerchio, sopra il cerchio di About; sfuma durante il restringimento.
+const defs = document.createElementNS(svgNS, 'defs');
+svg.appendChild(defs);
+const logoClip = document.createElementNS(svgNS, 'clipPath');
+logoClip.id = 'logoClip';
+const logoClipC = document.createElementNS(svgNS, 'circle');
+logoClip.appendChild(logoClipC);
+defs.appendChild(logoClip);
+const logoLayer = mkLayer();
+// nessun disco liscio: lo sfondo del logo È il cerchio boil di About (colorato DISC_FILL),
+// così il giallo è animato/disegnato a mano e arriva al bordo esterno. Il logo (png a
+// sfondo trasparente) ci sta sopra clippato.
+const logoImg = document.createElementNS(svgNS, 'image');
+logoImg.setAttribute('href', LOGO_FRAMES[0]);
+logoImg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+logoImg.setAttribute('clip-path', 'url(#logoClip)');
+logoLayer.appendChild(logoImg);
+// il bordo del nodo-logo non è più un path SVG: è lo scarabocchio vivo p5.js
+// (canvas trasparente sopra lo stage, vedi sketch in fondo al file).
+
+const labelLayer = mkLayer();
+const lineLayer = mkLayer();
+NODES.forEach(n => { n.revealGroup = mkLayer(); });
+const borderLayer = mkLayer();
+
+const fontSel = document.getElementById('font-sel');
+const txtFps = document.getElementById('txt-fps');
+const txtFpsOut = document.getElementById('txt-fps-out');
+const txtInt = document.getElementById('txt-int');
+const txtIntOut = document.getElementById('txt-int-out');
+const FONT_SIZE = { 'Caveat': 22, 'Patrick Hand': 17, 'Gochi Hand': 17, 'Shadows Into Light': 19 };
+let textMs = 1000 / Number(txtFps.value);
+let lastText = 0;
+
+NODES.forEach(n => {
+  const t = document.createElementNS(svgNS, 'text');
+  t.setAttribute('x', n.x); t.setAttribute('y', n.y + 6);
+  t.setAttribute('text-anchor', 'middle');
+  t.textContent = n.name;
+  labelLayer.appendChild(t);
+  n.labelEl = t;
+});
+function applyFont(){
+  const f = fontSel.value;
+  NODES.forEach(n => { n.labelEl.style.font = `600 ${FONT_SIZE[f]}px "${f}", cursive`; });
+}
+applyFont();
+
+function jitterLabels(){
+  const k = Number(txtInt.value) / 100;
+  NODES.forEach(n => {
+    const rot = Array.from(n.name, () => ((Math.random() * 2 - 1) * 8 * k).toFixed(1)).join(' ');
+    n.labelEl.setAttribute('rotate', rot);
+    const dx = (Math.random() * 2 - 1) * 2 * k;
+    const dy = (Math.random() * 2 - 1) * 2 * k;
+    const tilt = (Math.random() * 2 - 1) * 2.5 * k;
+    n.labelEl.setAttribute('transform', `translate(${dx.toFixed(1)} ${dy.toFixed(1)}) rotate(${tilt.toFixed(1)} ${n.x} ${n.y})`);
+  });
+}
+
+function satAngle(n, s, now){
+  const spin = REDUCED ? 0 : (now / 1000) * ORBIT_SPEED;
+  return s.baseA + spin;
+}
+function satPoints(n, now, ring = RING_R){
+  return n.sats.map(s => {
+    const a = satAngle(n, s, now);
+    const dx = Math.cos(a), dy = Math.sin(a);
+    return { ...s, dx, dy, sx: n.x + ring * dx, sy: n.y + ring * dy };
+  });
+}
+
+function drawBoil(now){
+  boilGroup.replaceChildren();
+  NODES.forEach((n) => {
+    const vr = R * n.scale;
+    if(vr < 0.5){ n.labelEl.style.opacity = 0; return; }
+    const state = nodeState(n);
+    // satelliti orbitanti: dot arancioni solo su About; sui tre cerchi le
+    // mini-preview delle immagini con cornice rough leggera (come in selezione).
+    // In focus: le preview di F si allargano sull'anello (RING_R -> ORBIT_R,
+    // PREV_SIZE -> dimensione piena) con tratteggiata; tutto il resto sfuma.
+    const fade = focusNode && n !== focusNode ? 1 - focusT : 1;
+    const isFocus = n === focusNode;
+    const showSats = !(phase === 'intro' && n === about) && vr >= R*0.5 && fade > 0.02;
+    if(n !== about) n.prevEls.forEach(el => { el.style.display = showSats ? '' : 'none'; });
+    if(showSats){
+      const op = clamp(n === about ? 1 : n.morphT, 0, 1) * fade;
+      const ring = isFocus ? RING_R + (ORBIT_R - RING_R) * focusT : RING_R;
+      satPoints(n, now, ring).forEach((p, i) => {
+        if(n === about){
+          const dot = rc.circle(p.sx, p.sy, SAT_R*2, {
+            fill: SAT_COLOR, fillStyle:'solid', stroke:'none', roughness:2, bowing:2,
+            seed: boilSeed + n.seedBase + i*13
+          });
+          if(fade < 1) getPaths(dot).forEach(pp => pp.style.opacity = fade);
+          boilGroup.appendChild(dot);
+          return;
+        }
+        const im = p.im;
+        const full = Math.max(im.w, im.h);
+        const size = isFocus ? PREV_SIZE + (full - PREV_SIZE) * focusT : PREV_SIZE;
+        const k = size / full;
+        const pw = im.w * k, ph = im.h * k;
+        // tratteggiata dal bordo di F al bordo interno dell'immagine (solo livello 2)
+        if(isFocus && focusT > 0.02){
+          const off = (Math.abs(p.dx)*pw + Math.abs(p.dy)*ph) / 2;
+          const ln = rc.line(n.x + vr*p.dx, n.y + vr*p.dy, p.sx - p.dx*off, p.sy - p.dy*off, {
+            stroke:'#404040', strokeWidth:2.5, roughness:2.2, bowing:2.5,
+            seed: boilSeed + n.seedBase + i*29 + 5, disableMultiStroke: true
+          });
+          getPaths(ln).forEach(pp => { pp.style.strokeDasharray = '9 7'; pp.style.opacity = focusT; });
+          boilGroup.appendChild(ln);
+        }
+        const el = n.prevEls[i];
+        el.setAttribute('x', p.sx - pw/2); el.setAttribute('y', p.sy - ph/2);
+        el.setAttribute('width', pw); el.setAttribute('height', ph);
+        el.style.opacity = op;
+        const frame = rc.rectangle(p.sx - pw/2, p.sy - ph/2, pw, ph, {
+          stroke:'#404040', strokeWidth:1.5, roughness:1.6, bowing:1.5,
+          seed: boilSeed + n.seedBase + i*13, disableMultiStroke: true
+        });
+        getPaths(frame).forEach(pp => pp.style.opacity = op);
+        boilGroup.appendChild(frame);
+      });
+    }
+    // About: sfondo giallo (DISC_FILL) mentre il logo è visibile, poi vira al viola idle.
+    // In intro il bordo boil è spento: al suo posto c'è lo scarabocchio vivo p5
+    // (il boil resta solo sul riempimento).
+    const fill = n === about ? hexLerp(COLORS[state], DISC_FILL, logoOpacity) : COLORS[state];
+    const stroke = (n === about && phase === 'intro') ? 'none' : '#404040';
+    const circleEl = rc.circle(n.x, n.y, vr*2, {
+      fill, fillStyle:'solid', stroke, strokeWidth:2.5,
+      roughness:2.2, bowing:3, seed: boilSeed + n.seedBase
+    });
+    if(fade < 1) getPaths(circleEl).forEach(pp => pp.style.opacity = fade);
+    boilGroup.appendChild(circleEl);
+    n.labelEl.style.fill = state === 'hover' ? '#1a1a1a' : '#ffffff';
+    n.labelEl.style.opacity = (n === about ? aboutLabelOpacity : clamp(n.morphT, 0, 1)) * fade;
+  });
+}
+
+function updateConnections(now){
+  connLayer.replaceChildren();
+  const connFade = focusNode ? 1 - focusT : 1; // in focus le tratteggiate del livello 1 sfumano
+  if(connFade <= 0.02) return;
+  const a = about;
+  const aR = R * a.scale;
+  orbiters.forEach((b, idx) => {
+    if(b.morphT < 0.03) return; // niente tratteggiate in intro: compaiono col morph
+    const bR = R * b.scale;
+    const ux = (b.x - a.x), uy = (b.y - a.y);
+    const len = Math.hypot(ux, uy) || 1;
+    const nx = ux / len, ny = uy / len;
+    const ax = a.x + aR * nx,  ay = a.y + aR * ny;
+    const bx = b.x - bR * nx,  by = b.y - bR * ny;
+    const el = rc.line(ax, ay, bx, by, {
+      stroke:'#404040', strokeWidth:2.5, roughness:2.2, bowing:2.5,
+      seed: boilSeed + idx*131 + 17, disableMultiStroke: true
+    });
+    getPaths(el).forEach(pp => { pp.style.strokeDasharray = '9 7'; pp.style.opacity = clamp(b.morphT, 0, 1) * connFade; });
+    connLayer.appendChild(el);
+  });
+}
+
+function updateReveal(now){
+  lineLayer.replaceChildren();
+  borderLayer.replaceChildren();
+  NODES.filter(n => n.selected).forEach(n => {
+    const elapsed = REDUCED ? Infinity : now - n.revealStart;
+    const lineProgress = Math.min(elapsed / LINE_DURATION, 1);
+    satPoints(n, now).forEach((p, i) => {
+      const x1 = n.x + (RING_R + SAT_R) * p.dx,          y1 = n.y + (RING_R + SAT_R) * p.dy;
+      const x2 = n.x + (RING_R + SAT_R + p.ray) * p.dx,  y2 = n.y + (RING_R + SAT_R + p.ray) * p.dy;
+      const lineEl = rc.line(x1, y1, x2, y2, {
+        stroke:'#404040', strokeWidth:2, roughness:1.8, bowing:1,
+        seed: boilSeed + n.seedBase + i*17 + 3, disableMultiStroke: true
+      });
+      getPaths(lineEl).forEach(pp => {
+        const len = pp.getTotalLength();
+        pp.style.strokeDasharray = len;
+        pp.style.strokeDashoffset = len * (1 - lineProgress);
+      });
+      lineLayer.appendChild(lineEl);
+      const borderElapsed = elapsed - LINE_DURATION;
+      if(borderElapsed >= 0){
+        const im = p.im;
+        const off = (Math.abs(p.dx) * im.w + Math.abs(p.dy) * im.h) / 2;
+        const cx = x2 + off * p.dx, cy = y2 + off * p.dy;
+        const box = { bx: cx - im.w/2, by: cy - im.h/2, w: im.w, h: im.h };
+        if(!n.appeared[i]){
+          const imageEl = document.createElementNS(svgNS, 'image');
+          imageEl.setAttribute('href', p.im.href);
+          imageEl.setAttribute('width', box.w); imageEl.setAttribute('height', box.h);
+          imageEl.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+          n.revealGroup.appendChild(imageEl);
+          n.imgEls[i] = imageEl;
+          n.appeared[i] = true;
+        }
+        n.imgEls[i].setAttribute('x', box.bx);
+        n.imgEls[i].setAttribute('y', box.by);
+        const borderProgress = Math.min(borderElapsed / p.im.borderDuration, 1);
+        const { anchor, order } = cornersFor(dirKey(p), box);
+        const pts = [anchor, ...order, anchor].map(pt => [pt.x, pt.y]);
+        const borderEl = rc.linearPath(pts, {
+          stroke:'#404040', strokeWidth:2.5, roughness:2.2, bowing:2.5,
+          seed: boilSeed + n.seedBase + i*23 + 7, disableMultiStroke: true
+        });
+        getPaths(borderEl).forEach(pp => {
+          const len = pp.getTotalLength();
+          pp.style.strokeDasharray = len;
+          pp.style.strokeDashoffset = len * (1 - borderProgress);
+        });
+        borderLayer.appendChild(borderEl);
+      }
+    });
+  });
+}
+
+function startReveal(n){
+  n.revealStart = performance.now();
+  n.appeared = n.sats.map(() => false);
+  n.imgEls = n.sats.map(() => null);
+}
+function clearReveal(n){
+  while(n.revealGroup.firstChild) n.revealGroup.removeChild(n.revealGroup.firstChild);
+  n.appeared = []; n.imgEls = [];
+}
+
+function updateLogo(now){
+  const vr = R * about.scale;
+  const lr = vr * 0.82;
+  logoClipC.setAttribute('cx', about.x); logoClipC.setAttribute('cy', about.y); logoClipC.setAttribute('r', lr);
+  logoImg.setAttribute('x', about.x - lr); logoImg.setAttribute('y', about.y - lr);
+  logoImg.setAttribute('width', lr*2); logoImg.setAttribute('height', lr*2);
+  logoLayer.style.opacity = logoOpacity;
+  logoLayer.style.display = logoOpacity <= 0.01 ? 'none' : '';
+}
+
+function render(now){
+  NODES.forEach(n => {
+    n.labelEl.setAttribute('x', n.x);
+    n.labelEl.setAttribute('y', n.y + 6);
+    n.hitEl.setAttribute('cx', n.x);
+    n.hitEl.setAttribute('cy', n.y);
+    let hr;
+    if(phase === 'intro') hr = n === about ? R * about.scale + 8 : 0;
+    else if(focusNode) hr = n === focusNode ? R * n.scale + 8 : 0; // in focus si clicca solo F
+    else hr = R + 8;
+    n.hitEl.setAttribute('r', hr);
+  });
+  drawBoil(now);
+  updateConnections(now);
+  updateReveal(now);
+  updateLogo(now);
+}
+
+function frame(now){
+  updateIntro(now);
+  physics(now);
+  updateFocus(now);
+  if(now - lastDraw >= ms){ render(now); boilSeed++; lastDraw = now; }
+  if(now - lastText >= textMs){ jitterLabels(); lastText = now; }
+  // playback gif ricronometrato: avanza il frame solo mentre il logo è visibile
+  if(logoOpacity > 0.01 && now - lastGif >= LOGO_FRAME_MS / gifSpeed){
+    gifIdx = (gifIdx + 1) % LOGO_FRAMES.length;
+    logoImg.setAttribute('href', LOGO_FRAMES[gifIdx]);
+    lastGif = now;
+  }
+  requestAnimationFrame(frame);
+}
+
+const hitLayer = document.createElementNS(svgNS, 'g');
+NODES.forEach(n => {
+  const hit = document.createElementNS(svgNS, 'circle');
+  hit.setAttribute('cx', n.x); hit.setAttribute('cy', n.y); hit.setAttribute('r', R + 8);
+  hit.setAttribute('fill', 'transparent');
+  hit.setAttribute('style', `cursor:${n === about ? 'pointer' : 'default'};pointer-events:all;touch-action:none`);
+  hit.addEventListener('pointerenter', e => {
+    if(phase !== 'live') return;
+    if(e.pointerType === 'mouse' || e.pointerType === 'pen'){ n.hovering = true; sync(n); }
+  });
+  hit.addEventListener('pointerleave', e => {
+    if(e.pointerType === 'mouse' || e.pointerType === 'pen'){ n.hovering = false; sync(n); }
+  });
+  hit.addEventListener('pointerdown', e => {
+    if(phase !== 'live') return; // in intro: nessun drag, solo il click d'ingresso
+    if(e.pointerType === 'mouse' && e.button !== 0) return;
+    const p = toSvg(e);
+    dragNode = n;
+    dragInfo = { offX: n.x - p.x, offY: n.y - p.y, sx: p.x, sy: p.y, curX: n.x, curY: n.y, moved: false };
+    e.preventDefault();
+  });
+  hit.addEventListener('click', () => {
+    if(phase === 'intro'){ if(n === about) enterLive(); return; }
+    if(justDragged && performance.now() - justDragged < 250) return;
+    if(phase === 'focus'){ if(n === focusNode) reverseFocus(); return; }
+    if(n === about){
+      // About mantiene la vecchia selezione (fan di immagini)
+      const wasSelected = n.selected;
+      NODES.forEach(o => { if(o.selected){ o.selected = false; clearReveal(o); } });
+      n.selected = !wasSelected;
+      if(n.selected){ startReveal(n); }
+      sync(n);
+      return;
+    }
+    enterFocus(n); // i tre cerchi: niente più "selezionato", si entra nel livello immagini
+  });
+  hitLayer.appendChild(hit);
+  n.hitEl = hit;
+});
+svg.appendChild(hitLayer);
+
+function enterLive(){
+  if(phase !== 'intro') return;
+  phase = 'live';
+  label.textContent = 'live';
+  NODES.forEach(n => n.hitEl.style.cursor = 'grab');
+  // punto di partenza del morph in coordinate polari attorno ad About: lo spin
+  // dell'anello è arbitrario al click, e un lerp rettilineo verso l'ancora può
+  // attraversare il logo (mini "inghiottito" e riemerso dal centro). In polare
+  // il raggio cresce sempre -> il percorso non entra mai nel logo.
+  orbiters.forEach(o => {
+    o.ma0 = Math.atan2(o.y - about.y, o.x - about.x);
+    o.mr0 = Math.hypot(o.x - about.x, o.y - about.y);
+  });
+  growStart = performance.now();
+  if(REDUCED){
+    growStart -= GROW_MS + 100; // salto allo stato finale
+    updateIntro(performance.now());
+    render(performance.now());
+    scribbleRedraw(); // con noLoop il canvas non si pulisce da solo
+  }
+}
+
+function enterFocus(n){
+  NODES.forEach(o => { if(o.selected){ o.selected = false; clearReveal(o); } });
+  phase = 'focus';
+  focusNode = n; focusDir = 1; focusStart = performance.now();
+  n.pinned = true; n.hovering = false;
+  label.textContent = n.name;
+  NODES.forEach(o => o.hitEl.style.cursor = (o === n ? 'pointer' : 'default'));
+  if(REDUCED){
+    focusStart -= GROW_MS + 100; // salto allo stato finale
+    updateFocus(performance.now());
+    render(performance.now());
+  }
+}
+// click su F durante il focus: inverte la direzione dello zoom PARTENDO dalla
+// grandezza corrente. Si retrodata focusStart con l'inversa dell'easing
+// (g = 1 - cbrt(1 - t)) così il nuovo verso riparte esattamente da focusT,
+// anche a metà animazione — niente riavvii da capo.
+function reverseFocus(){
+  focusDir = -focusDir;
+  const target = focusDir === 1 ? focusT : 1 - focusT; // valore che easeOutCubic(g) deve avere ora
+  const g = 1 - Math.cbrt(1 - clamp(target, 0, 1));
+  focusStart = performance.now() - g * GROW_MS;
+  if(REDUCED){
+    focusStart -= GROW_MS + 100; // salto allo stato finale della nuova direzione
+    updateFocus(performance.now());
+    render(performance.now());
+  }
+}
+
+function toSvg(e){
+  const pt = svg.createSVGPoint();
+  pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  return { x: p.x, y: p.y };
+}
+window.addEventListener('pointermove', e => {
+  if(!dragNode) return;
+  const p = toSvg(e);
+  dragInfo.curX = p.x + dragInfo.offX;
+  dragInfo.curY = p.y + dragInfo.offY;
+  if(Math.hypot(p.x - dragInfo.sx, p.y - dragInfo.sy) > 6) dragInfo.moved = true;
+});
+window.addEventListener('pointerup', () => {
+  if(!dragNode) return;
+  if(dragInfo.moved) justDragged = performance.now();
+  dragNode = null; dragInfo = null;
+});
+
+function sync(n){
+  if(phase === 'live') label.textContent = `${n.name} — ${LABELS[nodeState(n)]}`;
+  if(REDUCED) render(performance.now());
+}
+
+fpsSlider.addEventListener('input', () => {
+  fpsOut.textContent = fpsSlider.value;
+  ms = 1000 / Number(fpsSlider.value);
+});
+fontSel.addEventListener('change', applyFont);
+txtFps.addEventListener('input', () => {
+  txtFpsOut.textContent = txtFps.value;
+  textMs = 1000 / Number(txtFps.value);
+});
+txtInt.addEventListener('input', () => {
+  txtIntOut.textContent = txtInt.value;
+  if(REDUCED || Number(txtInt.value) === 0) jitterLabels();
+});
+
+const orbitR = document.getElementById('orbit-r');
+const orbitROut = document.getElementById('orbit-r-out');
+const floatAmp = document.getElementById('float-amp');
+const floatAmpOut = document.getElementById('float-amp-out');
+orbitR.addEventListener('input', () => {
+  orbitROut.textContent = orbitR.value;
+  ORBIT_R = Number(orbitR.value);
+  layoutOrbiters();
+  if(REDUCED) render(performance.now());
+});
+floatAmp.addEventListener('input', () => {
+  floatAmpOut.textContent = floatAmp.value;
+  FLOAT_FILL = Number(floatAmp.value) / 100;
+});
+
+// velocità gif e colore sfondo del nodo-logo
+const gifSpeedSlider = document.getElementById('gif-speed');
+const gifSpeedOut = document.getElementById('gif-speed-out');
+gifSpeedSlider.addEventListener('input', () => {
+  gifSpeed = Number(gifSpeedSlider.value);
+  gifSpeedOut.textContent = gifSpeed.toFixed(1) + '×';
+});
+const discColor = document.getElementById('disc-color');
+discColor.addEventListener('input', () => {
+  DISC_FILL = discColor.value;
+  if(REDUCED) render(performance.now());
+});
+
+function resetSats(){
+  NODES.forEach(n => { n.selected = false; clearReveal(n); });
+  randomizeSats();
+  if(phase === 'live') label.textContent = '—';
+  if(REDUCED) render(performance.now());
+}
+const prevSizeSlider = document.getElementById('prev-size');
+const prevSizeOut = document.getElementById('prev-size-out');
+prevSizeSlider.addEventListener('input', () => {
+  PREV_SIZE = Number(prevSizeSlider.value);
+  prevSizeOut.textContent = prevSizeSlider.value;
+  if(REDUCED) render(performance.now());
+});
+rerollBtn.addEventListener('click', resetSats);
+satSizeSlider.addEventListener('input', () => {
+  satSizeOut.textContent = satSizeSlider.value;
+  SAT_BASE = Number(satSizeSlider.value);
+  resetSats();
+});
+
+// --- bordo scarabocchio p5.js -------------------------------------------------
+// Canvas trasparente sopra lo stage SVG, stessa risoluzione del viewBox (1200×780)
+// e scalato via CSS allo stesso modo -> le coordinate coincidono, zero conversioni.
+// Una penna avanza attorno al nodo-logo: ogni frame aggiunge punti in unit-space
+// al buffer; i punti più vecchi di VIS_LOOPS giri muoiono nell'ordine di nascita
+// (taglio per angolo, indipendente dal framerate). La linea nasce da un punto
+// unico, cresce, e da lì gira all'infinito con la coda che si cancella.
+let PEN_SPEED = 3.5;   // rad/s (~un giro in 1.8s, ritmo di line_draw.mp4)
+let VIS_LOOPS = 4.5;   // giri visibili
+const STEP_A = 0.06;   // passo angolare tra punti consecutivi
+let scribbleReset = () => {}, scribbleRedraw = () => {};
+
+new p5(p => {
+  let head, startA, ph, pts;
+
+  function unitPoint(a){
+    const grow = 0.90 + 0.10 * Math.min((a - startA) / (2*Math.PI), 1); // 1° giro più stretto
+    // frequenze non intere: il wobble non si ripete mai uguale al giro dopo
+    const r = grow + 0.035*Math.sin(1.7*a + ph[0]) + 0.018*Math.sin(4.3*a + ph[1]);
+    return { a, x: 0.05*Math.sin(0.9*a + ph[2]) + Math.cos(a)*r,
+                y: 0.05*Math.sin(1.3*a + ph[3]) + Math.sin(a)*r*1.04 };
+  }
+
+  function reset(){
+    startA = head = Math.random() * 2 * Math.PI;
+    ph = [Math.random()*6.28, Math.random()*6.28, Math.random()*6.28, Math.random()*6.28];
+    pts = [];
+    if(REDUCED){ // statico: i giri già disegnati, nessun loop
+      for(let a = startA; a <= startA + VIS_LOOPS*2*Math.PI; a += STEP_A) pts.push(unitPoint(a));
+      p.redraw();
+    }
+  }
+
+  p.setup = () => {
+    const c = p.createCanvas(W, H);
+    c.parent('stage-wrap');
+    c.elt.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+    p.noFill();
+    p.strokeJoin(p.ROUND); p.strokeCap(p.ROUND);
+    reset();
+    if(REDUCED) p.noLoop();
+    scribbleReset = reset;
+    scribbleRedraw = () => p.redraw();
+  };
+
+  p.draw = () => {
+    p.clear();
+    if(logoOpacity <= 0.01){ if(pts.length) pts.length = 0; return; }
+    if(!REDUCED){
+      head += PEN_SPEED * Math.min(p.deltaTime, 100) / 1000; // cap: niente balzi al rientro dal tab
+      while((pts.length ? pts[pts.length-1].a : -Infinity) < head)
+        pts.push(unitPoint(pts.length ? pts[pts.length-1].a + STEP_A : startA));
+      while(pts.length && pts[0].a < head - VIS_LOOPS*2*Math.PI) pts.shift();
+    }
+    const vr = R * about.scale;
+    p.stroke(64, 64, 64, 255 * logoOpacity);
+    p.strokeWeight(2.2);
+    p.beginShape();
+    pts.forEach(q => p.vertex(about.x + q.x*vr, about.y + q.y*vr));
+    p.endShape();
+  };
+});
+
+const penSpeed = document.getElementById('pen-speed');
+const penSpeedOut = document.getElementById('pen-speed-out');
+penSpeed.addEventListener('input', () => {
+  PEN_SPEED = Number(penSpeed.value);
+  penSpeedOut.textContent = PEN_SPEED.toFixed(1);
+});
+const zoomMs = document.getElementById('zoom-ms');
+const zoomMsOut = document.getElementById('zoom-ms-out');
+zoomMs.addEventListener('input', () => {
+  GROW_MS = Number(zoomMs.value);
+  zoomMsOut.textContent = zoomMs.value;
+});
+const visLoops = document.getElementById('vis-loops');
+const visLoopsOut = document.getElementById('vis-loops-out');
+visLoops.addEventListener('input', () => {
+  VIS_LOOPS = Number(visLoops.value);
+  visLoopsOut.textContent = VIS_LOOPS.toFixed(1);
+  if(REDUCED) scribbleReset(); // in statico rigenera i giri col nuovo valore
+});
+
+document.getElementById('reset').addEventListener('click', () => {
+  phase = 'intro';
+  label.textContent = 'intro';
+  logoOpacity = 1; aboutLabelOpacity = 0; gifIdx = 0;
+  focusNode = null; focusT = 0; focusDir = 1; // azzera anche il livello 2
+  NODES.forEach(n => { n.selected = false; n.hovering = false; clearReveal(n); });
+  about.scale = INTRO_FACTOR;
+  orbiters.forEach(o => { o.scale = SAT_MINI; o.pinned = true; o.morphT = 0; });
+  NODES.forEach(n => n.hitEl.style.cursor = (n === about ? 'pointer' : 'default'));
+  randomizeSats();
+  scribbleReset(); // nuovo scarabocchio ad ogni riavvio
+  updateIntro(performance.now()); // riposiziona subito i mini sull'anello (serve con reduced motion)
+  render(performance.now());
+});
+
+randomizeSats();
+updateIntro(performance.now()); // primo paint già coi mini-satelliti sull'anello
+render(performance.now());
+jitterLabels();
+if(!REDUCED) requestAnimationFrame(frame);
+</script>
+</body>
+</html>

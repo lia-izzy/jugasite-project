@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>rough — 4 nodi · satelliti random</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Patrick+Hand&family=Gochi+Hand&family=Shadows+Into+Light&display=swap" rel="stylesheet">
+<body style="margin:0;background:#f4f4f2;font-family:system-ui,sans-serif;display:flex;justify-content:center;padding:2rem 1rem">
+<div style="background:#ffffff;border-radius:12px;padding:1.5rem;display:flex;flex-direction:column;align-items:center;gap:0.75rem;border:0.5px solid #e0e0e0;max-width:1260px;width:100%">
+<svg id="stage" viewBox="0 0 1200 780" style="width:100%;height:auto;overflow:visible"></svg>
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:13px;color:#2c2c2a">
+<span>nodo: <span id="state-label" style="font-weight:500">—</span></span>
+<span style="color:#555">·</span>
+<label for="fps">fps boil</label>
+<input type="range" id="fps" min="4" max="30" step="1" value="16" style="width:110px">
+<span id="fps-out" style="font-weight:500;min-width:20px">16</span>
+<span style="color:#555">·</span>
+<button id="reroll" style="font:inherit;padding:3px 10px;border:1px solid #c9c9c9;border-radius:6px;background:#fafafa;cursor:pointer">&#8635; rigenera satelliti</button>
+<span style="color:#555">·</span>
+<label for="sat-size">grandezza satelliti</label>
+<input type="range" id="sat-size" min="70" max="220" step="10" value="130" style="width:110px">
+<span id="sat-size-out" style="font-weight:500;min-width:26px">130</span>
+</div>
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:13px;color:#2c2c2a">
+<label for="font-sel">font etichette</label>
+<select id="font-sel" style="font:inherit;padding:2px 6px">
+<option>Caveat</option>
+<option>Patrick Hand</option>
+<option>Gochi Hand</option>
+<option>Shadows Into Light</option>
+</select>
+<span style="color:#555">&#183;</span>
+<label for="txt-fps">fps testo</label>
+<input type="range" id="txt-fps" min="1" max="16" step="1" value="6" style="width:110px">
+<span id="txt-fps-out" style="font-weight:500;min-width:20px">6</span>
+<span style="color:#555">&#183;</span>
+<label for="txt-int">intensit&agrave;</label>
+<input type="range" id="txt-int" min="0" max="100" step="5" value="50" style="width:110px">
+<span id="txt-int-out" style="font-weight:500;min-width:26px">50</span>
+</div>
+<div style="font-size:11px;color:#767676;font-style:italic">immagini reali da <code>juga-space/public/media</code> · satelliti fissi per nodo: Interactive 1 · Motion 1 · Concept 3 · About 1 · riquadro col rapporto esatto dell'immagine originale (no crop)</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/rough.js/2.1.1/rough.umd.min.js"></script>
+<script>
+const svgNS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('stage');
+const rc = rough.svg(svg);
+const label = document.getElementById('state-label');
+const fpsSlider = document.getElementById('fps');
+const fpsOut = document.getElementById('fps-out');
+const rerollBtn = document.getElementById('reroll');
+const satSizeSlider = document.getElementById('sat-size');
+const satSizeOut = document.getElementById('sat-size-out');
+
+const W = 1200, H = 780;
+const R = 50;                 // raggio nodo principale
+const SAT_R = R * 0.1;        // raggio satellite
+const RING_R = 80;            // distanza satelliti dal centro nodo
+const RAY_LEN = 55;           // lunghezza linea satellite -> immagine
+const SAT_COLOR = '#FF8A3D';
+const LINE_DURATION = 450;
+const DRAW_SPEED = RAY_LEN / LINE_DURATION;
+const ORBIT_SPEED = 0.35;     // velocità di orbita dei satelliti (rad/s)
+const SEL_ORBIT_FACTOR = 0.3; // il nodo selezionato orbita a questa frazione di velocità
+
+const COLORS = { idle: '#FF0000', hover: '#FF8A3D', selected: '#7F77DD' };
+const LABELS = { idle: 'riposo', hover: 'hover', selected: 'selezionato' };
+
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// immagini reali del progetto (path relativo a questo file); il riquadro di ogni
+// satellite rispetta esattamente il rapporto w/h del file originale (no crop)
+const MEDIA = '../../juga-space/public/media/';
+const IMG_RATIO = {
+  'ble-ble.jpg':      599/600,
+  'game-over.jpg':    600/450,
+  'dune.jpg':         600/600,
+  'planet-rock.jpg':  600/370,
+  'dancers-map.jpg':  600/425,
+  'giulia.jpg':        600/398
+};
+let SAT_BASE = Number(satSizeSlider.value); // lato lungo del riquadro satellite, in px (regolabile da UI)
+
+// 4 nodi distanziati, uno per quadrante (posizioni volutamente irregolari);
+// ogni nodo ha un set fisso di immagini satellite (numero e contenuto non cambiano)
+const NODES = [
+  { id:'interactive', name:'Interactive', x: W*0.25, y: H*0.33, images:['game-over.jpg'] },
+  { id:'motion',      name:'Motion',      x: W*0.78, y: H*0.27, images:['ble-ble.jpg'] },
+  { id:'concept',     name:'Concept',     x: W*0.28, y: H*0.73, images:['dune.jpg','planet-rock.jpg','dancers-map.jpg'] },
+  { id:'about',       name:'About',       x: W*0.74, y: H*0.71, images:['giulia.jpg'] }
+];
+NODES.forEach((n, i) => {
+  n.seedBase = 100 + i * 1000;
+  n.hovering = false;
+  n.selected = false;
+  n.revealStart = 0;
+  n.appeared = [];
+  n.boxes = [];
+});
+
+// i satelliti partono distribuiti uniformemente sulla circonferenza (angolo iniziale
+// a0 = i/count · 2π) e poi si muovono ognuno in modo indipendente, rimbalzando alle
+// collisioni (vedi advanceOrbit). Il set di immagini per nodo è fisso (vedi NODES).
+function randomizeSats(){
+  NODES.forEach(n => {
+    const count = n.images.length;
+    n.sats = n.images.map((file, i) => {
+      const a0 = (i / count) * Math.PI * 2;   // posizione iniziale uniforme sulla circonferenza
+      const r = IMG_RATIO[file];
+      const im = r >= 1 ? { w: SAT_BASE, h: SAT_BASE / r } : { w: SAT_BASE * r, h: SAT_BASE };
+      im.href = MEDIA + file;
+      im.borderDuration = 2 * (im.w + im.h) / DRAW_SPEED;
+      // ogni satellite ha velocità angolare e verso propri (movimento indipendente)
+      const vel = ORBIT_SPEED * (0.6 + Math.random() * 0.8) * (Math.random() < 0.5 ? 1 : -1);
+      // raggio sfalsato pari/dispari: evita la sovrapposizione tra immagini adiacenti nel fan
+      return { a0, ang: a0, vel, dx: Math.cos(a0), dy: Math.sin(a0), im, ray: RAY_LEN + (i % 2) * 48 };
+    });
+  });
+}
+
+function getPaths(el){
+  const inner = el.querySelectorAll ? el.querySelectorAll('path') : [];
+  if(inner.length) return Array.from(inner);
+  return el.tagName && el.tagName.toLowerCase() === 'path' ? [el] : [];
+}
+
+// direzione dominante del satellite: decide su quale lato si aggancia l'immagine
+function dirKey(s){
+  return Math.abs(s.dx) >= Math.abs(s.dy) ? (s.dx > 0 ? 'e' : 'w') : (s.dy > 0 ? 's' : 'n');
+}
+
+function boxFor(s, x2, y2){
+  const im = s.im;
+  switch(dirKey(s)){
+    case 'n': return { bx: x2 - im.w/2, by: y2 - im.h,   w: im.w, h: im.h };
+    case 'e': return { bx: x2,          by: y2 - im.h/2, w: im.w, h: im.h };
+    case 's': return { bx: x2 - im.w/2, by: y2,          w: im.w, h: im.h };
+    default : return { bx: x2 - im.w,   by: y2 - im.h/2, w: im.w, h: im.h };
+  }
+}
+
+function cornersFor(key, box){
+  const { bx, by, w, h } = box;
+  const TL={x:bx,y:by}, TR={x:bx+w,y:by}, BR={x:bx+w,y:by+h}, BL={x:bx,y:by+h};
+  if(key === 'n') return { anchor:{x:bx+w/2,y:by+h}, order:[BR,TR,TL,BL] };
+  if(key === 'e') return { anchor:{x:bx,y:by+h/2},   order:[TL,TR,BR,BL] };
+  if(key === 's') return { anchor:{x:bx+w/2,y:by},   order:[TL,BL,BR,TR] };
+  return { anchor:{x:bx+w,y:by+h/2}, order:[TR,TL,BL,BR] };
+}
+
+function nodeState(n){
+  if(n.selected) return 'selected';
+  if(n.hovering) return 'hover';
+  return 'idle';
+}
+
+let boilSeed = 1;
+let ms = 1000 / Number(fpsSlider.value);
+let lastDraw = 0;
+
+// Ordine di stacking fisso, stabilito UNA volta: boil -> linee -> immagini -> cornici -> hit.
+// I layer non vengono mai staccati/riattaccati (muovere hitLayer nel DOM tra pointerdown e
+// pointerup sopprime il click nativo in Chrome): ogni frame si sostituiscono solo i contenuti.
+function mkLayer(){
+  const g = document.createElementNS(svgNS, 'g');
+  g.setAttribute('style', 'pointer-events:none');
+  svg.appendChild(g);
+  return g;
+}
+const boilGroup = mkLayer();
+const labelLayer = mkLayer(); // etichette: persistenti, animate su un clock separato dal boil
+const lineLayer = mkLayer();
+NODES.forEach(n => { n.revealGroup = mkLayer(); }); // un layer immagini persistente per nodo
+const borderLayer = mkLayer();
+
+// Etichette "scritte a mano": font calligrafico + jitter per lettera (attributo rotate)
+// e micro-oscillazione dell'intera parola, ad un frame rate proprio (slider "fps testo"),
+// indipendente da quello delle linee rough.
+const fontSel = document.getElementById('font-sel');
+const txtFps = document.getElementById('txt-fps');
+const txtFpsOut = document.getElementById('txt-fps-out');
+const txtInt = document.getElementById('txt-int');
+const txtIntOut = document.getElementById('txt-int-out');
+const FONT_SIZE = { 'Caveat': 22, 'Patrick Hand': 17, 'Gochi Hand': 17, 'Shadows Into Light': 19 };
+let textMs = 1000 / Number(txtFps.value);
+let lastText = 0;
+
+NODES.forEach(n => {
+  const t = document.createElementNS(svgNS, 'text');
+  t.setAttribute('x', n.x); t.setAttribute('y', n.y + 6);
+  t.setAttribute('text-anchor', 'middle');
+  t.textContent = n.name;
+  labelLayer.appendChild(t);
+  n.labelEl = t;
+});
+
+function applyFont(){
+  const f = fontSel.value;
+  NODES.forEach(n => { n.labelEl.style.font = `600 ${FONT_SIZE[f]}px "${f}", cursive`; });
+}
+applyFont();
+
+function jitterLabels(){
+  const k = Number(txtInt.value) / 100;
+  NODES.forEach(n => {
+    const rot = Array.from(n.name, () => ((Math.random() * 2 - 1) * 8 * k).toFixed(1)).join(' ');
+    n.labelEl.setAttribute('rotate', rot);
+    const dx = (Math.random() * 2 - 1) * 2 * k;
+    const dy = (Math.random() * 2 - 1) * 2 * k;
+    const tilt = (Math.random() * 2 - 1) * 2.5 * k;
+    n.labelEl.setAttribute('transform', `translate(${dx.toFixed(1)} ${dy.toFixed(1)}) rotate(${tilt.toFixed(1)} ${n.x} ${n.y})`);
+  });
+}
+
+// posizione dei satelliti: ciascuno al proprio angolo corrente, oppure a quello
+// congelato all'apertura del reveal (frozen) — da lì ruotano rigidamente.
+function satPoints(n, frozen){
+  return n.sats.map(s => {
+    const a = frozen ? s.angAtSelect : s.ang;
+    const dx = Math.cos(a), dy = Math.sin(a);
+    return { ...s, dx, dy, sx: n.x + RING_R * dx, sy: n.y + RING_R * dy };
+  });
+}
+
+function drawBoil(){
+  boilGroup.replaceChildren();
+
+  NODES.forEach((n, ni) => {
+    const state = nodeState(n);
+    satPoints(n).forEach((p, i) => {
+      boilGroup.appendChild(rc.circle(p.sx, p.sy, SAT_R*2, {
+        fill: SAT_COLOR, fillStyle:'solid', stroke:'none', roughness:2, bowing:2,
+        seed: boilSeed + n.seedBase + i*13
+      }));
+    });
+    boilGroup.appendChild(rc.circle(n.x, n.y, R*2, {
+      fill: COLORS[state], fillStyle:'solid', stroke:'#1a1a1a', strokeWidth:2.5,
+      roughness:2.2, bowing:3, seed: boilSeed + n.seedBase
+    }));
+    n.labelEl.style.fill = state === 'hover' ? '#1a1a1a' : '#ffffff';
+  });
+}
+
+function updateReveal(now){
+  lineLayer.replaceChildren();
+  borderLayer.replaceChildren();
+
+  NODES.filter(n => n.selected).forEach(n => {
+    const elapsed = REDUCED ? Infinity : now - n.revealStart;
+    const lineProgress = Math.min(elapsed / LINE_DURATION, 1);
+
+    // geometria congelata all'apertura; ogni raggio (linea + immagine + cornice)
+    // ruota indipendentemente col proprio satellite, dell'angolo accumulato da allora.
+    satPoints(n, true).forEach((p, i) => {
+      const s = n.sats[i];
+      const spin = (s.ang - s.angAtSelect) * 180 / Math.PI;
+      const tf = `rotate(${spin} ${n.x} ${n.y})`;
+
+      const x1 = n.x + (RING_R + SAT_R) * p.dx,          y1 = n.y + (RING_R + SAT_R) * p.dy;
+      const x2 = n.x + (RING_R + SAT_R + p.ray) * p.dx,  y2 = n.y + (RING_R + SAT_R + p.ray) * p.dy;
+
+      const lineEl = rc.line(x1, y1, x2, y2, {
+        stroke:'#1a1a1a', strokeWidth:2, roughness:1.8, bowing:1,
+        seed: boilSeed + n.seedBase + i*17 + 3, disableMultiStroke: true
+      });
+      getPaths(lineEl).forEach(pp => {
+        const len = pp.getTotalLength();
+        pp.style.strokeDasharray = len;
+        pp.style.strokeDashoffset = len * (1 - lineProgress);
+      });
+      lineEl.setAttribute('transform', tf);
+      lineLayer.appendChild(lineEl);
+
+      const borderElapsed = elapsed - LINE_DURATION;
+      if(borderElapsed >= 0){
+        const box = n.boxes[i];
+        if(!n.appeared[i]){
+          const imageEl = document.createElementNS(svgNS, 'image');
+          imageEl.setAttribute('href', p.im.href);
+          imageEl.setAttribute('x', box.bx); imageEl.setAttribute('y', box.by);
+          imageEl.setAttribute('width', box.w); imageEl.setAttribute('height', box.h);
+          imageEl.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+          n.revealGroup.appendChild(imageEl);
+          n.imgEls[i] = imageEl;
+          n.appeared[i] = true;
+        }
+        if(n.imgEls[i]) n.imgEls[i].setAttribute('transform', tf); // segue il satellite
+        const borderProgress = Math.min(borderElapsed / p.im.borderDuration, 1);
+        const { anchor, order } = cornersFor(dirKey(p), box);
+        const pts = [anchor, ...order, anchor].map(pt => [pt.x, pt.y]);
+        const borderEl = rc.linearPath(pts, {
+          stroke:'#1a1a1a', strokeWidth:2.5, roughness:2.2, bowing:2.5,
+          seed: boilSeed + n.seedBase + i*23 + 7, disableMultiStroke: true
+        });
+        getPaths(borderEl).forEach(pp => {
+          const len = pp.getTotalLength();
+          pp.style.strokeDasharray = len;
+          pp.style.strokeDashoffset = len * (1 - borderProgress);
+        });
+        borderEl.setAttribute('transform', tf);
+        borderLayer.appendChild(borderEl);
+      }
+    });
+  });
+}
+
+function startReveal(n){
+  n.revealStart = performance.now();
+  n.sats.forEach(s => { s.angAtSelect = s.ang; });   // angoli congelati: base della rotazione del reveal
+  n.appeared = n.sats.map(() => false);
+  n.imgEls = n.sats.map(() => null);
+  n.boxes = satPoints(n, true).map(p => {
+    const x2 = n.x + (RING_R + SAT_R + p.ray) * p.dx;
+    const y2 = n.y + (RING_R + SAT_R + p.ray) * p.dy;
+    return boxFor(p, x2, y2);
+  });
+}
+
+function clearReveal(n){
+  while(n.revealGroup.firstChild) n.revealGroup.removeChild(n.revealGroup.firstChild);
+  n.appeared = []; n.boxes = []; n.imgEls = [];
+}
+
+// ogni satellite avanza al proprio angolo (delta di tempo reale, indipendente dall'fps
+// del boil); un nodo selezionato orbita più lento. Due satelliti dello stesso nodo che
+// si avvicinano oltre COLLIDE_GAP invertono entrambi il verso (rimbalzo elastico).
+let orbitPrev = performance.now();
+const COLLIDE_GAP = (2 * SAT_R + 6) / RING_R;   // distanza angolare minima tra due satelliti
+function advanceOrbit(now){
+  const dt = Math.min((now - orbitPrev) / 1000, 0.1);
+  orbitPrev = now;
+  NODES.forEach(n => {
+    const scale = n.selected ? SEL_ORBIT_FACTOR : 1;
+    n.sats.forEach(s => { s.ang += s.vel * scale * dt; });
+    for(let i = 0; i < n.sats.length; i++){
+      for(let j = i + 1; j < n.sats.length; j++){
+        const a = n.sats[i], b = n.sats[j];
+        const diff = Math.atan2(Math.sin(b.ang - a.ang), Math.cos(b.ang - a.ang));
+        // rimbalza solo se sono vicini E si stanno avvicinando (evita l'incollamento)
+        if(Math.abs(diff) < COLLIDE_GAP && (b.vel - a.vel) * Math.sign(diff) < 0){
+          a.vel = -a.vel; b.vel = -b.vel;
+        }
+      }
+    }
+  });
+}
+
+function render(now){
+  advanceOrbit(now);
+  drawBoil();
+  updateReveal(now);
+}
+
+function frame(now){
+  if(now - lastDraw >= ms){
+    render(now);
+    boilSeed++;
+    lastDraw = now;
+  }
+  if(now - lastText >= textMs){
+    jitterLabels();
+    lastText = now;
+  }
+  requestAnimationFrame(frame);
+}
+
+// hit circles (sempre sopra tutto)
+const hitLayer = document.createElementNS(svgNS, 'g');
+NODES.forEach(n => {
+  const hit = document.createElementNS(svgNS, 'circle');
+  hit.setAttribute('cx', n.x); hit.setAttribute('cy', n.y); hit.setAttribute('r', R + 8);
+  hit.setAttribute('fill', 'transparent');
+  hit.setAttribute('style', 'cursor:pointer;pointer-events:all');
+  hit.addEventListener('pointerenter', e => {
+    if(e.pointerType === 'mouse' || e.pointerType === 'pen'){ n.hovering = true; sync(n); }
+  });
+  hit.addEventListener('pointerleave', e => {
+    if(e.pointerType === 'mouse' || e.pointerType === 'pen'){ n.hovering = false; sync(n); }
+  });
+  hit.addEventListener('click', () => {
+    const wasSelected = n.selected;
+    // accordion: un solo nodo selezionato alla volta (come nel sito)
+    NODES.forEach(o => { if(o.selected){ o.selected = false; clearReveal(o); } });
+    n.selected = !wasSelected;
+    if(n.selected) startReveal(n);
+    sync(n);
+  });
+  hitLayer.appendChild(hit);
+});
+svg.appendChild(hitLayer);
+
+function sync(n){
+  label.textContent = `${n.name} — ${LABELS[nodeState(n)]}`;
+  if(REDUCED) render(performance.now());
+}
+
+fpsSlider.addEventListener('input', () => {
+  fpsOut.textContent = fpsSlider.value;
+  ms = 1000 / Number(fpsSlider.value);
+});
+fontSel.addEventListener('change', applyFont);
+txtFps.addEventListener('input', () => {
+  txtFpsOut.textContent = txtFps.value;
+  textMs = 1000 / Number(txtFps.value);
+});
+txtInt.addEventListener('input', () => {
+  txtIntOut.textContent = txtInt.value;
+  if(REDUCED || Number(txtInt.value) === 0) jitterLabels(); // aggiorna subito anche senza loop
+});
+
+// chiude eventuale nodo aperto e rigenera i satelliti: usata sia dal reroll
+// sia dallo slider dimensione (che cambia i box, quindi invalida il reveal in corso)
+function resetSats(){
+  NODES.forEach(n => { n.selected = false; clearReveal(n); });
+  randomizeSats();
+  label.textContent = '—';
+  if(REDUCED) render(performance.now());
+}
+
+rerollBtn.addEventListener('click', resetSats);
+satSizeSlider.addEventListener('input', () => {
+  satSizeOut.textContent = satSizeSlider.value;
+  SAT_BASE = Number(satSizeSlider.value);
+  resetSats();
+});
+
+randomizeSats();
+render(performance.now());
+jitterLabels(); // primo paint già "scritto a mano" (statico se prefers-reduced-motion)
+if(!REDUCED) requestAnimationFrame(frame);
+</script>
+</body>
+</html>

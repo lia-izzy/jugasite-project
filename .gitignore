@@ -1,0 +1,17 @@
+# vecchio progetto: repo git a sé, resta in locale come riferimento (spec §4)
+juga-space/
+
+# dipendenze e build
+node_modules/
+dist/
+
+# test
+test-results/
+playwright-report/
+
+# deploy
+.wrangler/
+
+# stato locale degli strumenti
+.claude/settings.local.json
+.impeccable/

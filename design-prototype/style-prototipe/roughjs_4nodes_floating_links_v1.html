@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>rough — 4 nodi fluttuanti · collegamenti di prossimità</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Patrick+Hand&family=Gochi+Hand&family=Shadows+Into+Light&display=swap" rel="stylesheet">
+<body style="margin:0;background:#f4f4f2;font-family:system-ui,sans-serif;display:flex;justify-content:center;padding:2rem 1rem">
+<div style="background:#ffffff;border-radius:12px;padding:1.5rem;display:flex;flex-direction:column;align-items:center;gap:0.75rem;border:0.5px solid #e0e0e0;max-width:1260px;width:100%">
+<svg id="stage" viewBox="0 0 1200 780" style="width:100%;height:auto;overflow:visible"></svg>
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:13px;color:#2c2c2a">
+<span>nodo: <span id="state-label" style="font-weight:500">—</span></span>
+<span style="color:#555">·</span>
+<label for="fps">fps boil</label>
+<input type="range" id="fps" min="4" max="30" step="1" value="16" style="width:110px">
+<span id="fps-out" style="font-weight:500;min-width:20px">16</span>
+<span style="color:#555">·</span>
+<button id="reroll" style="font:inherit;padding:3px 10px;border:1px solid #c9c9c9;border-radius:6px;background:#fafafa;cursor:pointer">&#8635; rigenera satelliti</button>
+<span style="color:#555">·</span>
+<label for="sat-size">grandezza satelliti</label>
+<input type="range" id="sat-size" min="70" max="220" step="10" value="130" style="width:110px">
+<span id="sat-size-out" style="font-weight:500;min-width:26px">130</span>
+</div>
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:13px;color:#2c2c2a">
+<label for="font-sel">font etichette</label>
+<select id="font-sel" style="font:inherit;padding:2px 6px">
+<option>Caveat</option>
+<option>Patrick Hand</option>
+<option>Gochi Hand</option>
+<option>Shadows Into Light</option>
+</select>
+<span style="color:#555">&#183;</span>
+<label for="txt-fps">fps testo</label>
+<input type="range" id="txt-fps" min="1" max="16" step="1" value="6" style="width:110px">
+<span id="txt-fps-out" style="font-weight:500;min-width:20px">6</span>
+<span style="color:#555">&#183;</span>
+<label for="txt-int">intensit&agrave;</label>
+<input type="range" id="txt-int" min="0" max="100" step="5" value="50" style="width:110px">
+<span id="txt-int-out" style="font-weight:500;min-width:26px">50</span>
+</div>
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:13px;color:#2c2c2a">
+<label for="conn-dist">distanza collegamento</label>
+<input type="range" id="conn-dist" min="120" max="600" step="10" value="260" style="width:150px">
+<span id="conn-dist-out" style="font-weight:500;min-width:30px">260</span>
+<span style="color:#555">&#183;</span>
+<label for="float-amp">estensione movimento (% cella)</label>
+<input type="range" id="float-amp" min="20" max="100" step="5" value="85" style="width:130px">
+<span id="float-amp-out" style="font-weight:500;min-width:26px">85</span>
+</div>
+<div style="font-size:11px;color:#767676;font-style:italic">i 4 nodi fluttuano in modo organico; quando due si avvicinano sotto la <b>distanza collegamento</b> nasce una linea disegnata a mano (stile bordo nodi) che parte da entrambi e si incontra a met&agrave;. Click sul nodo &rarr; satelliti.</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/rough.js/2.1.1/rough.umd.min.js"></script>
+<script>
+const svgNS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('stage');
+const rc = rough.svg(svg);
+const label = document.getElementById('state-label');
+const fpsSlider = document.getElementById('fps');
+const fpsOut = document.getElementById('fps-out');
+const rerollBtn = document.getElementById('reroll');
+const satSizeSlider = document.getElementById('sat-size');
+const satSizeOut = document.getElementById('sat-size-out');
+
+const W = 1200, H = 780;
+const R = 50;                 // raggio nodo principale
+const SAT_R = R * 0.1;        // raggio satellite
+const RING_R = 80;            // distanza satelliti dal centro nodo
+const RAY_LEN = 55;           // lunghezza linea satellite -> immagine
+const SAT_COLOR = '#FF8A3D';
+const LINE_DURATION = 450;
+const DRAW_SPEED = RAY_LEN / LINE_DURATION;
+
+// collegamenti di prossimità tra i nodi principali
+const CONN_DURATION = 380;    // durata dell'animazione "cresci verso il centro" (ms)
+const CONN_HYSTERESIS = 45;   // margine per staccare, evita lo sfarfallio al bordo soglia
+let CONN_DIST = 260;          // soglia di avvicinamento (regolabile da UI)
+let FLOAT_FILL = 0.85;        // quanto della propria cella il nodo percorre (0..1, regolabile da UI)
+const FLOAT_SLOW = 2.5;       // fattore di rallentamento: più alto = deriva più lenta
+
+const COLORS = { idle: '#FF0000', hover: '#FF8A3D', selected: '#7F77DD' };
+const LABELS = { idle: 'riposo', hover: 'hover', selected: 'selezionato' };
+
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// immagini reali del progetto (path relativo a questo file); il riquadro di ogni
+// satellite rispetta esattamente il rapporto w/h del file originale (no crop)
+const MEDIA = '../../juga-space/public/media/';
+const IMG_RATIO = {
+  'ble-ble.jpg':      599/600,
+  'game-over.jpg':    600/450,
+  'dune.jpg':         600/600,
+  'planet-rock.jpg':  600/370,
+  'dancers-map.jpg':  600/425,
+  'giulia.jpg':        600/398
+};
+let SAT_BASE = Number(satSizeSlider.value); // lato lungo del riquadro satellite, in px (regolabile da UI)
+
+// 4 nodi distanziati, uno per quadrante (posizioni volutamente irregolari);
+// ogni nodo ha un set fisso di immagini satellite (numero e contenuto non cambiano)
+const NODES = [
+  { id:'interactive', name:'Interactive', x: W*0.25, y: H*0.33, images:['game-over.jpg'] },
+  { id:'motion',      name:'Motion',      x: W*0.78, y: H*0.27, images:['ble-ble.jpg'] },
+  { id:'concept',     name:'Concept',     x: W*0.28, y: H*0.73, images:['dune.jpg','planet-rock.jpg','dancers-map.jpg'] },
+  { id:'about',       name:'About',       x: W*0.74, y: H*0.71, images:['giulia.jpg'] }
+];
+// Ogni nodo è confinato a una propria cella: l'area utile (schermo meno i margini
+// del raggio nodo) viene divisa in una griglia ~quadrata di N celle, una per nodo.
+// Il nodo fluttua per lo più dentro la sua cella; solo i nodi di celle adiacenti
+// arrivano abbastanza vicini da collegarsi (i diagonali restano nei loro angoli).
+const MARGIN = R + 20;
+const GRID_NX = Math.ceil(Math.sqrt(NODES.length));
+const GRID_NY = Math.ceil(NODES.length / GRID_NX);
+const CELL_W = (W - 2*MARGIN) / GRID_NX;
+const CELL_H = (H - 2*MARGIN) / GRID_NY;
+
+// fasi (px1,px2,py1,py2) per nodo — vedi commento in NODES.forEach
+const FLOAT_PHASES = [
+  [1.87, 4.64, 6.13, 1.63],
+  [4.12, 1.89, 3.50, 2.48],
+  [1.05, 1.02, 1.31, 5.69],
+  [3.12, 1.38, 5.69, 6.26]
+];
+NODES.forEach((n, i) => {
+  n.seedBase = 100 + i * 1000;
+  n.hovering = false;
+  n.selected = false;
+  n.revealStart = 0;
+  n.appeared = [];
+  n.boxes = [];
+  // cella del nodo nella griglia; il nodo fluttua attorno al centro-cella, entro
+  // le sue mezze-estensioni (scalate a runtime da FLOAT_FILL). Frequenze
+  // incommensurabili + fasi decorrelate -> deriva organica, mai sincrona.
+  const col = i % GRID_NX, row = Math.floor(i / GRID_NX);
+  n.baseX = MARGIN + CELL_W * (col + 0.5);
+  n.baseY = MARGIN + CELL_H * (row + 0.5);
+  n.halfX = CELL_W / 2;
+  n.halfY = CELL_H / 2;
+  const ph = FLOAT_PHASES[i];
+  const S = FLOAT_SLOW; // periodi lunghi -> deriva molto lenta e calma
+  n.wx1 = (2*Math.PI)/((7.3 + i*0.9)*S); n.px1 = ph[0];
+  n.wx2 = (2*Math.PI)/((11.1 - i*0.6)*S); n.px2 = ph[1];
+  n.wy1 = (2*Math.PI)/((8.7 + i*0.7)*S); n.py1 = ph[2];
+  n.wy2 = (2*Math.PI)/((12.5 - i*0.8)*S); n.py2 = ph[3];
+});
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+// posizione fluttuante del nodo al tempo t (secondi). Un nodo selezionato resta
+// fermo (i suoi satelliti sono ancorati alla posizione di apertura).
+function updatePositions(now){
+  const t = now / 1000;
+  NODES.forEach(n => {
+    if(n.selected) return;
+    const ox = (n.halfX*FLOAT_FILL) * (0.6*Math.sin(t*n.wx1 + n.px1) + 0.4*Math.sin(t*n.wx2 + n.px2));
+    const oy = (n.halfY*FLOAT_FILL) * (0.6*Math.sin(t*n.wy1 + n.py1) + 0.4*Math.sin(t*n.wy2 + n.py2));
+    n.x = clamp(n.baseX + ox, R + 20, W - R - 20);
+    n.y = clamp(n.baseY + oy, R + 20, H - R - 20);
+    n.labelEl.setAttribute('x', n.x);
+    n.labelEl.setAttribute('y', n.y + 6);
+    n.hitEl.setAttribute('cx', n.x);
+    n.hitEl.setAttribute('cy', n.y);
+  });
+}
+
+// il fan dei satelliti punta lontano dal centro dello stage: le immagini
+// si aprono verso l'esterno e i nodi restano distanziati tra loro.
+// Il set di immagini per nodo è fisso (vedi NODES): qui si randomizzano solo
+// dimensione box e leggero sfalsamento raggio, per varietà visiva al reroll.
+function randomizeSats(){
+  NODES.forEach(n => {
+    const count = n.images.length;
+    const base = Math.atan2(n.y - H/2, n.x - W/2);
+    const spread = count === 1 ? 0 : Math.min(Math.PI * 0.8, (count - 1) * (Math.PI / 4.2));
+    n.sats = n.images.map((file, i) => {
+      const a = count === 1 ? base : base - spread/2 + spread * (i / (count - 1));
+      const r = IMG_RATIO[file];
+      const im = r >= 1 ? { w: SAT_BASE, h: SAT_BASE / r } : { w: SAT_BASE * r, h: SAT_BASE };
+      im.href = MEDIA + file;
+      im.borderDuration = 2 * (im.w + im.h) / DRAW_SPEED;
+      // raggio sfalsato pari/dispari: evita la sovrapposizione tra immagini adiacenti nel fan
+      return { dx: Math.cos(a), dy: Math.sin(a), im, ray: RAY_LEN + (i % 2) * 48 };
+    });
+  });
+}
+
+function getPaths(el){
+  const inner = el.querySelectorAll ? el.querySelectorAll('path') : [];
+  if(inner.length) return Array.from(inner);
+  return el.tagName && el.tagName.toLowerCase() === 'path' ? [el] : [];
+}
+
+// direzione dominante del satellite: decide su quale lato si aggancia l'immagine
+function dirKey(s){
+  return Math.abs(s.dx) >= Math.abs(s.dy) ? (s.dx > 0 ? 'e' : 'w') : (s.dy > 0 ? 's' : 'n');
+}
+
+function boxFor(s, x2, y2){
+  const im = s.im;
+  switch(dirKey(s)){
+    case 'n': return { bx: x2 - im.w/2, by: y2 - im.h,   w: im.w, h: im.h };
+    case 'e': return { bx: x2,          by: y2 - im.h/2, w: im.w, h: im.h };
+    case 's': return { bx: x2 - im.w/2, by: y2,          w: im.w, h: im.h };
+    default : return { bx: x2 - im.w,   by: y2 - im.h/2, w: im.w, h: im.h };
+  }
+}
+
+function cornersFor(key, box){
+  const { bx, by, w, h } = box;
+  const TL={x:bx,y:by}, TR={x:bx+w,y:by}, BR={x:bx+w,y:by+h}, BL={x:bx,y:by+h};
+  if(key === 'n') return { anchor:{x:bx+w/2,y:by+h}, order:[BR,TR,TL,BL] };
+  if(key === 'e') return { anchor:{x:bx,y:by+h/2},   order:[TL,TR,BR,BL] };
+  if(key === 's') return { anchor:{x:bx+w/2,y:by},   order:[TL,BL,BR,TR] };
+  return { anchor:{x:bx+w,y:by+h/2}, order:[TR,TL,BL,BR] };
+}
+
+function nodeState(n){
+  if(n.selected) return 'selected';
+  if(n.hovering) return 'hover';
+  return 'idle';
+}
+
+let boilSeed = 1;
+let ms = 1000 / Number(fpsSlider.value);
+let lastDraw = 0;
+
+// Ordine di stacking fisso: connessioni (sotto) -> boil -> linee -> immagini -> cornici -> hit.
+// I layer non vengono mai staccati/riattaccati (muovere hitLayer nel DOM tra pointerdown e
+// pointerup sopprime il click nativo in Chrome): ogni frame si sostituiscono solo i contenuti.
+function mkLayer(){
+  const g = document.createElementNS(svgNS, 'g');
+  g.setAttribute('style', 'pointer-events:none');
+  svg.appendChild(g);
+  return g;
+}
+const connLayer = mkLayer();  // collegamenti di prossimità, dietro ai nodi
+const boilGroup = mkLayer();
+const labelLayer = mkLayer(); // etichette: persistenti, animate su un clock separato dal boil
+const lineLayer = mkLayer();
+NODES.forEach(n => { n.revealGroup = mkLayer(); }); // un layer immagini persistente per nodo
+const borderLayer = mkLayer();
+
+// Etichette "scritte a mano": font calligrafico + jitter per lettera (attributo rotate)
+// e micro-oscillazione dell'intera parola, ad un frame rate proprio (slider "fps testo"),
+// indipendente da quello delle linee rough.
+const fontSel = document.getElementById('font-sel');
+const txtFps = document.getElementById('txt-fps');
+const txtFpsOut = document.getElementById('txt-fps-out');
+const txtInt = document.getElementById('txt-int');
+const txtIntOut = document.getElementById('txt-int-out');
+const FONT_SIZE = { 'Caveat': 22, 'Patrick Hand': 17, 'Gochi Hand': 17, 'Shadows Into Light': 19 };
+let textMs = 1000 / Number(txtFps.value);
+let lastText = 0;
+
+NODES.forEach(n => {
+  const t = document.createElementNS(svgNS, 'text');
+  t.setAttribute('x', n.x); t.setAttribute('y', n.y + 6);
+  t.setAttribute('text-anchor', 'middle');
+  t.textContent = n.name;
+  labelLayer.appendChild(t);
+  n.labelEl = t;
+});
+
+function applyFont(){
+  const f = fontSel.value;
+  NODES.forEach(n => { n.labelEl.style.font = `600 ${FONT_SIZE[f]}px "${f}", cursive`; });
+}
+applyFont();
+
+function jitterLabels(){
+  const k = Number(txtInt.value) / 100;
+  NODES.forEach(n => {
+    const rot = Array.from(n.name, () => ((Math.random() * 2 - 1) * 8 * k).toFixed(1)).join(' ');
+    n.labelEl.setAttribute('rotate', rot);
+    const dx = (Math.random() * 2 - 1) * 2 * k;
+    const dy = (Math.random() * 2 - 1) * 2 * k;
+    const tilt = (Math.random() * 2 - 1) * 2.5 * k;
+    n.labelEl.setAttribute('transform', `translate(${dx.toFixed(1)} ${dy.toFixed(1)}) rotate(${tilt.toFixed(1)} ${n.x} ${n.y})`);
+  });
+}
+
+function satPoints(n){
+  return n.sats.map(s => ({ ...s, sx: n.x + RING_R * s.dx, sy: n.y + RING_R * s.dy }));
+}
+
+function drawBoil(){
+  boilGroup.replaceChildren();
+
+  NODES.forEach((n, ni) => {
+    const state = nodeState(n);
+    satPoints(n).forEach((p, i) => {
+      boilGroup.appendChild(rc.circle(p.sx, p.sy, SAT_R*2, {
+        fill: SAT_COLOR, fillStyle:'solid', stroke:'none', roughness:2, bowing:2,
+        seed: boilSeed + n.seedBase + i*13
+      }));
+    });
+    boilGroup.appendChild(rc.circle(n.x, n.y, R*2, {
+      fill: COLORS[state], fillStyle:'solid', stroke:'#1a1a1a', strokeWidth:2.5,
+      roughness:2.2, bowing:3, seed: boilSeed + n.seedBase
+    }));
+    n.labelEl.style.fill = state === 'hover' ? '#1a1a1a' : '#ffffff';
+  });
+}
+
+// collegamenti attivi tra coppie di nodi, chiave "i-j".
+// stato: { a, b, phase:'in'|'out', start } — il progresso è temporale (clock reale),
+// il disegno rough viene rigenerato ogni frame boil col seed corrente (wobble).
+const conns = new Map();
+
+function drawHalf(x1, y1, xm, ym, seed, progress){
+  // mezza linea da un nodo verso il punto medio, rivelata dal capo del nodo:
+  // dashoffset porta la punta a crescere verso il centro (progress 0->1)
+  const el = rc.line(x1, y1, xm, ym, {
+    stroke:'#1a1a1a', strokeWidth:2.5, roughness:2.2, bowing:2.5,
+    seed, disableMultiStroke: true
+  });
+  getPaths(el).forEach(pp => {
+    const len = pp.getTotalLength();
+    pp.style.strokeDasharray = len;
+    pp.style.strokeDashoffset = len * (1 - progress);
+  });
+  connLayer.appendChild(el);
+}
+
+function updateConnections(now){
+  connLayer.replaceChildren();
+
+  // 1) aggiorna lo stato (entra/esce) in base alle distanze correnti
+  for(let i = 0; i < NODES.length; i++){
+    for(let j = i + 1; j < NODES.length; j++){
+      const a = NODES[i], b = NODES[j];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      const key = i + '-' + j;
+      const c = conns.get(key);
+      if(!c){
+        if(d < CONN_DIST) conns.set(key, { i, j, phase:'in', start: now });
+      } else if(c.phase === 'in'){
+        if(d > CONN_DIST + CONN_HYSTERESIS){ c.phase = 'out'; c.start = now; }
+      } else { // 'out' — se torna vicino prima di sparire, ricresce
+        if(d < CONN_DIST){ c.phase = 'in'; c.start = now; }
+      }
+    }
+  }
+
+  // 2) disegna: due mezze linee che si incontrano a metà tra i due nodi
+  conns.forEach((c, key) => {
+    const a = NODES[c.i], b = NODES[c.j];
+    const raw = REDUCED ? 1 : Math.min((now - c.start) / CONN_DURATION, 1);
+    const p = c.phase === 'in' ? raw : 1 - raw;
+    if(c.phase === 'out' && raw >= 1){ conns.delete(key); return; }
+
+    const ux = (b.x - a.x), uy = (b.y - a.y);
+    const len = Math.hypot(ux, uy) || 1;
+    const nx = ux / len, ny = uy / len;
+    // capi sul bordo dei nodi, punto d'incontro al centro del segmento
+    const ax = a.x + R * nx,  ay = a.y + R * ny;
+    const bx = b.x - R * nx,  by = b.y - R * ny;
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+
+    const s = boilSeed + c.i*131 + c.j*17;
+    drawHalf(ax, ay, mx, my, s, p);
+    drawHalf(bx, by, mx, my, s + 53, p);
+  });
+}
+
+function updateReveal(now){
+  lineLayer.replaceChildren();
+  borderLayer.replaceChildren();
+
+  NODES.filter(n => n.selected).forEach(n => {
+    const elapsed = REDUCED ? Infinity : now - n.revealStart;
+    const lineProgress = Math.min(elapsed / LINE_DURATION, 1);
+
+    satPoints(n).forEach((p, i) => {
+      const x1 = n.x + (RING_R + SAT_R) * p.dx,          y1 = n.y + (RING_R + SAT_R) * p.dy;
+      const x2 = n.x + (RING_R + SAT_R + p.ray) * p.dx,  y2 = n.y + (RING_R + SAT_R + p.ray) * p.dy;
+
+      const lineEl = rc.line(x1, y1, x2, y2, {
+        stroke:'#1a1a1a', strokeWidth:2, roughness:1.8, bowing:1,
+        seed: boilSeed + n.seedBase + i*17 + 3, disableMultiStroke: true
+      });
+      getPaths(lineEl).forEach(pp => {
+        const len = pp.getTotalLength();
+        pp.style.strokeDasharray = len;
+        pp.style.strokeDashoffset = len * (1 - lineProgress);
+      });
+      lineLayer.appendChild(lineEl);
+
+      const borderElapsed = elapsed - LINE_DURATION;
+      if(borderElapsed >= 0){
+        const box = n.boxes[i];
+        if(!n.appeared[i]){
+          const imageEl = document.createElementNS(svgNS, 'image');
+          imageEl.setAttribute('href', p.im.href);
+          imageEl.setAttribute('x', box.bx); imageEl.setAttribute('y', box.by);
+          imageEl.setAttribute('width', box.w); imageEl.setAttribute('height', box.h);
+          imageEl.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+          n.revealGroup.appendChild(imageEl);
+          n.appeared[i] = true;
+        }
+        const borderProgress = Math.min(borderElapsed / p.im.borderDuration, 1);
+        const { anchor, order } = cornersFor(dirKey(p), box);
+        const pts = [anchor, ...order, anchor].map(pt => [pt.x, pt.y]);
+        const borderEl = rc.linearPath(pts, {
+          stroke:'#1a1a1a', strokeWidth:2.5, roughness:2.2, bowing:2.5,
+          seed: boilSeed + n.seedBase + i*23 + 7, disableMultiStroke: true
+        });
+        getPaths(borderEl).forEach(pp => {
+          const len = pp.getTotalLength();
+          pp.style.strokeDasharray = len;
+          pp.style.strokeDashoffset = len * (1 - borderProgress);
+        });
+        borderLayer.appendChild(borderEl);
+      }
+    });
+  });
+}
+
+function startReveal(n){
+  n.revealStart = performance.now();
+  n.appeared = n.sats.map(() => false);
+  n.boxes = satPoints(n).map(p => {
+    const x2 = n.x + (RING_R + SAT_R + p.ray) * p.dx;
+    const y2 = n.y + (RING_R + SAT_R + p.ray) * p.dy;
+    return boxFor(p, x2, y2);
+  });
+}
+
+function clearReveal(n){
+  while(n.revealGroup.firstChild) n.revealGroup.removeChild(n.revealGroup.firstChild);
+  n.appeared = []; n.boxes = [];
+}
+
+function render(now){
+  updatePositions(now);
+  drawBoil();
+  updateConnections(now);
+  updateReveal(now);
+}
+
+function frame(now){
+  if(now - lastDraw >= ms){
+    render(now);
+    boilSeed++;
+    lastDraw = now;
+  }
+  if(now - lastText >= textMs){
+    jitterLabels();
+    lastText = now;
+  }
+  requestAnimationFrame(frame);
+}
+
+// hit circles (sempre sopra tutto)
+const hitLayer = document.createElementNS(svgNS, 'g');
+NODES.forEach(n => {
+  const hit = document.createElementNS(svgNS, 'circle');
+  hit.setAttribute('cx', n.x); hit.setAttribute('cy', n.y); hit.setAttribute('r', R + 8);
+  hit.setAttribute('fill', 'transparent');
+  hit.setAttribute('style', 'cursor:pointer;pointer-events:all');
+  hit.addEventListener('pointerenter', e => {
+    if(e.pointerType === 'mouse' || e.pointerType === 'pen'){ n.hovering = true; sync(n); }
+  });
+  hit.addEventListener('pointerleave', e => {
+    if(e.pointerType === 'mouse' || e.pointerType === 'pen'){ n.hovering = false; sync(n); }
+  });
+  hit.addEventListener('click', () => {
+    const wasSelected = n.selected;
+    // accordion: un solo nodo selezionato alla volta (come nel sito)
+    NODES.forEach(o => { if(o.selected){ o.selected = false; clearReveal(o); } });
+    n.selected = !wasSelected;
+    if(n.selected) startReveal(n);
+    sync(n);
+  });
+  hitLayer.appendChild(hit);
+  n.hitEl = hit;
+});
+svg.appendChild(hitLayer);
+
+function sync(n){
+  label.textContent = `${n.name} — ${LABELS[nodeState(n)]}`;
+  if(REDUCED) render(performance.now());
+}
+
+fpsSlider.addEventListener('input', () => {
+  fpsOut.textContent = fpsSlider.value;
+  ms = 1000 / Number(fpsSlider.value);
+});
+fontSel.addEventListener('change', applyFont);
+txtFps.addEventListener('input', () => {
+  txtFpsOut.textContent = txtFps.value;
+  textMs = 1000 / Number(txtFps.value);
+});
+txtInt.addEventListener('input', () => {
+  txtIntOut.textContent = txtInt.value;
+  if(REDUCED || Number(txtInt.value) === 0) jitterLabels(); // aggiorna subito anche senza loop
+});
+
+// collegamenti: soglia di prossimità e ampiezza della fluttuazione
+const connDist = document.getElementById('conn-dist');
+const connDistOut = document.getElementById('conn-dist-out');
+const floatAmp = document.getElementById('float-amp');
+const floatAmpOut = document.getElementById('float-amp-out');
+connDist.addEventListener('input', () => {
+  connDistOut.textContent = connDist.value;
+  CONN_DIST = Number(connDist.value);
+});
+floatAmp.addEventListener('input', () => {
+  floatAmpOut.textContent = floatAmp.value;
+  FLOAT_FILL = Number(floatAmp.value) / 100;
+});
+
+// chiude eventuale nodo aperto e rigenera i satelliti: usata sia dal reroll
+// sia dallo slider dimensione (che cambia i box, quindi invalida il reveal in corso)
+function resetSats(){
+  NODES.forEach(n => { n.selected = false; clearReveal(n); });
+  randomizeSats();
+  label.textContent = '—';
+  if(REDUCED) render(performance.now());
+}
+
+rerollBtn.addEventListener('click', resetSats);
+satSizeSlider.addEventListener('input', () => {
+  satSizeOut.textContent = satSizeSlider.value;
+  SAT_BASE = Number(satSizeSlider.value);
+  resetSats();
+});
+
+randomizeSats();
+render(performance.now());
+jitterLabels(); // primo paint già "scritto a mano" (statico se prefers-reduced-motion)
+if(!REDUCED) requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,239 @@
+<div style="background:#ffffff;border-radius:12px;padding:1.5rem;display:flex;flex-direction:column;align-items:center;gap:0.75rem;border:0.5px solid #e0e0e0">
+<svg id="stage" width="600" height="572" viewBox="0 0 600 572" style="overflow:visible">
+<circle id="hit" cx="320" cy="278" r="58" fill="transparent" style="cursor:pointer;pointer-events:all"></circle>
+</svg>
+<div style="display:flex;align-items:center;gap:12px;font-size:13px;color:#2c2c2a">
+<span>stato: <span id="state-label" style="font-weight:500">riposo</span></span>
+<span style="color:#555">·</span>
+<label for="fps">fps boil</label>
+<input type="range" id="fps" min="4" max="30" step="1" value="16" style="width:110px">
+<span id="fps-out" style="font-weight:500;min-width:20px">16</span>
+</div>
+<div style="font-size:11px;color:#999;font-style:italic">immagini di prova — al loro posto andranno le immagini reali</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/rough.js/2.1.1/rough.umd.min.js"></script>
+<script>
+const svgNS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('stage');
+const hit = document.getElementById('hit');
+const rc = rough.svg(svg);
+const label = document.getElementById('state-label');
+const fpsSlider = document.getElementById('fps');
+const fpsOut = document.getElementById('fps-out');
+
+const cx = 320, cy = 278, r = 50;
+const SAT_R = r * 0.2;
+const RING_R = 85;
+const RAY_LEN = 60;
+const SAT_COLOR = '#FF8A3D';
+const LINE_DURATION = 450;
+const DRAW_SPEED = RAY_LEN / LINE_DURATION;
+
+const COLORS = { idle: '#007BA7', hover: '#FF8A3D', selected: '#7F77DD' };
+const LABELS = { idle: 'riposo', hover: 'hover', selected: 'selezionato' };
+
+const DIRS = [ {dx:0,dy:-1}, {dx:1,dy:0}, {dx:0,dy:1}, {dx:-1,dy:0} ];
+
+const IMAGES = [
+  { w:112, h:83, bg:'#B9D6E8' },
+  { w:88,  h:88, bg:'#E9C9A8' },
+  { w:74,  h:99, bg:'#C9DCC0' },
+  { w:125, h:70, bg:'#D9C6E0' }
+];
+
+function placeholderHref(w, h, bg){
+  const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <rect width="${w}" height="${h}" fill="${bg}"/>
+    <circle cx="${w*0.26}" cy="${h*0.3}" r="${Math.min(w,h)*0.13}" fill="#ffffff" opacity="0.75"/>
+    <path d="M0 ${h} L${w*0.32} ${h*0.5} L${w*0.55} ${h*0.72} L${w*0.78} ${h*0.42} L${w} ${h*0.78} L${w} ${h} Z" fill="#ffffff" opacity="0.6"/>
+  </svg>`;
+  return 'data:image/svg+xml,' + encodeURIComponent(svgStr);
+}
+IMAGES.forEach(img => {
+  img.href = placeholderHref(img.w, img.h, img.bg);
+  img.perimeter = 2 * (img.w + img.h);
+  img.borderDuration = img.perimeter / DRAW_SPEED;
+});
+
+function getPaths(el){
+  const inner = el.querySelectorAll ? el.querySelectorAll('path') : [];
+  if(inner.length) return Array.from(inner);
+  return el.tagName && el.tagName.toLowerCase() === 'path' ? [el] : [];
+}
+
+function satellitePositions(){
+  return DIRS.map(d => ({ dx:d.dx, dy:d.dy, sx: cx + RING_R*d.dx, sy: cy + RING_R*d.dy }));
+}
+
+function cornersFor(dir, box){
+  const { bx, by, w, h } = box;
+  const TL={x:bx,y:by}, TR={x:bx+w,y:by}, BR={x:bx+w,y:by+h}, BL={x:bx,y:by+h};
+  if(dir.dx===0 && dir.dy===-1) return { anchor:{x:bx+w/2,y:by+h}, order:[BR,TR,TL,BL] };
+  if(dir.dx===1 && dir.dy===0)  return { anchor:{x:bx,y:by+h/2}, order:[TL,TR,BR,BL] };
+  if(dir.dx===0 && dir.dy===1)  return { anchor:{x:bx+w/2,y:by}, order:[TL,BL,BR,TR] };
+  return { anchor:{x:bx+w,y:by+h/2}, order:[TR,TL,BL,BR] };
+}
+
+let hovering = false;
+let selected = false;
+let boilGroup = null;
+let lineLayer = null;
+let borderLayer = null;
+let boilSeed = 1;
+let ms = 1000 / Number(fpsSlider.value);
+let lastDraw = 0;
+
+let revealActive = false;
+let revealStart = 0;
+let boxes = [];
+let appeared = [];
+
+const revealGroup = document.createElementNS(svgNS,'g');
+revealGroup.setAttribute('style','pointer-events:none');
+svg.insertBefore(revealGroup, hit);
+
+function currentState(){
+  if(selected) return 'selected';
+  if(hovering) return 'hover';
+  return 'idle';
+}
+
+function drawBoil(){
+  if(boilGroup) svg.removeChild(boilGroup);
+  const state = currentState();
+  boilGroup = document.createElementNS(svgNS,'g');
+  boilGroup.setAttribute('style','pointer-events:none');
+  satellitePositions().forEach((p,i)=>{
+    const dot = rc.circle(p.sx, p.sy, SAT_R*2, {
+      fill: SAT_COLOR, fillStyle:'solid', stroke:'none', roughness:2, bowing:2, seed: boilSeed + i*13
+    });
+    boilGroup.appendChild(dot);
+  });
+  const node = rc.circle(cx, cy, r*2, {
+    fill: COLORS[state], fillStyle:'solid', stroke:'#1a1a1a', strokeWidth:2.5,
+    roughness:2.2, bowing:3, seed: boilSeed
+  });
+  boilGroup.appendChild(node);
+  svg.insertBefore(boilGroup, revealGroup);
+  label.textContent = LABELS[state];
+}
+
+function updateReveal(now){
+  if(lineLayer) svg.removeChild(lineLayer);
+  lineLayer = document.createElementNS(svgNS,'g');
+  lineLayer.setAttribute('style','pointer-events:none');
+
+  if(borderLayer) svg.removeChild(borderLayer);
+  borderLayer = document.createElementNS(svgNS,'g');
+  borderLayer.setAttribute('style','pointer-events:none');
+
+  const elapsed = now - revealStart;
+  const lineProgress = Math.min(elapsed / LINE_DURATION, 1);
+  const positions = satellitePositions();
+
+  positions.forEach((p,i)=>{
+    const x1 = cx + (RING_R+SAT_R)*p.dx, y1 = cy + (RING_R+SAT_R)*p.dy;
+    const x2 = cx + (RING_R+SAT_R+RAY_LEN)*p.dx, y2 = cy + (RING_R+SAT_R+RAY_LEN)*p.dy;
+
+    const lineEl = rc.line(x1, y1, x2, y2, {
+      stroke:'#1a1a1a', strokeWidth:2, roughness:1.8, bowing:1,
+      seed: boilSeed + i*17 + 3, disableMultiStroke: true
+    });
+    getPaths(lineEl).forEach(pp=>{
+      const len = pp.getTotalLength();
+      pp.style.strokeDasharray = len;
+      pp.style.strokeDashoffset = len * (1 - lineProgress);
+    });
+    lineLayer.appendChild(lineEl);
+
+    const borderElapsed = elapsed - LINE_DURATION;
+    if(borderElapsed >= 0){
+      const im = IMAGES[i];
+      const box = boxes[i];
+
+      if(!appeared[i]){
+        const imageEl = document.createElementNS(svgNS,'image');
+        imageEl.setAttribute('href', im.href);
+        imageEl.setAttribute('x', box.bx); imageEl.setAttribute('y', box.by);
+        imageEl.setAttribute('width', box.w); imageEl.setAttribute('height', box.h);
+        imageEl.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+        revealGroup.appendChild(imageEl);
+        appeared[i] = true;
+      }
+
+      const borderProgress = Math.min(borderElapsed / im.borderDuration, 1);
+      const { anchor, order } = cornersFor(p, box);
+      const pts = [anchor, ...order, anchor].map(pt => [pt.x, pt.y]);
+      const borderEl = rc.linearPath(pts, {
+        stroke:'#1a1a1a', strokeWidth:2.5, roughness:2.2, bowing:2.5,
+        seed: boilSeed + i*23 + 7, disableMultiStroke: true
+      });
+      getPaths(borderEl).forEach(pp=>{
+        const len = pp.getTotalLength();
+        pp.style.strokeDasharray = len;
+        pp.style.strokeDashoffset = len * (1 - borderProgress);
+      });
+      borderLayer.appendChild(borderEl);
+    }
+  });
+
+  svg.insertBefore(lineLayer, revealGroup);
+  svg.insertBefore(borderLayer, hit);
+}
+
+function startReveal(){
+  clearReveal();
+  revealActive = true;
+  revealStart = performance.now();
+  boxes = [];
+  appeared = DIRS.map(()=>false);
+
+  satellitePositions().forEach((p,i)=>{
+    const x2 = cx + (RING_R+SAT_R+RAY_LEN)*p.dx, y2 = cy + (RING_R+SAT_R+RAY_LEN)*p.dy;
+    const im = IMAGES[i];
+    let bx, by;
+    if(p.dx===0 && p.dy===-1){ bx = x2 - im.w/2; by = y2 - im.h; }
+    else if(p.dx===1 && p.dy===0){ bx = x2; by = y2 - im.h/2; }
+    else if(p.dx===0 && p.dy===1){ bx = x2 - im.w/2; by = y2; }
+    else { bx = x2 - im.w; by = y2 - im.h/2; }
+    boxes.push({ bx, by, w: im.w, h: im.h });
+  });
+}
+
+function clearReveal(){
+  revealActive = false;
+  if(lineLayer){ svg.removeChild(lineLayer); lineLayer = null; }
+  if(borderLayer){ svg.removeChild(borderLayer); borderLayer = null; }
+  while(revealGroup.firstChild) revealGroup.removeChild(revealGroup.firstChild);
+  boxes = []; appeared = [];
+}
+
+function frame(now){
+  if(now - lastDraw >= ms){
+    drawBoil();
+    if(revealActive) updateReveal(now);
+    boilSeed++;
+    lastDraw = now;
+  }
+  requestAnimationFrame(frame);
+}
+drawBoil();
+requestAnimationFrame(frame);
+
+fpsSlider.addEventListener('input', ()=>{
+  fpsOut.textContent = fpsSlider.value;
+  ms = 1000 / Number(fpsSlider.value);
+});
+
+hit.addEventListener('pointerenter', (e)=>{
+  if(e.pointerType==='mouse' || e.pointerType==='pen'){ hovering = true; drawBoil(); }
+});
+hit.addEventListener('pointerleave', (e)=>{
+  if(e.pointerType==='mouse' || e.pointerType==='pen'){ hovering = false; drawBoil(); }
+});
+hit.addEventListener('click', ()=>{
+  selected = !selected;
+  drawBoil();
+  if(selected){ startReveal(); } else { clearReveal(); }
+});
+</script>
