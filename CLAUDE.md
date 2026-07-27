@@ -5,20 +5,53 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Cos'è questo workspace
 
 Monorepo del portfolio **Juga Space** (Giulia Galizzi, *Juga Creator*).
+Repo: `lia-izzy/jugasite-project` · branch principale `main`.
 
-| Cartella | Ruolo |
-|---|---|
-| `app/` | **L'applicazione.** Il sito vero, Vite + rough.js. È qui che si lavora |
-| `design-prototype/` | Prototipi HTML autonomi, apribili nel browser senza build. Restano invariati |
-| `docs/superpowers/specs/` | Spec e piani delle attività |
-| `.claude/` | Comandi e agenti del progetto (versionati) |
-| `juga-space/` | **Vecchio** progetto, repo git a sé — fonte di media e riferimento. **Escluso dal repo** via `.gitignore` |
+## Struttura
+
+```
+JugaSpace/                          ← root del repo
+├── app/                            L'APPLICAZIONE — è qui che si lavora
+│   ├── index.html                  entry del sito: markup, controlli, tag CDN di p5
+│   ├── package.json                Vite 7, rough.js da npm
+│   ├── CLAUDE.md                   regole dell'applicazione — leggilo prima di toccare app/
+│   ├── public/
+│   │   ├── media/                  6 jpg dei progetti (copie da juga-space)
+│   │   └── logo-frames/            12 png del logo animato
+│   └── src/
+│       └── main.js                 tutto il codice, un file solo (portato dal prototipo v12)
+│
+├── design-prototype/               PROTOTIPI HTML autonomi, senza build
+│   ├── style-prototipe/            v1 → v12; il v12 è il "prima" da confrontare
+│   │   └── logo-frames/            sorgente dei frame copiati in app/public/
+│   └── animation-physics/
+│
+├── docs/superpowers/specs/         SPEC delle attività, una per file, datate
+│   └── 2026-07-25-setup-progetto-design.md   ← la spec madre: struttura, stack, deploy, processi
+│
+├── .claude/                        CONFIGURAZIONE Claude Code (versionata)
+│   ├── agents/                     analista · sviluppatore · collaudatore · debug-grafico · debug-tecnico
+│   ├── commands/                   attivita.md · debug.md
+│   ├── skills/impeccable/          skill di qualità dell'interfaccia (vendorizzata)
+│   └── settings.json               plugin attivi
+│
+├── juga-space/                     VECCHIO progetto — repo git a sé, ESCLUSO da questo repo
+├── CLAUDE.md                       questo file
+├── STATUS.md                       stato dei lavori: cosa è fatto, cosa manca, cosa è stato deciso
+└── .gitignore
+```
+
+Non versionati: `juga-space/`, `app/node_modules/`, `app/dist/`, `.claude/settings.local.json`, `.impeccable/`.
+
+Struttura a moduli di `app/src/` (`config/`, `engine/`, `render/`, `content/`, `studio/`): nasce con le attività 3-5 della spec madre. **I file si creano quando l'attività che li richiede arriva, non in anticipo.**
 
 Il vecchio progetto **resta dov'è e non si sposta**: ha una propria `.git` (un repo annidato darebbe problemi) e i prototipi puntano ai suoi media con percorso relativo. Spostarlo romperebbe tutti i prototipi.
 
 L'applicazione invece **non vi accede mai a runtime**: i media sono copiati in `app/public/` e `app/` è autosufficiente. Conseguenza da tenere presente: il giorno in cui `juga-space/` sparisce dal disco, i prototipi perdono le immagini — l'applicazione no.
 
 ## Metodo di lavoro
+
+**Prima di iniziare, leggi `STATUS.md`**: dice a che punto sono i lavori, cosa è già stato deciso e perché, e qual è il prossimo passo. Va aggiornato a fine attività.
 
 Punto d'ingresso: **`/attivita <cosa vuoi>`** per una macro attività, **`/debug <sintomo>`** per un problema.
 
