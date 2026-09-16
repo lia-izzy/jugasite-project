@@ -3,7 +3,7 @@
 Stato dei lavori. Si aggiorna a fine attività, non a ogni commit.
 Piano di riferimento: `docs/superpowers/specs/2026-07-25-setup-progetto-design.md` (§11, ordine dei lavori).
 
-**Ultimo aggiornamento:** 2026-07-27 · commit `291e4dc` su `main`
+**Ultimo aggiornamento:** 2026-09-17 · commit `ddd5e42` su `main`
 
 ---
 
@@ -43,6 +43,10 @@ Un file solo: `app/src/main.js`, portato dal prototipo `roughjs_v12_file1_image-
 - **rough.js 4.6.6 da npm** al posto della 2.1.1 da CDN. Verificato a occhio: il tratto è identico.
 - **La skill `impeccable` è versionata** in `.claude/skills/` (104 file, ~1,5 MB): il flusso `/attivita` la richiama e un clone senza di lei non funziona.
 - **Identità git.** I commit sono firmati `lia-izzy <giulia.galizzi98@gmail.com>` (configurazione locale al repo, la globale della macchina è un altro account). Il push viaggia con le credenziali di `AlbertoSRepo`, collaboratore sul repo.
+
+## Bug noti
+
+- **Slider "grandezza immagini" (livello 1) senza effetto**, sia in `app/src/main.js` che nel prototipo `roughjs_v13_file1_bg-quadretti.html`: la dimensione del `projectDot` si normalizza sempre alla costante fissa `DOT_SIZE`, che cancella algebricamente il valore di `IMG_BASE` pilotato dallo slider. Fix di riferimento nel nuovo prototipo `roughjs_v14_file1_grandezza-immagini-fix.html` (introduce `IMG_BASE_DEFAULT` e scala `DOT_SIZE` di conseguenza nei 3 punti di rendering interessati, righe 608, 814, 1079). **Non ancora riportato in `app/src/main.js`**: da applicare quando si torna a lavorare sui controlli del livello 1 (attività 3, config).
 
 ## Prossimo passo
 
