@@ -12,11 +12,17 @@ npm run preview   # preview della build — è qui che girano gli smoke test
 
 ## Stato attuale
 
-L'app è il prototipo `roughjs_v12_file1_image-on-top.html` reso buildabile: `index.html` col markup e i controlli, `src/main.js` con tutto il codice in un file solo. rough.js arriva da npm; **p5.js è ancora un tag CDN** in `index.html` e serve solo da loop e generatore di punti per lo scarabocchio del livello 0 — viene rimosso nell'attività 2.
+L'app è il prototipo `roughjs_v14_file1_grandezza-immagini-fix.html` (che include tutto v13) reso buildabile, **senza il pannello di taratura**: `index.html` ha solo `#stage-wrap` (SVG + sfondo a quadretti + `readPanel`), niente markup di controlli. `src/main.js` ha solo scena, stato dei tre livelli ed elementi nominati nel `CLAUDE.md` di root — nessun listener di pannello, nessuna persistenza `localStorage`/JSON. rough.js arriva da npm; **p5.js è ancora un tag CDN** in `index.html` e serve solo da loop e generatore di punti per lo scarabocchio del livello 0 — viene rimosso nell'attività 2.
 
-I media in `public/media/` e `public/logo-frames/` sono copie: `app/` è **autosufficiente** e non deve mai puntare a `../../juga-space/`. Se un percorso risale fuori da `app/`, è un bug.
+I ~25 parametri che il pannello pilotava (molle escluse, quelle non erano mai state esposte) sono **costanti hardcodate** ai valori di default che il pannello mostrava: `sat-size`/`fps`/`orbit-r`/`focus-size` e affini. Restano così finché `schema.ts` (attività 3) e `/studio` (attività 5) non li rendono di nuovo regolabili altrove — a quel punto `/studio` va ricostruito da zero, non spostato, perché qui il pannello è stato cancellato e non nascosto. Font etichette di default: **"My Write"** (non più Caveat); font "My Font" attivo nel corpo del `readPanel`; sfondo a quadretti con scena in `multiply`. Il pulsante "torna al livello 0" non esiste più: una volta usciti dal livello 0, si rientra solo ricaricando la pagina (il livello 0 è una firma d'apertura una tantum, non uno stato di ritorno).
 
-La struttura a moduli descritta nella spec di setup (`docs/superpowers/specs/2026-07-25-setup-progetto-design.md`, §6) nasce con le attività 3-5. **I file si creano quando l'attività che li richiede arriva, non in anticipo.** TypeScript entra insieme ai moduli, non prima.
+Il meccanismo "hubFan" (il ventaglio di immagini che il click su About apriva in v12) non esiste più: About si comporta come le altre categorie ed entra nel livello 2 con la sua unica immagine.
+
+I media in `public/media/`, `public/logo-frames/`, `public/fonts/` e `public/texture/` sono copie: `app/` è **autosufficiente** e non deve mai puntare a `../../juga-space/` né a `design-prototype/`. Se un percorso risale fuori da `app/`, è un bug.
+
+**Nota di peso**: `public/texture/squared-paper-texture.jpg` pesa circa 8 MB, copiata così com'è dal prototipo. Confligge con la regola "peso e fluidità" qui sotto; non ottimizzata in questa attività perché non richiesto dalla spec — da rivedere (ridimensionamento/compressione) in un passaggio successivo.
+
+La struttura a moduli descritta nella spec di setup (`docs/superpowers/specs/2026-07-25-setup-progetto-design.md`, §6) nasce con le attività 3-5 (`content/` con la 6). **I file si creano quando l'attività che li richiede arriva, non in anticipo.** TypeScript entra insieme ai moduli, non prima.
 
 ## Regole che non si negoziano
 

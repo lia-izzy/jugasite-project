@@ -22,7 +22,7 @@ JugaSpace/                          ← root del repo
 │       └── main.js                 tutto il codice, un file solo (portato dal prototipo v12)
 │
 ├── design-prototype/               PROTOTIPI HTML autonomi, senza build
-│   ├── style-prototipe/            v1 → v12; il v12 è il "prima" da confrontare
+│   ├── style-prototipe/            v1 → v14; v13/v14 sono prove rapide, v12 resta il "prima" da confrontare
 │   │   └── logo-frames/            sorgente dei frame copiati in app/public/
 │   └── animation-physics/
 │
@@ -43,7 +43,7 @@ JugaSpace/                          ← root del repo
 
 Non versionati: `juga-space/`, `app/node_modules/`, `app/dist/`, `.claude/settings.local.json`, `.impeccable/`.
 
-Struttura a moduli di `app/src/` (`config/`, `engine/`, `render/`, `content/`, `studio/`): nasce con le attività 3-5 della spec madre. **I file si creano quando l'attività che li richiede arriva, non in anticipo.**
+Struttura a moduli di `app/src/`: `config/`, `engine/`, `render/`, `studio/` nascono con le attività 3-5 della spec madre; `content/` arriva dopo, con l'attività 6. **I file si creano quando l'attività che li richiede arriva, non in anticipo.**
 
 Il vecchio progetto **resta dov'è e non si sposta**: ha una propria `.git` (un repo annidato darebbe problemi) e i prototipi puntano ai suoi media con percorso relativo. Spostarlo romperebbe tutti i prototipi.
 
@@ -73,6 +73,8 @@ Nessun linter configurato. La verifica è visiva e funzionale nel browser; lo sm
 
 **Prima di lavorarci dentro, leggi `juga-space/CLAUDE.md` e `juga-space/PROGRESS.md`.** Non va riscritto: è fonte e riferimento. Le regole sui nuovi sviluppi (livelli 0-1-2, nomenclatura) stanno **solo in questo file** — `juga-space/CLAUDE.md` documenta il progetto vecchio e non va aggiornato col nuovo modello.
 
+Attenzione: in questo checkout locale `juga-space/` contiene solo le immagini copiate per i prototipi (`public/media/`), non l'intero repo. Il repo completo — con la sua `.git`, `CLAUDE.md`, `PROGRESS.md`, `src/` — vive nella sua repo GitHub separata e va aperto a parte (altra finestra/cartella), non annidato qui.
+
 ### Architettura (juga-space)
 
 Sito vanilla HTML+CSS+JS con bundler Vite, **nessuna libreria di simulazione**: il cuore è un motore fisico custom in `src/main.js` (unico loop `requestAnimationFrame`, spring-damper, anima solo `transform`/`opacity`). Struttura **vecchia** (ancora quella implementata lì): nodi categoria → thumbnail progetto → popup dettaglio, accordion con una sola categoria aperta. Dati caricati a runtime da `public/data/projects.json`. Design system in `src/tokens.css` (non toccare senza conferma).
@@ -99,6 +101,6 @@ Prefisso di livello + tipo. Suffissi fissi: `…Node` (cerchio), `…Link` (trat
 | 1 | `hubNode`, `categoryNode`, `categoryLink`, `categoryLabel`, `toggleIcon`, `projectDot`, `projectRing`, `hubFan` |
 | 2 | `focusNode`, `focusRing`, `projectThumb`, `satelliteNode`, `satelliteInitial`, `thumbLink`, `readPanel`, `readFrame`, `readLink`, `readSwap` |
 
-Nel codice il livello attivo è la variabile `level` (`0 | 1 | 2`) e i gruppi di controlli UI si mostrano tramite `data-level`. Riferimento implementativo: `app/src/main.js`, portato da `design-prototype/style-prototipe/roughjs_v12_file1_image-on-top.html` (l'ultimo prototipo, che resta il "prima" da confrontare).
+Nel codice il livello attivo è la variabile `level` (`0 | 1 | 2`) e i gruppi di controlli UI si mostrano tramite `data-level`. Riferimento implementativo: `app/src/main.js`, portato da `design-prototype/style-prototipe/roughjs_v12_file1_image-on-top.html`. v12 resta il "prima" ufficiale finché l'app non recepisce le modifiche dei prototipi successivi v13/v14 (vedi `STATUS.md`, sezione "Bug noti").
 
 Corrispondenza con la struttura vecchia, solo per leggere `juga-space/`: nodi categoria → livello 1, thumbnail → `projectDot`/`projectThumb`, popup dettaglio → `readPanel`.
