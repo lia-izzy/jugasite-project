@@ -3,7 +3,7 @@
 Stato dei lavori. Si aggiorna a fine attività, non a ogni commit.
 Piano di riferimento: `docs/superpowers/specs/2026-07-25-setup-progetto-design.md` (§11, ordine dei lavori).
 
-**Ultimo aggiornamento:** 2026-09-17 · commit `ddd5e42` su `main`
+**Ultimo aggiornamento:** 2026-09-17 · commit `d88e215` su `main`
 
 ---
 
@@ -27,12 +27,13 @@ Piano di riferimento: `docs/superpowers/specs/2026-07-25-setup-progetto-design.m
 
 ## Il sito com'è oggi
 
-Un file solo: `app/src/main.js`, portato dal prototipo `roughjs_v12_file1_image-on-top.html` **senza modifiche al comportamento**. Le uniche differenze sono l'import di rough.js da npm e i percorsi dei media, che ora puntano dentro `app/public/`.
+Un file solo: `app/src/main.js`, ora portato dal prototipo `roughjs_v14_file1_grandezza-immagini-fix.html` (include tutto v13), **senza il pannello di taratura**. `index.html` ha solo `#stage-wrap` (SVG + sfondo a quadretti + `readPanel`): niente più markup di controlli, niente listener, niente persistenza `localStorage`/JSON. Spec di riferimento: `docs/superpowers/specs/2026-09-17-v14-base-app-rimozione-pannello.md`.
 
-- Build: **56 KB di JS** (19,6 KB gzip) + **698 KB** di immagini.
+- Build: **48,6 KB di JS** (17,5 KB gzip) + immagini + i nuovi asset (`My_write_Regular.ttf`, `Myfont-Regular.ttf`, `squared-paper-texture.jpg`).
 - **p5.js è ancora un tag CDN** in `index.html` (~1 MB): serve solo da loop e generatore di punti per lo scarabocchio del livello 0. Esce nell'attività 2.
-- Il **pannello di taratura del prototipo è ancora dentro `index.html`** e quindi sarà visibile al pubblico fino all'attività 5, che lo sposta su `/studio` dietro Access. Scelta consapevole: l'attività 1 pubblica il prototipo *identico*.
-- I `~25` parametri sono ancora `let` globali sparse. Diventano dati con l'attività 3.
+- **Il pannello di taratura non esiste più.** I `~25` parametri che pilotava sono ora `const` hardcodate ai valori di default (font etichette "My Write", font `readPanel` "My Font", sfondo a quadretti, `sat-size`/`fps`/`orbit-r` e affini) — non sono ancora dati (`schema.ts`, attività 3), solo costanti nel codice. Restano così finché le attività 3 e 5 non li rendono di nuovo regolabili: a quel punto `/studio` va **ricostruito da zero**, non spostato, perché qui il pannello è stato cancellato e non nascosto.
+- **Il pulsante "torna al livello 0" non esiste più**: una volta usciti dal livello 0 si rientra solo ricaricando la pagina. Scelta consapevole — il livello 0 è una firma d'apertura una tantum, non un capolinea.
+- **About si comporta come le altre categorie**: entra nel livello 2 con un proprio `readPanel`. Il vecchio meccanismo "hubFan" (ventaglio di immagini) è stato rimosso.
 - Il flusso non è ancora unidirezionale: `drawBoil` legge lo stato, calcola i tempi *e* disegna. Si separa con l'attività 4.
 
 ## Decisioni prese
@@ -43,10 +44,15 @@ Un file solo: `app/src/main.js`, portato dal prototipo `roughjs_v12_file1_image-
 - **rough.js 4.6.6 da npm** al posto della 2.1.1 da CDN. Verificato a occhio: il tratto è identico.
 - **La skill `impeccable` è versionata** in `.claude/skills/` (104 file, ~1,5 MB): il flusso `/attivita` la richiama e un clone senza di lei non funziona.
 - **Identità git.** I commit sono firmati `lia-izzy <giulia.galizzi98@gmail.com>` (configurazione locale al repo, la globale della macchina è un altro account). Il push viaggia con le credenziali di `AlbertoSRepo`, collaboratore sul repo.
+- **v13 e v14 sono prove rapide fuori dal flusso `/attivita`.** Fatte deliberatamente senza spec dedicata né branch `feat/*`, direttamente su `main` — per scelta, non per errore. Riguardano solo il prototipo autonomo in `design-prototype/`: `app/src/main.js` non è stato toccato da questi due commit.
+- **v14 è diventata la base di `app/`, anticipando il piano originale.** Attività fatta con spec e conferma complete (`docs/superpowers/specs/2026-09-17-v14-base-app-rimozione-pannello.md`), non una prova rapida. Il piano madre rimandava la rimozione del pannello all'attività 5; qui è stata tolta subito su richiesta esplicita. Conseguenza accettata: i parametri restano costanti fisse nel codice fino alle attività 3 e 5.
+- **`squared-paper-texture.jpg` (~8 MB) tenuta invariata di proposito**, come prova visiva — deroga temporanea alla regola "peso" di `app/CLAUDE.md`. Da comprimere/ridimensionare in un passaggio successivo.
+- **Collaudo di questa attività fatto a mano via browser**, non con smoke test automatico: non esiste ancora nessuna suite Playwright nel repo (vedi "Prossimo passo").
 
 ## Bug noti
 
-- **Slider "grandezza immagini" (livello 1) senza effetto**, sia in `app/src/main.js` che nel prototipo `roughjs_v13_file1_bg-quadretti.html`: la dimensione del `projectDot` si normalizza sempre alla costante fissa `DOT_SIZE`, che cancella algebricamente il valore di `IMG_BASE` pilotato dallo slider. Fix di riferimento nel nuovo prototipo `roughjs_v14_file1_grandezza-immagini-fix.html` (introduce `IMG_BASE_DEFAULT` e scala `DOT_SIZE` di conseguenza nei 3 punti di rendering interessati, righe 608, 814, 1079). **Non ancora riportato in `app/src/main.js`**: da applicare quando si torna a lavorare sui controlli del livello 1 (attività 3, config).
+- **Slider "grandezza immagini": risolto nel codice, ma dormiente.** Il fix proporzionale `DOT_SIZE * IMG_BASE / IMG_BASE_DEFAULT` (introdotto in v14) è stato portato in `app/src/main.js` con l'adozione di v14 come base. Poiché `IMG_BASE` è ora una `const` (il pannello non esiste più), il rapporto vale sempre 1 e il fix non ha effetto visibile oggi. Tornerà attivo quando `IMG_BASE` sarà di nuovo regolabile (attività 3, config).
+- **Nessuna suite Playwright nel repo.** Non è mai stata creata: manca `playwright.config.ts`, mancano gli `.spec.ts`, `@playwright/test` non è tra le `devDependencies` di `app/`. Va costruita prima dell'attività 2 (vedi "Prossimo passo").
 
 ## Prossimo passo
 
