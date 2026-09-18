@@ -27,14 +27,14 @@ let logoOpacity = 1, aboutLabelOpacity = 0;
 let focusNode = null, focusStart = 0, focusDir = 1, focusT = 0;
 let readIdx = 0;
 const FOCUS_C = { x: W * 0.27, y: H / 2 };  // centro del cerchio in focus (metà sinistra)
-const FOCUS_SCALE = 3.4; // grandezza del cerchio in focus
-const FOCUS_GAP = 30;    // distanza delle immagini-satellite dal bordo del cerchio in focus
+const FOCUS_SCALE = 1.5; // grandezza del cerchio in focus
+const FOCUS_GAP = 140;    // distanza delle immagini-satellite dal bordo del cerchio in focus
 const SATELLITE_SCALE = 0.28;  // scala di hubNode quando diventa satellite del cerchio in focus
 // al livello 2 le altre categorie tornano seedNode di hubNode (come al livello 0):
 // il rapporto seme/logo del livello 0 qui sarebbe sotto il pixel, quindi si tara
 // sul raggio di hubNode rimpicciolito.
-const SEED_OF_HUB = 0.55;      // raggio del seedNode rispetto a hubNode
-const SEED_GAP_2 = 6;          // distanza del seedNode dal bordo di hubNode
+const SEED_OF_HUB = 0.65;      // raggio del seedNode rispetto a hubNode
+const SEED_GAP_2 = 12;          // distanza del seedNode dal bordo di hubNode
 const SEED_SPIN = 1.1;         // rad/s: orbita dei seedNode attorno a hubNode (indipendente da ORBIT_SPEED)
 const BLINK_MS = 260;  // mezzo periodo del lampeggio a due colori dell'icona in hover
 const ICON_BLINK = '#EFFF0F'; // secondo colore del lampeggio (giallo del logo)
@@ -67,8 +67,8 @@ function hexLerp(a, b, t){
 }
 
 const CENTER = { x: W/2, y: H/2 };
-const ORBIT_R = 250;
-const FLOAT_FILL = 0.85;
+const ORBIT_R = 290;
+const FLOAT_FILL = 1.0;
 const FLOAT_SLOW = 2.5;
 const ORBIT_HALF = 90;
 const ORBIT_SPEED = 0.45;
@@ -94,10 +94,10 @@ const IMG_RATIO = {
   'dancers-map.jpg':  600/425,
   'giulia.jpg':        600/398
 };
-const IMG_BASE = 130;  // grandezza immagini (livello 1)
+const IMG_BASE = 220;  // grandezza immagini (livello 1)
 const IMG_BASE_DEFAULT = IMG_BASE; // riferimento: DOT_SIZE è la taglia del dot quando IMG_BASE è al default
 const DOT_SIZE = 10;   // lato base del projectDot in orbita al livello 1, scala con IMG_BASE
-const THUMB_SIZE = 130;  // lato del projectThumb quando il cerchio passa al livello 2
+const THUMB_SIZE = 150;  // lato del projectThumb quando il cerchio passa al livello 2
 
 const NODES = [
   { id:'interactive', name:'Interactive', images:['game-over.jpg'] },
@@ -356,7 +356,7 @@ function nodeOpen(n){
 }
 
 let boilSeed = 1;
-const ms = 1000 / 16; // fps boil
+const ms = 1000 / 14; // fps boil
 let lastDraw = 0;
 
 function mkLayer(){
@@ -414,8 +414,8 @@ function setPanel(n, i){
 // titolo e testo entrano in dissolvenza (classe `swapping` + --read-fade). Il
 // pannello non ha cornice; la cornice rough resta attorno all'immagine.
 let intro = null;          // { start, rect0, rect1 }
-const INTRO_A_MS = 900;    // fase A: viaggio dell'immagine
-const TEXT_FADE_MS = 250;  // fase B: durata della dissolvenza di titolo e testo
+const INTRO_A_MS = 800;    // fase A: viaggio dell'immagine
+const TEXT_FADE_MS = 80;  // fase B: durata della dissolvenza di titolo e testo
 function finishIntro(){
   intro = null;
   readPanel.classList.remove('swapping'); // fase B: entrano titolo e testo in dissolvenza
@@ -430,7 +430,7 @@ function applyTextFade(){ readPanel.style.setProperty('--read-fade', (TEXT_FADE_
 //    dallo slot fino al pannello e diventa la nuova lettura.
 let readSwap = null; // { from, to, outRect, inRect, start }
 const SWAP_A_MS = 450; // durata fase A: lettura -> preview
-const SWAP_B_MS = 450; // durata fase B: preview -> lettura
+const SWAP_B_MS = 550; // durata fase B: preview -> lettura
 const lerpRect = (a, b, t) => ({ x: a.x+(b.x-a.x)*t, y: a.y+(b.y-a.y)*t,
                                  w: a.w+(b.w-a.w)*t, h: a.h+(b.h-a.h)*t });
 // rect dello slot i sull'anello del cerchio in focus, com'è ADESSO: segue focusT,
@@ -509,7 +509,7 @@ svg.appendChild(projectLayer);
 // non c'è più un selettore: un solo font, una sola taglia.
 const LABEL_FONT = 'My Write';
 const LABEL_FONT_SIZE = 20;
-const textMs = 1000 / 6; // fps del jitter delle etichette
+const textMs = 1000 / 15; // fps del jitter delle etichette
 let lastText = 0;
 let labelSize = LABEL_FONT_SIZE; // corpo base delle etichette (drawBoil lo scala sui satelliti)
 
@@ -528,7 +528,7 @@ function applyFont(){
 applyFont();
 
 function jitterLabels(){
-  const k = 0.5; // intensità del jitter (default 50%)
+  const k = 0.15; // intensità del jitter (15%)
   NODES.forEach(n => {
     const rot = Array.from(n.name, () => ((Math.random() * 2 - 1) * 8 * k).toFixed(1)).join(' ');
     n.labelEl.setAttribute('rotate', rot);
