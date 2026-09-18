@@ -3,7 +3,7 @@
 Stato dei lavori. Si aggiorna a fine attività, non a ogni commit.
 Piano di riferimento: `docs/superpowers/specs/2026-07-25-setup-progetto-design.md` (§11, ordine dei lavori).
 
-**Ultimo aggiornamento:** 2026-09-17 · commit `d88e215` su `main`
+**Ultimo aggiornamento:** 2026-09-18 · commit `edb356c` su `main`
 
 ---
 
@@ -48,13 +48,14 @@ Un file solo: `app/src/main.js`, ora portato dal prototipo `roughjs_v14_file1_gr
 - **v14 è diventata la base di `app/`, anticipando il piano originale.** Attività fatta con spec e conferma complete (`docs/superpowers/specs/2026-09-17-v14-base-app-rimozione-pannello.md`), non una prova rapida. Il piano madre rimandava la rimozione del pannello all'attività 5; qui è stata tolta subito su richiesta esplicita. Conseguenza accettata: i parametri restano costanti fisse nel codice fino alle attività 3 e 5.
 - **`squared-paper-texture.jpg` (~8 MB) tenuta invariata di proposito**, come prova visiva — deroga temporanea alla regola "peso" di `app/CLAUDE.md`. Da comprimere/ridimensionare in un passaggio successivo.
 - **Collaudo di questa attività fatto a mano via browser**, non con smoke test automatico: non esiste ancora nessuna suite Playwright nel repo (vedi "Prossimo passo").
+- **Smoke test Playwright costruito** (`app/playwright.config.js`, `app/test/smoke.spec.js`, `@playwright/test` in devDependencies). Gira sulla build (`vite preview`, non sul dev server, come da spec). Due progetti — `desktop` (Desktop Chrome) e `mobile` (Chromium, device `Pixel 7`: niente WebKit da installare/mantenere in più). Ogni test emula `prefers-reduced-motion: reduce` prima della navigazione: con `REDUCED=true` il loop `requestAnimationFrame` non parte (`main.js:1094`) e i nodi restano fermi alle posizioni base, altrimenti il galleggiamento renderebbe le coordinate dei click impredicibili. Il percorso testato: livello 0 → 1 (click al centro, sempre `hubNode`) → 2 (click sull'etichetta "Motion", `force:true` perché l'evento passa attraverso la label — `pointer-events:none` — al cerchio sottostante) → verifica titolo/immagine in lettura, zero errori console, zero richieste di rete fallite, screenshot per tappa. Il controllo "la home non scarica il chunk dello studio" non è ancora nel test: non ha senso finché `/studio` non esiste (attività 5).
 - **Valori tarati applicati da `juga-proto-config.json`** (14 dei ~25 parametri del vecchio pannello v14, gli altri già coincidevano col default): `focus-size` 3.4×→1.5×, `focus-gap` 30→140, `sat-size` 130→220, `orbit-r` 250→290, `float-amp` 85%→100%, `prev-size` 130→150, `swap-b` 450→550ms, `intro-a` 900→800ms, `intro-b` 250→80ms, `seed-size` 0.55→0.65, `seed-gap` 6→12, `fps` 16→14, `txt-fps` 6→15, `txt-int` 50%→15%. Applicato solo in `app/` (il prototipo v14 resta invariato). Restano comunque `const` fisse: la domanda "questi valori diventano di nuovo regolabili" è ancora rimandata alle attività 3/5.
 - **Questione aperta dell'attività 7 risolta in anticipo: la scena riempie la finestra.** Rimossa la card bianca con bordo che avvolgeva lo stage; la texture a quadretti (`stage-bg`) ora copre l'intera finestra del browser, con lo stage SVG (proporzione 1200×780 invariata) centrato dentro tramite `#stage-inner` (`width:min(100vw, 153.846vh); aspect-ratio:1200/780`). Deciso su richiesta esplicita, non ancora affrontato il resto dell'attività 7 (comportamento del livello 2 su telefono in verticale).
 
 ## Bug noti
 
 - **Slider "grandezza immagini": risolto nel codice, ma dormiente.** Il fix proporzionale `DOT_SIZE * IMG_BASE / IMG_BASE_DEFAULT` (introdotto in v14) è stato portato in `app/src/main.js` con l'adozione di v14 come base. Poiché `IMG_BASE` è ora una `const` (il pannello non esiste più), il rapporto vale sempre 1 e il fix non ha effetto visibile oggi. Tornerà attivo quando `IMG_BASE` sarà di nuovo regolabile (attività 3, config).
-- **Nessuna suite Playwright nel repo.** Non è mai stata creata: manca `playwright.config.ts`, mancano gli `.spec.ts`, `@playwright/test` non è tra le `devDependencies` di `app/`. Va costruita prima dell'attività 2 (vedi "Prossimo passo").
+- **Livello 2 su telefono verticale: il pannello di lettura va in overflow e la cornice rough dell'immagine "esce" dalla scena.** Scoperto dal primo screenshot mobile dello smoke test Playwright (progetto `mobile`, viewport 412×~840): su una finestra stretta lo stage si riduce a ~412×268px, il contenuto del `read-panel` (titolo + testo + immagine) supera l'altezza disponibile, e la cornice disegnata nell'SVG attorno a `read-img` — calcolata dal suo rect DOM reale via `rectToVB()` — si ritrova a un `top` oltre il fondo dello stage: con `svg#stage` in `overflow:visible` (index.html) il riquadro rough finisce visibile nella texture, sotto la scena. Non è una regressione di oggi: è la "questione aperta dell'attività 7" della spec madre (§13) — il layout del livello 2 su telefono verticale — mai vista prima perché non esisteva un modo automatico di controllare la resa su mobile. Da affrontare quando l'attività 7 tratta il comportamento del livello 2 su schermi stretti.
 
 ## Prossimo passo
 
@@ -65,7 +66,7 @@ Chiudere l'attività 1:
 3. Aggiungere su GitHub i segreti `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID`.
 4. Attivare la protezione Access sui deploy di anteprima.
 
-Poi si prosegue con l'attività 2 (peso), che **richiede prima uno smoke test Playwright**: senza screenshot di riferimento non esiste il criterio «devono restare identici».
+Poi si prosegue con l'attività 2 (peso): lo smoke test Playwright che ne verificherà l'invarianza visiva **ora esiste** (vedi "Decisioni prese"), quindi non è più un blocco.
 
 ## Le attività, in ordine
 
