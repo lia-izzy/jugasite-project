@@ -3,5 +3,21 @@
     "superpowers@claude-plugins-official": true,
     "ponytail@ponytail": true,
     "watch@claude-video": true
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "{ git add -A; if ! git diff --cached --quiet; then t=$(git write-tree); p=$(git rev-parse -q --verify refs/heads/checkpoint/auto || git rev-parse HEAD); c=$(git commit-tree \"$t\" -p \"$p\" -m \"checkpoint: $(date -u +%Y-%m-%dT%H:%M:%SZ)\"); git update-ref refs/heads/checkpoint/auto \"$c\"; fi; git reset >/dev/null; } 2>/dev/null || true",
+            "timeout": 15,
+            "statusMessage": "Checkpoint locale (git)..."
+          }
+        ]
+      }
+    ]
   }
 }

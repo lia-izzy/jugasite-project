@@ -33,7 +33,8 @@ JugaSpace/                          ← root del repo
 │   ├── agents/                     analista · sviluppatore · collaudatore · debug-grafico · debug-tecnico
 │   ├── commands/                   attivita.md · debug.md
 │   ├── skills/impeccable/          skill di qualità dell'interfaccia (vendorizzata)
-│   └── settings.json               plugin attivi
+│   ├── skills/grilling/            skill per stress-testare un piano/decisione (vendorizzata)
+│   └── settings.json               plugin attivi + hook di checkpoint git (vedi "Versionamento")
 │
 ├── juga-space/                     VECCHIO progetto — repo git a sé, ESCLUSO da questo repo
 ├── CLAUDE.md                       questo file
@@ -51,13 +52,26 @@ L'applicazione invece **non vi accede mai a runtime**: i media sono copiati in `
 
 ## Metodo di lavoro
 
-**Prima di iniziare, leggi `STATUS.md`**: dice a che punto sono i lavori, cosa è già stato deciso e perché, e qual è il prossimo passo. Va aggiornato a fine attività.
+**Prima di iniziare, leggi `STATUS.md`**: dice a che punto sono i lavori, cosa è già stato deciso e perché, e qual è il prossimo passo. Va aggiornato a fine attività, e **riporta solo lo stato corrente**: niente log datati né narrazione di ciò che si è fatto in una sessione. Lo storico non sta nel testo di `STATUS.md` ma nelle sue versioni committate — `git log -p -- STATUS.md` mostra come è cambiato lo stato del progetto nel tempo.
 
 Punto d'ingresso: **`/attivita <cosa vuoi>`** per una macro attività, **`/debug <sintomo>`** per un problema.
 
-Il metodo, in una riga: **proponi → conferma → esegui**, un passo alla volta, e **commit solo dopo la verifica visiva dell'utente**. Due punti d'arresto per attività: sulla spec, prima che si scriva una riga, e sugli screenshot, prima del commit. Lingua italiana in codice, commenti, commit e documentazione.
+Il metodo, in una riga: **proponi → conferma → esegui**, un passo alla volta, e **il codice si committa solo dopo la verifica visiva dell'utente** (i documenti no, vedi "Versionamento" sotto). Due punti d'arresto per attività: sulla spec, prima che si scriva una riga, e sugli screenshot, prima del commit di codice. Lingua italiana in codice, commenti, commit e documentazione.
 
 Riferimento completo di struttura, stack, deploy e processi: `docs/superpowers/specs/2026-07-25-setup-progetto-design.md`.
+
+## Versionamento
+
+Due binari, entrambi su git locale, mai in conflitto tra loro.
+
+**1. Checkpoint automatico — ref `checkpoint/auto`.** Un hook (`PostToolUse` su `Write|Edit|NotebookEdit`, dichiarato in `.claude/settings.json`) mette in sicurezza ogni scrittura di Claude Code con un commit su questo ref, senza cambiare branch, senza push, senza toccare l'albero di lavoro. È solo una rete di sicurezza locale, non un commit vero — se una sessione si interrompe prima del commit vero, il lavoro si recupera con `git show checkpoint/auto` o `git log checkpoint/auto`. Non va mai mergiato né pushato; si può cancellare in ogni momento (`git branch -D checkpoint/auto`), l'hook lo ricrea al bisogno.
+
+**2. Commit veri — `main` e `feat/*`.** Storia leggibile, messaggi in italiano che spiegano il perché. Qui la regola dipende da *cosa* cambia, non da *quando*:
+
+- **Codice** (`app/src/`, `app/index.html`, prototipi in `design-prototype/`, config dell'app) → **si committa solo dopo la verifica visiva/funzionale dell'utente**, mai in automatico. È il cuore del metodo "proponi → conferma → esegui": non si sa se il codice è giusto finché non lo si è visto girare.
+- **Documenti** (`STATUS.md`, `CLAUDE.md`, spec nuove o modificate in `docs/superpowers/specs/`, config di `.claude/` come questo stesso hook) → **Claude può committarli direttamente**, anche senza chiedere conferma prima: non c'è nulla da verificare a video, e tenerli fuori dal commit vero li lascerebbe solo nel checkpoint automatico, che non è pensato per durare né per essere letto come storia. Restano comunque commit separati dal codice, mai mescolati nello stesso commit.
+
+`STATUS.md` in particolare va tenuto sempre versionato con solo lo stato corrente (vedi sopra): è proprio perché i suoi commit sono immediati e frequenti che `git log -p -- STATUS.md` funziona come cronologia leggibile, al posto di un diario dentro il file.
 
 ## Comandi (dentro `app/`)
 
