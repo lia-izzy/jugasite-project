@@ -36,6 +36,16 @@
 <img id="read-img" alt="" style="max-width:100%;margin-top:1rem;display:block">
 </div>
 </div>
+<!-- arredo di pagina fisso: firma, contatto, copyright — sempre visibili sui tre livelli,
+     id non noti a main.js, quindi mai nascosti dalla logica dei livelli -->
+<div id="page-signature" style="position:absolute;top:clamp(8px,2vh,18px);left:clamp(10px,2.5vw,22px);max-width:38vw;line-height:1.2;pointer-events:none;mix-blend-mode:multiply;user-select:none">
+<div style="font-family:'My Write',cursive;font-size:clamp(15px,2.6vw,22px);color:#C0392B">Giulia Galizzi</div>
+<div style="font-family:'My Write',cursive;font-size:clamp(11px,1.8vw,14px);color:#2c2c2a">(Juga Space)</div>
+</div>
+<div id="page-contact" style="position:absolute;top:clamp(8px,2vh,18px);right:clamp(10px,2.5vw,22px);max-width:38vw;text-align:right;pointer-events:none;mix-blend-mode:multiply">
+<a href="mailto:jugacreator@gmail.com" aria-label="Scrivi una email a jugacreator@gmail.com" style="pointer-events:auto;font-family:'My Font',system-ui,sans-serif;font-size:clamp(11px,1.8vw,15px);color:#086EFF;text-decoration:none">jugacreator@gmail.com</a>
+</div>
+<div id="page-copyright" style="position:absolute;bottom:clamp(6px,1.6vh,14px);left:50%;transform:translateX(-50%);max-width:80vw;text-align:center;white-space:normal;pointer-events:none;mix-blend-mode:multiply;font-family:'My Font',system-ui,sans-serif;font-size:clamp(9px,1.4vw,11px);color:#2c2c2a;opacity:.75">©JugaCreator 2026 All rights reserved</div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
 <script type="module" src="/src/main.js"></script>
