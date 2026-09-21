@@ -35,6 +35,7 @@ Un file solo: `app/src/main.js`, ora portato dal prototipo `roughjs_v14_file1_gr
 - **Il pulsante "torna al livello 0" non esiste più**: una volta usciti dal livello 0 si rientra solo ricaricando la pagina. Scelta consapevole — il livello 0 è una firma d'apertura una tantum, non un capolinea.
 - **About si comporta come le altre categorie**: entra nel livello 2 con un proprio `readPanel`. Il vecchio meccanismo "hubFan" (ventaglio di immagini) è stato rimosso.
 - Il flusso non è ancora unidirezionale: `drawBoil` legge lo stato, calcola i tempi *e* disegna. Si separa con l'attività 4.
+- **Firma, contatto email e copyright fissi su tutti e tre i livelli** (`#page-signature`, `#page-contact`, `#page-copyright` in `index.html`, dentro `#stage-wrap`, ancorati al viewport, `mix-blend-mode:multiply`): dimensioni (`clamp()`) e colori (rosso `#C0392B` per il nome, blu `#086EFF` per l'email) sono un primo passaggio, **provvisori** — da rivedere insieme al resto del layout, non ancora un valore tarato a occhio come i parametri fisici.
 
 ## Decisioni in vigore
 
