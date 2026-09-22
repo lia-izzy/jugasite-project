@@ -40,14 +40,47 @@ const BLINK_MS = 260;  // mezzo periodo del lampeggio a due colori dell'icona in
 const ICON_BLINK = '#EFFF0F'; // secondo colore del lampeggio (giallo del logo)
 const PANEL = { x: 648, y: 40, w: 512, h: 700 }; // pannello lettura nel viewBox
 
-// contenuti placeholder del pannello, per immagine
+// contenuti del pannello, per immagine. La riga anno/ruolo/tipo-progetto è per
+// ora il primo paragrafo del corpo (testo semplice, nessuno stile dedicato):
+// tornerà un campo a parte quando l'attività 6 porterà lo schema dei contenuti.
 const READ_CONTENT = {
-  'game-over.jpg':   { title:'Game Over',    body:['Un progetto interattivo nato da un errore di gioco diventato estetica. La schermata di fine partita come spazio narrativo.','Prototipato con controlli fisici e feedback sonoro; qui il testo è segnaposto per valutare il layout di lettura.'] },
-  'ble-ble.jpg':     { title:'Ble Ble',      body:['Motion design su ritmo parlato: le forme seguono la scansione delle sillabe.','Testo segnaposto: due paragrafi bastano a verificare interlinea, misura e scroll del pannello.'] },
-  'dune.jpg':        { title:'Dune',         body:['Studio concept su paesaggi minimi: sabbia, luce, una linea d’orizzonte che respira.','Ogni immagine della serie esplora una palette ridotta.','Terzo paragrafo segnaposto per forzare lo scroll e verificarne il comportamento.'] },
-  'planet-rock.jpg': { title:'Planet Rock',  body:['Worldbuilding in formato poster: un pianeta, una texture, un titolo.','Testo segnaposto per il prototipo del pannello di lettura.'] },
-  'dancers-map.jpg': { title:'Dancers Map',  body:['Mappa coreografica: i movimenti dei danzatori tracciati come sentieri.','Il segno grafico nasce dalla registrazione video, poi ridisegnato a mano.'] },
-  'giulia.jpg':      { title:'Giulia',       body:['Ritratto. Segnaposto.'] }
+  'game-over.jpg':   { title:'Game Over',    body:[
+    '2025 · Visual Artist · Progetto personale',
+    'Videoclip audio-reattiva in cui suono e immagine dialogano. Ho composto la traccia in Ableton e trasformato le frequenze in movimento visivo con TouchDesigner: il visual reagisce in tempo reale a ritmo, intensità e variazioni sonore.',
+    'Il risultato è un’estetica dinamica, quasi videoludica.'
+  ] },
+  'ble-ble.jpg':     { title:'BLE BLE',      body:[
+    '2026 · Motion Graphic · Case study',
+    'Obiettivo: tradurre l’identità di BLE — evento di musica alternativa — in una campagna adv, promuovendola come “zona di interferenza dello spazio urbano”.',
+    'Processo: punto di partenza il logo e il suono, uniti nel pattern della tipografia e in un rumore d’interferenza. In TouchDesigner il segnale audio diventa dato generativo per deformare il testo: ogni variazione di frequenza si traduce in movimento tipografico.',
+    'Soluzione: il risultato è un loop motion adattabile — proiettabile su superfici urbane, pubblicabile come reel standalone, scalabile in un sistema di identità visiva per l’evento.'
+  ] },
+  'dune.jpg':        { title:'Dune',         body:[
+    '2025 · Graphic Designer · Progetto personale',
+    'Obiettivo: sviluppare un nuovo concept visivo per la copertina di Dune, ispirato alla materia e alla sua componente organica.',
+    'Processo: il progetto nasce dall’idea di una serie di copertine basate su materiali e texture organiche. Per Dune ho usato una posa mancata di un rullino fotografico, uno dei miei primi scatti in analogico: la composizione richiamava naturalmente la forma delle dune del deserto. Ho lavorato l’immagine in bianco e nero e l’ho rifinita in Photoshop. Il concept si regge sull’analogia tra l’errore fotografico e il paesaggio di Arrakis, con organicità e composizione come elemento narrativo.',
+    'Soluzione: il risultato è un mockup completo della copertina, un design essenziale che trasforma un’imperfezione analogica in un elemento narrativo.'
+  ] },
+  'planet-rock.jpg': { title:'planetRock',   body:[
+    '2025 · Visual Artist · Progetto in collaborazione',
+    'L’intento era trasformare una semplice ripresa di un torrente in una serie di clip oniriche e acide. Ho manipolato il video in TouchDesigner applicando effetti glitch e distorsioni dinamiche: le forme originali diventano ambigue e difficili da identificare.',
+    'Il risultato è uno sguardo verso realtà alternative, filtrate e reinventate.'
+  ] },
+  'dancers-map.jpg': { title:'Dancers Map',  body:[
+    '2025 · Visual Artist · Progetto in collaborazione',
+    'È una ricerca video sul rapporto tra corpo, suono e spazio digitale. Ho montato le riprese in After Effects e reso la danza reattiva al suono tramite TouchDesigner: le frequenze audio trasformano il movimento, filtrandolo con effetti liquidi e dinamici.',
+    'Il risultato è un gesto che cambia natura, amplificando e deformando l’immagine originale.'
+  ] },
+  'giulia.jpg':      { title:'Giulia',       body:[
+    'Ciao! Sono Giulia, una creativa multimediale: studio nuovi modi per catturare lo sguardo.',
+    'Uso tecniche tradizionali, digitali e AI per generare siti, visual audio-reattivi, fotografie e video.',
+    'Ho un bagaglio in arti visive, ma la curiosità mi ha portato a studiare comunicazione editoriale e sviluppo di siti.',
+    '(cose che mi girano in testa: l’astrofisica e la voglia di guardare in alto; la musica, che ascolto e provo a produrre; le scritture di lingue come cirillico, russo e amarico; l’elettronica, a cui mi sto avvicinando con calma)'
+  ], links:[
+    { label:'Instagram', url:'https://www.instagram.com/juga.creator/' },
+    { label:'LinkedIn',  url:'https://www.linkedin.com/in/giulia-galizzi-b16694274/' },
+    { label:'YouTube',   url:'https://www.youtube.com/@Juga-creator' }
+  ] }
 };
 
 // logo: 12 frame estratti dalla gif (playback ricronometrabile, impossibile su una <img> gif)
@@ -400,6 +433,14 @@ function setPanel(n, i){
   readBody.replaceChildren(...c.body.map(t => {
     const p = document.createElement('p'); p.textContent = t; return p;
   }));
+  // link social: solo il pannello About (giulia.jpg) li ha oggi
+  (c.links || []).forEach(({ label, url }) => {
+    const p = document.createElement('p');
+    const a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = label;
+    p.appendChild(a);
+    readBody.appendChild(p);
+  });
   readImg.src = MEDIA + file;
   // aspect-ratio noto -> il box dell'immagine ha altezza certa anche prima del
   // load: le misure (inRect dello swap, rect d'arrivo dell'ingresso) sono stabili.
@@ -505,10 +546,11 @@ scribbleLayer.appendChild(scribbleEl);
 // sposta in fondo, quindi projectLayer sale sopra boilLayer, logoLayer e labelLayer.
 svg.appendChild(projectLayer);
 
-// font delle etichette: "My Write" è il default confermato (§7.3.1 della spec),
+// font delle etichette: "Myfont" (ex "My Write") è il default confermato (§7.3.1 della spec),
 // non c'è più un selettore: un solo font, una sola taglia.
-const LABEL_FONT = 'My Write';
+const LABEL_FONT = 'Myfont';
 const LABEL_FONT_SIZE = 20;
+const READ_TITLE_FONT_SIZE = 42; // scollegato da LABEL_FONT_SIZE: taratura a occhio separata
 const textMs = 1000 / 15; // fps del jitter delle etichette
 let lastText = 0;
 let labelSize = LABEL_FONT_SIZE; // corpo base delle etichette (drawBoil lo scala sui satelliti)
@@ -523,7 +565,7 @@ NODES.forEach(n => {
 });
 function applyFont(){
   NODES.forEach(n => { n.labelEl.style.font = `600 ${LABEL_FONT_SIZE}px "${LABEL_FONT}", cursive`; });
-  readTitle.style.font = `700 ${Math.round(LABEL_FONT_SIZE*1.8)}px "${LABEL_FONT}", cursive`;
+  readTitle.style.font = `700 ${READ_TITLE_FONT_SIZE}px "${LABEL_FONT}", cursive`;
 }
 applyFont();
 
