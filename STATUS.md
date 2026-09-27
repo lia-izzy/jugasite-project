@@ -3,7 +3,7 @@
 Stato corrente dei lavori — non un diario. Si aggiorna a fine attività, non a ogni commit; lo storico si legge da `git log -p -- STATUS.md`, non da qui.
 Piano di riferimento: `docs/superpowers/specs/2026-07-25-setup-progetto-design.md` (§11, ordine dei lavori).
 
-**Ultimo aggiornamento:** 2026-09-18 · commit `4e3e96b` su `main`
+**Ultimo aggiornamento:** 2026-09-27 · commit `b0f5a64` su `main`
 
 ---
 
@@ -35,7 +35,9 @@ Un file solo: `app/src/main.js`, ora portato dal prototipo `roughjs_v14_file1_gr
 - **Il pulsante "torna al livello 0" non esiste più**: una volta usciti dal livello 0 si rientra solo ricaricando la pagina. Scelta consapevole — il livello 0 è una firma d'apertura una tantum, non un capolinea.
 - **About si comporta come le altre categorie**: entra nel livello 2 con un proprio `readPanel`. Il vecchio meccanismo "hubFan" (ventaglio di immagini) è stato rimosso.
 - Il flusso non è ancora unidirezionale: `drawBoil` legge lo stato, calcola i tempi *e* disegna. Si separa con l'attività 4.
-- **Firma, contatto email e copyright fissi su tutti e tre i livelli** (`#page-signature`, `#page-contact`, `#page-copyright` in `index.html`, dentro `#stage-wrap`, ancorati al viewport, `mix-blend-mode:multiply`): dimensioni (`clamp()`) e colori (rosso `#C0392B` per il nome, blu `#086EFF` per l'email) sono un primo passaggio, **provvisori** — da rivedere insieme al resto del layout, non ancora un valore tarato a occhio come i parametri fisici.
+- **Firma, contatto email e copyright fissi su tutti e tre i livelli** (`#page-signature`, `#page-contact`, `#page-copyright` in `index.html`, dentro `#stage-wrap`, ancorati al viewport, `mix-blend-mode:multiply`): nome 32px, "(Juga Space)" 24px, email 32px, copyright 18px, fissati da Giulia.
+- **Palette del moodboard applicata**: nodi idle `#6155F5`, hover/selezionato `#FF434A`, giallo del logo `#EDFF00`, inchiostro `#404040` (tratti rough, firma, copyright, testo del pannello), email `#6155F5`. Le etichette su hover/selezionato restano `#1a1a1a`: su corallo `#404040` scenderebbe a 3:1. Il tratto vivo attorno al logo è 3.5 (i cerchi rough pesano di più a parità di valore, per il doppio tratto di rough.js).
+- **Prototipo post-it in corso** (`design-prototype/postit-prova.*`, clone autonomo, `app/` non toccata): livello 2 dal mockup "Desktop - 1", testo di lettura su un post-it scansionato con ingresso "carta che si incolla", animazioni a ogni fotogramma (il tratto a mano resta a 14 fps), clic accodati durante le animazioni. Da riportare in `app/` quando approvato; i miglioramenti di fluidità e di coda dei clic valgono anche per il sito vero.
 
 ## Decisioni in vigore
 
