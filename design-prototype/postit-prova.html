@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Juga Space</title>
+<style>
+@font-face {
+  font-family: 'Myfont';
+  src: url('../app/public/fonts/Myfont.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Myfont2';
+  src: url('../app/public/fonts/Myfont2.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+</style>
+<body style="margin:0;min-height:100vh;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;overflow:hidden">
+<!-- niente più cornice/card: stage-wrap è la texture a tutta finestra, stage-inner
+     è il rettangolo 1200x780 (stessa proporzione di sempre) centrato dentro -->
+<div id="stage-wrap" style="position:relative;width:100vw;height:100vh;isolation:isolate;display:flex;align-items:center;justify-content:center">
+<!-- sfondo a quadretti (effetto appunti): copre l'intera finestra, fusione normale,
+     sta sotto stage-inner (che è position:relative per stargli sopra) e non intercetta i click -->
+<div id="stage-bg" style="position:absolute;inset:0;background:url('../app/public/texture/squared-paper-texture.jpg') center/cover no-repeat;mix-blend-mode:normal;pointer-events:none"></div>
+<div id="stage-inner" style="position:relative;width:min(100vw, 153.846vh);aspect-ratio:1200/780">
+<!-- la scena (tratti rough, cerchi, immagini) va in multiply sul foglio: è l'inchiostro sugli appunti -->
+<svg id="stage" viewBox="0 0 1200 780" style="width:100%;height:auto;overflow:visible;display:block;position:relative;mix-blend-mode:multiply"></svg>
+<!-- PROVA layout "Desktop - 1": il pannello di lettura è uno strato a tutto riquadro
+     (1200x780) che non intercetta i clic; ogni figlio è posizionato in % del riquadro,
+     cosi' resta allineato all'SVG a qualunque dimensione di finestra. Coordinate ricavate
+     dal mockup 1440x1024 con x/1.2, (y-44)/1.2 (il riquadro in quella finestra è 1440x936). -->
+<style>#read-panel > * { transition: opacity var(--read-fade, .25s) } #read-panel.swapping > * { opacity: 0 } #read-body p, .postit-copy p { font-family: 'Myfont2', system-ui, sans-serif }
+/* titolo, meta, foto e post-it fermano il clic: senza, passava all'SVG sotto e una thumb
+   in orbita dietro la foto partiva con uno scambio invisibile. Mentre il pannello è
+   nascosto (.swapping) non bloccano nulla. Qui e non inline: lo stile inline vincerebbe
+   sulla regola di .swapping. */
+#read-title, #read-meta, #read-img, #read-body { pointer-events: auto }
+#read-panel.swapping > * { pointer-events: none }</style>
+<div id="read-panel" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:none;opacity:0;color:#404040">
+<!-- mix-blend-mode:multiply sui singoli elementi "inchiostro" (titolo, meta, immagine),
+     non sul contenitore: sul contenitore appiattirebbe anche il post-it contro la texture. -->
+<h2 id="read-title" style="position:absolute;left:67.2%;top:11.5%;margin:0;mix-blend-mode:multiply"></h2>
+<div id="read-meta" style="position:absolute;left:67.2%;top:19%;font-size:13px;opacity:.7;font-family:'Myfont2',system-ui,sans-serif;mix-blend-mode:multiply"></div>
+<!-- immagine in lettura prima del post-it nel DOM: il post-it le sta sopra, come nel mockup.
+     La larghezza la dà il CSS, l'altezza l'aspect-ratio impostato da setPanel. -->
+<img id="read-img" alt="" style="position:absolute;left:50.5%;top:40%;width:20.7%;display:block;mix-blend-mode:multiply">
+<!-- post-it scansionato (579x740): ombra con drop-shadow che segue la sagoma reale,
+     niente rotate CSS (la nota è già inclinata nella scansione). Largo il 20% del riquadro:
+     con l'aspect-ratio risulta alto 307 unità, come nel mockup. I clic li riceve
+     grazie alla regola nel <style> sopra (link di About). Testo ≤200 battute (postit-prova.js). -->
+<div id="read-body" style="position:absolute;left:65.8%;top:22.2%;width:20%;font-size:16px;line-height:1.55;background:url('./postit.png') center/contain no-repeat;aspect-ratio:579/740;padding:clamp(1.2rem,5vw,2.4rem) clamp(1.2rem,5vw,2.4rem);box-sizing:border-box;filter:drop-shadow(2px 3px 3px rgba(64,64,64,.25)) drop-shadow(5px 10px 14px rgba(64,64,64,.15))"></div>
+</div>
+</div>
+<!-- arredo di pagina fisso: firma, contatto, copyright — sempre visibili sui tre livelli,
+     id non noti a main.js, quindi mai nascosti dalla logica dei livelli -->
+<div id="page-signature" style="position:absolute;top:clamp(8px,2vh,18px);left:clamp(10px,2.5vw,22px);max-width:38vw;line-height:1.2;pointer-events:none;mix-blend-mode:multiply;user-select:none">
+<div style="font-family:'Myfont',cursive;font-size:32px;color:#FF434A">Giulia Galizzi</div>
+<div style="font-family:'Myfont',cursive;font-size:24px;color:#404040">(Juga Space)</div>
+</div>
+<div id="page-contact" style="position:absolute;top:clamp(8px,2vh,18px);right:clamp(10px,2.5vw,22px);max-width:38vw;text-align:right;pointer-events:none;mix-blend-mode:multiply">
+<a href="mailto:jugacreator@gmail.com" aria-label="Scrivi una email a jugacreator@gmail.com" style="pointer-events:auto;font-family:'Myfont2',system-ui,sans-serif;font-size:32px;color:#6155F5;text-decoration:none">jugacreator@gmail.com</a>
+</div>
+<div id="page-copyright" style="position:absolute;bottom:clamp(6px,1.6vh,14px);left:50%;transform:translateX(-50%);max-width:80vw;text-align:center;white-space:normal;pointer-events:none;mix-blend-mode:multiply;font-family:'Myfont2',system-ui,sans-serif;font-size:18px;color:#404040;opacity:.75">©JugaCreator 2026 All rights reserved</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+<script src="./postit-prova.js"></script>
+</body>
+</html>
