@@ -37,7 +37,7 @@ const SEED_OF_HUB = 0.65;      // raggio del seedNode rispetto a hubNode
 const SEED_GAP_2 = 12;          // distanza del seedNode dal bordo di hubNode
 const SEED_SPIN = 1.1;         // rad/s: orbita dei seedNode attorno a hubNode (indipendente da ORBIT_SPEED)
 const BLINK_MS = 260;  // mezzo periodo del lampeggio a due colori dell'icona in hover
-const ICON_BLINK = '#EFFF0F'; // secondo colore del lampeggio (giallo del logo)
+const ICON_BLINK = '#EDFF00'; // secondo colore del lampeggio (giallo del logo, moodboard)
 const PANEL = { x: 648, y: 40, w: 512, h: 700 }; // pannello lettura nel viewBox
 
 // contenuti del pannello, per immagine. La riga anno/ruolo/tipo-progetto è per
@@ -89,7 +89,7 @@ const LOGO_FRAME_MS = 110;    // ritardo nativo per frame della gif
 LOGO_FRAMES.forEach(src => { const im = new Image(); im.src = src; }); // preload
 const gifSpeed = 1;   // velocità di playback della gif del logo
 let gifIdx = 0, lastGif = 0;
-const DISC_FILL = '#EFFF0F';   // sfondo (giallo) del nodo-logo
+const DISC_FILL = '#EDFF00';   // sfondo (giallo) del nodo-logo, moodboard
 
 // interpola due colori esadecimali (t=0 -> a, t=1 -> b)
 function hexLerp(a, b, t){
@@ -114,7 +114,7 @@ const NODE_GAP = 6;
 let dragNode = null, dragInfo = null, justDragged = 0;
 
 // selezionato = stesso colore dell'hover: il cerchio aperto non "spegne" il tono
-const COLORS = { idle: '#086EFF', hover: '#FF5600', selected: '#FF5600' };
+const COLORS = { idle: '#6155F5', hover: '#FF434A', selected: '#FF434A' }; // moodboard: periwinkle / corallo
 const LABELS = { idle: 'riposo', hover: 'hover', selected: 'selezionato' };
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -537,7 +537,7 @@ const scribbleLayer = mkLayer();
 const scribbleEl = document.createElementNS(svgNS, 'polyline');
 scribbleEl.setAttribute('fill', 'none');
 scribbleEl.setAttribute('stroke', '#404040');
-scribbleEl.setAttribute('stroke-width', '2.2');
+scribbleEl.setAttribute('stroke-width', '3.5');
 scribbleEl.setAttribute('stroke-linejoin', 'round');
 scribbleEl.setAttribute('stroke-linecap', 'round');
 scribbleLayer.appendChild(scribbleEl);
