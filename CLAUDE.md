@@ -58,6 +58,8 @@ Punto d'ingresso: **`/attivita <cosa vuoi>`** per una macro attività, **`/debug
 
 Il metodo, in una riga: **proponi → conferma → esegui**, un passo alla volta, e **il codice si committa solo dopo la verifica visiva dell'utente** (i documenti no, vedi "Versionamento" sotto). Due punti d'arresto per attività: sulla spec, prima che si scriva una riga, e sugli screenshot, prima del commit di codice. Lingua italiana in codice, commenti, commit e documentazione.
 
+**Le risposte a Giulia sono sempre in italiano**: messaggi in chat, piani, domande, riepiloghi e testo degli strumenti interattivi (opzioni di scelta comprese). Vale anche quando un comando o una skill è scritto in inglese.
+
 Riferimento completo di struttura, stack, deploy e processi: `docs/superpowers/specs/2026-07-25-setup-progetto-design.md`.
 
 ## Versionamento
