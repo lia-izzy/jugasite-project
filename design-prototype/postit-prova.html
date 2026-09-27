@@ -37,12 +37,16 @@
    nascosto (.swapping) non bloccano nulla. Qui e non inline: lo stile inline vincerebbe
    sulla regola di .swapping. */
 #read-title, #read-meta, #read-img, #read-body { pointer-events: auto }
-#read-panel.swapping > * { pointer-events: none }</style>
+/* opacità del meta qui e non inline: inline batteva .swapping e il meta restava visibile */
+#read-meta { opacity: .7 }
+#read-panel.swapping > * { pointer-events: none }
+/* il post-it che si stacca deve restare visibile mentre il resto del pannello sfuma */
+#read-panel.swapping > .postit-uscita { opacity: 1 }</style>
 <div id="read-panel" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:none;opacity:0;color:#404040">
 <!-- mix-blend-mode:multiply sui singoli elementi "inchiostro" (titolo, meta, immagine),
      non sul contenitore: sul contenitore appiattirebbe anche il post-it contro la texture. -->
 <h2 id="read-title" style="position:absolute;left:67.2%;top:11.5%;margin:0;mix-blend-mode:multiply"></h2>
-<div id="read-meta" style="position:absolute;left:67.2%;top:19%;font-size:13px;opacity:.7;font-family:'Myfont2',system-ui,sans-serif;mix-blend-mode:multiply"></div>
+<div id="read-meta" style="position:absolute;left:67.2%;top:19%;font-size:13px;font-family:'Myfont2',system-ui,sans-serif;mix-blend-mode:multiply"></div>
 <!-- immagine in lettura prima del post-it nel DOM: il post-it le sta sopra, come nel mockup.
      La larghezza la dà il CSS, l'altezza l'aspect-ratio impostato da setPanel. -->
 <img id="read-img" alt="" style="position:absolute;left:50.5%;top:40%;width:20.7%;display:block;mix-blend-mode:multiply">

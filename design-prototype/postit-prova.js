@@ -508,17 +508,27 @@ const POSTIT_MS = 480;        // durata del movimento di ogni giunto
 const POSTIT_STAGGER_MS = 55; // ritardo tra un giunto e il successivo, dall'alto in basso
 const POSTIT_DROP_PX = 14;    // piccola discesa d'insieme mentre si posa
 const POSTIT_EASE = 'cubic-bezier(.25,1,.5,1)'; // ease-out-quart, nessun rimbalzo
-let postitAnim = null;
-// toglie le fasce di un'animazione in corso e rimette visibile il vero #read-body
+// uscita: il gesto inverso, si stacca il foglietto prendendolo dal fondo. Il bordo
+// libero si solleva per primo, la curva risale verso l'alto, il bordo adesivo cede per
+// ultimo e il foglio se ne va verso l'alto svanendo. Tempi ~75% dell'entrata
+// (un'uscita deve essere più svelta), accelerazione in uscita (ease-in-quart).
+const POSTIT_PEEL_DEG = 3.6;      // curvatura per giunto a fine distacco (più dell'entrata: è tirato)
+const POSTIT_OUT_MS = 360;        // durata del movimento di ogni giunto
+const POSTIT_OUT_STAGGER_MS = 40; // ritardo tra un giunto e il precedente, dal basso in alto
+const POSTIT_LIFT_PX = 18;        // salita d'insieme mentre si stacca
+const POSTIT_OUT_EASE = 'cubic-bezier(.5,0,.75,0)';
+const POSTIT_SHADOW = 'drop-shadow(2px 3px 3px rgba(64,64,64,.25)) drop-shadow(5px 10px 14px rgba(64,64,64,.15))';
+let postitAnim = null, postitOut = null;
+// toglie le fasce di animazioni in corso (entrata e uscita) e rimette visibile il vero #read-body
 function cancelPostit(){
   if(postitAnim){ postitAnim.remove(); postitAnim = null; }
+  if(postitOut){ postitOut.remove(); postitOut = null; }
   readBody.style.visibility = '';
 }
-function stickPostit(){
-  cancelPostit();
-  if(REDUCED) return; // resta la sola dissolvenza già esistente
+// ridisegna il #read-body di adesso come catena di fasce incernierate (vedi sopra)
+function costruisciFasce(){
   const w = readBody.offsetWidth, h = readBody.offsetHeight;
-  if(!w || !h) return;
+  if(!w || !h) return null;
   const bandH = h / POSTIT_BANDS;
   const wrap = document.createElement('div');
   wrap.style.cssText = `position:absolute;left:${readBody.offsetLeft}px;top:${readBody.offsetTop}px;` +
@@ -529,8 +539,10 @@ function stickPostit(){
     const band = document.createElement('div');
     band.style.cssText = `position:absolute;left:0;top:${i ? bandH : 0}px;width:${w}px;height:${bandH}px;` +
       'transform-style:preserve-3d;transform-origin:top center';
-    const clip = document.createElement('div'); // ritaglia la sola fascia i del foglio
-    clip.style.cssText = 'position:absolute;inset:0;overflow:hidden';
+    // ritaglia la sola fascia i del foglio; alta 1px in più, così si sovrappone alla
+    // successiva e non restano cuciture sottili tra le fasce quando ruotano
+    const clip = document.createElement('div');
+    clip.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:calc(100% + 1px);overflow:hidden';
     const copy = readBody.cloneNode(true);
     copy.removeAttribute('id');
     copy.classList.add('postit-copy');
@@ -542,6 +554,45 @@ function stickPostit(){
     joints.push(band);
     parent = band; // la fascia successiva è figlia di questa: gli angoli si sommano
   }
+  return { wrap, joints };
+}
+// da chiamare PRIMA di cambiare il contenuto del pannello: fotografa il post-it attuale
+function staccaPostit(){
+  const inCorso = postitAnim; // un'entrata a metà: si stacca comunque dal foglio pieno
+  if(postitAnim){ postitAnim.remove(); postitAnim = null; }
+  if(postitOut){ postitOut.remove(); postitOut = null; }
+  if(REDUCED || readBody.style.visibility === 'hidden' && !inCorso) return;
+  readBody.style.visibility = '';
+  const f = costruisciFasce();
+  if(!f) return;
+  const { wrap, joints } = f;
+  wrap.classList.add('postit-uscita'); // resta visibile anche con .swapping (regola nell'HTML)
+  wrap.style.filter = POSTIT_SHADOW;   // l'ombra parte con il foglio, non sparisce di colpo
+  readPanel.appendChild(wrap);
+  readBody.style.visibility = 'hidden';
+  postitOut = wrap;
+  const n = POSTIT_BANDS - 1;
+  const totale = (n - 1) * POSTIT_OUT_STAGGER_MS + POSTIT_OUT_MS;
+  joints.forEach((band, j) => {
+    if(j === 0) return; // bordo adesivo: cede per ultimo, con la salita d'insieme
+    band.animate([{ transform: 'rotateX(0deg)' },
+                  { transform: `rotateX(${POSTIT_PEEL_DEG * j}deg)` }], // positivo: verso chi guarda
+                 { duration: POSTIT_OUT_MS, delay: (n - j) * POSTIT_OUT_STAGGER_MS,
+                   easing: POSTIT_OUT_EASE, fill: 'forwards' });
+  });
+  wrap.animate([{ opacity: 1, transform: 'translateY(0)', filter: POSTIT_SHADOW },
+                { opacity: 1, offset: .45 },
+                { opacity: 0, transform: `translateY(${-POSTIT_LIFT_PX}px)`,
+                  filter: 'drop-shadow(4px 14px 10px rgba(64,64,64,.12)) drop-shadow(10px 28px 30px rgba(64,64,64,.06))' }],
+               { duration: totale, easing: POSTIT_OUT_EASE, fill: 'forwards' })
+    .finished.then(() => { if(postitOut === wrap){ wrap.remove(); postitOut = null; } });
+}
+function stickPostit(){
+  cancelPostit();
+  if(REDUCED) return; // resta la sola dissolvenza già esistente
+  const f = costruisciFasce();
+  if(!f) return;
+  const { wrap, joints } = f;
   readPanel.appendChild(wrap);
   readBody.style.visibility = 'hidden';
   postitAnim = wrap;
@@ -601,6 +652,7 @@ function rectToVB(r){
 function startSwap(n, i){
   const from = readIdx; // chi era in lettura, prima che setPanel cambi indice
   const outRect = rectToVB(readImg.getBoundingClientRect()); // immagine in lettura, ora
+  staccaPostit(); // prima di setPanel: si stacca il post-it col testo del progetto uscente
   readPanel.classList.add('swapping'); // testo/immagine HTML sfumano via
   setPanel(n, i); // contenuto nuovo già impostato (nascosto) -> layout misurabile
   let inRect = rectToVB(readImg.getBoundingClientRect());
@@ -1105,7 +1157,7 @@ function reverseFocus(){
   if(intro) finishIntro(); // eventuale rientro a metà: si riparte dallo stato pieno
   if(focusDir === -1){
     // chiusura: il pannello si richiude sull'immagine, che torna projectDot
-    cancelPostit(); // un post-it che si stava incollando si ferma subito
+    staccaPostit(); // il post-it si stacca (anche se si stava ancora incollando)
     readPanel.classList.add('swapping'); // titolo e testo escono subito
     intro = { start: performance.now(), rect1: rectToVB(readImg.getBoundingClientRect()), out: true };
   } else {
