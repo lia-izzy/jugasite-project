@@ -26,13 +26,21 @@
 <!-- PROVA: sfondo del mockup "Desktop - 1" (pila di quaderni scansionata, ruotata di 90°
      antiorario come nel mockup: scritta in verticale a sinistra, fori in basso). Solo nel
      prototipo: app/ usa ancora la sua texture. -->
-<!-- ingrandito come nel mockup "Desktop - 1 (1)": la pagina del quaderno riempie quasi tutta
-     la finestra. È "cover" moltiplicato per 1.272 (misurato sul mockup 1440x1024): larghezza
-     = 1.272 * max(larghezza finestra, altezza * 3506/2550). -->
-<div id="stage-bg" style="position:absolute;inset:0;background:url('./background.jpg') center / max(127.2vw, 174.9vh) auto no-repeat;mix-blend-mode:normal;pointer-events:none"></div>
+<!-- la pagina color crema del quaderno sta tutta dentro la finestra, al 96% del lato che la
+     limita. Nella scansione 3506x2550 la pagina va da x 555 a 3035 e da y 300 a 2015 (2480x1715,
+     centro a 51.2% / 45.4% dell'immagine). Larghezza immagine = 0.96 * min(larghezza finestra
+     * 3506/2480, altezza * 3506/1715); la posizione mette il centro della pagina al centro della
+     finestra (0.3302 = 0.454 * 2550/3506). Su finestre molto larghe l'immagine non arriva ai
+     lati: le fasce restano del grigio dello scanner ai bordi della scansione. -->
+<div id="stage-bg" style="position:absolute;inset:0;background:#c8c8c8 url('./background.jpg') no-repeat;background-size:calc(min(141.37vw, 204.43vh) * .96) auto;background-position:calc(50vw - .512 * min(141.37vw, 204.43vh) * .96) calc(50vh - .3302 * min(141.37vw, 204.43vh) * .96);mix-blend-mode:normal;pointer-events:none"></div>
 <div id="stage-inner" style="position:relative;width:min(100vw, 153.846vh);aspect-ratio:1200/780">
 <!-- la scena (tratti rough, cerchi, immagini) va in multiply sul foglio: è l'inchiostro sugli appunti -->
 <svg id="stage" viewBox="0 0 1200 780" style="width:100%;height:auto;overflow:visible;display:block;position:relative;mix-blend-mode:multiply"></svg>
+<!-- le foto (projectDot, projectThumb e la foto che vola in lettura) NON sono inchiostro: stanno
+     in un secondo SVG sovrapposto, stesso viewBox, a fusione normale, così il colore resta sempre
+     pieno. Le loro cornici rough restano nello SVG in multiply, sotto. Non intercetta i clic:
+     le thumb li riattivano una per una (postit-prova.js). -->
+<svg id="stage-foto" viewBox="0 0 1200 780" style="position:absolute;left:0;top:0;width:100%;height:auto;overflow:visible;pointer-events:none"></svg>
 <!-- PROVA layout "Desktop - 1": il pannello di lettura è uno strato a tutto riquadro
      (1200x780) che non intercetta i clic; ogni figlio è posizionato in % del riquadro,
      cosi' resta allineato all'SVG a qualunque dimensione di finestra. Coordinate ricavate
@@ -42,7 +50,7 @@
    in orbita dietro la foto partiva con uno scambio invisibile. Mentre il pannello è
    nascosto (.swapping) non bloccano nulla. Qui e non inline: lo stile inline vincerebbe
    sulla regola di .swapping. */
-#read-title, #read-meta, #read-img, #read-body { pointer-events: auto }
+#read-title, #read-meta, #read-img, #read-video, #read-body { pointer-events: auto }
 /* opacità del meta qui e non inline: inline batteva .swapping e il meta restava visibile */
 #read-meta { opacity: .9 }
 /* anche dentro la colonna #read-head: la regola sopra rimette auto su titolo, meta e post-it */
@@ -62,15 +70,24 @@
    tratteggio attorno al bordo (il cerchio di hit è trasparente), sulle thumb e sui link
    il contorno classico. Solo :focus-visible: il clic col mouse non lo accende. */
 #stage circle:focus-visible { outline: none; stroke: #6155F5; stroke-width: 3; stroke-dasharray: 6 5 }
-#stage image:focus-visible, #read-panel a:focus-visible, #page-contact a:focus-visible { outline: 2px solid #6155F5; outline-offset: 4px }</style>
+#stage-foto image:focus-visible, #read-panel a:focus-visible { outline: 2px solid #6155F5; outline-offset: 4px }
+/* la mail col Tab: niente riquadro, una sottolineatura tratteggiata nello stesso viola. Il
+   "niente sottolineatura" a riposo sta qui e non inline, altrimenti vincerebbe anche sul focus */
+#page-contact a { text-decoration: none }
+#page-contact a:focus-visible { outline: none; text-decoration: underline dashed #6155F5; text-decoration-thickness: 2px; text-underline-offset: 6px }</style>
 <div id="read-panel" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:none;opacity:0;color:#404040">
-<!-- mix-blend-mode:multiply sui singoli elementi "inchiostro" (titolo, meta, immagine),
-     non sul contenitore: sul contenitore appiattirebbe anche il post-it contro la texture. -->
+<!-- mix-blend-mode:multiply sui singoli elementi "inchiostro" (titolo, meta), non sul
+     contenitore: sul contenitore appiattirebbe anche il post-it contro la texture. Immagine e
+     video in lettura restano a colori pieni, come le thumb da cui arrivano. -->
 <!-- immagine in lettura: larga il 25.9% del riquadro (310 unità), da x 420 a x ~730, dall'alto
      a y 172, più o meno dove inizia il post-it. Col focusNode nell'angolo il centro pagina
      è libero: l'immagine ci sta accanto al post-it, 30 unità prima della colonna, senza che
      i due si tocchino. L'altezza la dà l'aspect-ratio impostato da setPanel. -->
-<img id="read-img" alt="" style="position:absolute;left:35%;top:22%;width:25.875%;display:block;mix-blend-mode:multiply">
+<img id="read-img" alt="" style="position:absolute;left:35%;top:22%;width:25.875%;display:block">
+<!-- PROVA video: al posto dell'immagine per i progetti che hanno un loop (postit-prova.js,
+     VIDEO). Muto e senza controlli, come un'immagine che si muove; fusione normale, non
+     multiply: i colori saturi dei video restano pieni, come una foto appoggiata sul foglio. -->
+<video id="read-video" muted loop playsinline preload="auto" disablepictureinpicture style="position:absolute;left:35%;top:22%;width:25.875%;display:none;object-fit:cover"></video>
 <!-- colonna titolo -> sottotitolo -> post-it: il post-it parte sempre sotto l'ultima riga del
      sottotitolo (a 24px su schermi piccoli va a capo; con posizioni fisse finiva sotto il
      foglietto). Colonna larga dal 63.3% al 95.3% del riquadro (32%): titolo e meta rientrano
@@ -97,7 +114,7 @@
 <!-- email alla stessa altezza della firma (nel mockup era al 6.8%, ma a 32px su finestre
      basse finiva attaccata al titolo del progetto) -->
 <div id="page-contact" style="position:absolute;top:4.1%;right:12%;text-align:right;pointer-events:none;mix-blend-mode:multiply">
-<a href="mailto:jugacreator@gmail.com" aria-label="Scrivi una email a jugacreator@gmail.com" style="pointer-events:auto;font-family:'Myfont2',system-ui,sans-serif;font-size:32px;color:#6155F5;text-decoration:none">jugacreator@gmail.com</a>
+<a href="mailto:jugacreator@gmail.com" aria-label="Scrivi una email a jugacreator@gmail.com" style="pointer-events:auto;font-family:'Myfont2',system-ui,sans-serif;font-size:32px;color:#6155F5">jugacreator@gmail.com</a>
 </div>
 <div id="page-copyright" style="position:absolute;top:88.6%;left:50%;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;mix-blend-mode:multiply;font-family:'Myfont2',system-ui,sans-serif;font-size:18px;color:#404040;opacity:.9">©JugaCreator 2026 All rights reserved</div>
 </div>

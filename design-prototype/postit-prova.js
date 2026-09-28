@@ -27,20 +27,64 @@ let logoOpacity = 1, aboutLabelOpacity = 0;
 // lettura nel pannello destro, bordato con la sua stessa cornice rough.
 let focusNode = null, focusStart = 0, focusDir = 1, focusT = 0;
 let readIdx = 0;
-// PROVA: al livello 2 il cerchio in focus diventa l'intestazione della pagina: piccolo, in
-// alto a sinistra sotto la firma (che finisce a y ~103), allineato al suo margine sinistro.
-// Raggio 45: basta per "Immagine", l'etichetta più lunga delle nuove categorie.
-const FOCUS_C = { x: 172, y: 220 };  // centro del cerchio in focus
+// PROVA: al livello 2 il cerchio in focus diventa l'intestazione della pagina, piccolo, a
+// sinistra. Raggio 45: basta per "Immagine", l'etichetta più lunga delle categorie.
 const FOCUS_SCALE = 0.9;  // grandezza del cerchio in focus (raggio 45)
-const FOCUS_GAP = 110;    // anello delle thumb a 155 dal centro (45 + 110): a 135 gli angoli delle thumb toccavano il cerchio
-// Nell'angolo le thumb non possono fare il giro completo (uscirebbero dal quaderno e
-// passerebbero sopra la firma): stanno su un arco rivolto verso il centro della pagina,
-// da -15° (a destra, sotto la firma) a 95° (in basso), e oscillano piano di ±6°.
-const L2_ARCO_DA = -15 * Math.PI / 180, L2_ARCO_A = 95 * Math.PI / 180;
-const L2_OSCILLA = 6 * Math.PI / 180, L2_OSCILLA_VEL = 0.6; // rad/s della sinusoide
-function angoloArco(i, n, now){
-  const base = n <= 1 ? (L2_ARCO_DA + L2_ARCO_A) / 2 : L2_ARCO_DA + i * (L2_ARCO_A - L2_ARCO_DA) / (n - 1);
-  return base + (REDUCED ? 0 : L2_OSCILLA * Math.sin((now / 1000) * L2_OSCILLA_VEL));
+const FOCUS_GAP = 110;    // satellite a 155 dal centro (45 + 110), distanza invariata dalle prove precedenti
+// Il satellite (About coi suoi semi, o le tre categorie se About è in focus) gira di nuovo
+// a giro completo attorno al cerchio in focus. Il cerchio si posiziona dal bordo della
+// pagina color crema dello sfondo: il punto più a sinistra dell'orbita resta a
+// MARGINE_PAGINA dal bordo, così il satellite non esce mai dal quaderno. In verticale
+// l'orbita passa sotto la firma, non sopra.
+const SAT_R = R * FOCUS_SCALE + FOCUS_GAP;
+const SAT_GIRO = 0.3;           // rad/s: un giro in ~21 s
+const SAT_A0 = Math.PI;         // angolo di partenza (a sinistra, vicino al bordo); fermo qui con "riduci movimento"
+const MARGINE_PAGINA = 10;      // distanza dell'orbita dal bordo della pagina
+const FIRMA_FONDO = 105;        // y dove finisce "(Juga Space)" nel viewBox
+// pagina color crema nella scansione di sfondo e sua scala: valori gemelli di #stage-bg
+// in postit-prova.html (pagina 2480x1715 px, al 96% del lato che la limita, centrata)
+const PAG_W = 2480, PAG_H = 1715, PAG_FIT = 0.96;
+let paginaCache = null;
+addEventListener('resize', () => { paginaCache = null; });
+function paginaVB(){ // rettangolo della pagina nel viewBox
+  if(paginaCache) return paginaCache;
+  const vw = innerWidth, vh = innerHeight;
+  const s = PAG_FIT * Math.min(vw / PAG_W, vh / PAG_H); // px schermo per px della scansione
+  const r = svg.getBoundingClientRect(), k = W / r.width;
+  paginaCache = { x: (vw/2 - PAG_W/2 * s - r.left) * k, y: (vh/2 - PAG_H/2 * s - r.top) * k,
+                  w: PAG_W * s * k, h: PAG_H * s * k };
+  return paginaCache;
+}
+function centroFocus(F){
+  // quanto sporge l'orbita dal centro: raggio + ingombro del satellite (+3 di tratto rough)
+  const sat = F === hubNode ? R * SATELLITE_SCALE
+                            : R * SATELLITE_SCALE + 2 * R * SATELLITE_SCALE * SEED_OF_HUB + SEED_GAP_2;
+  const est = SAT_R + sat + 3;
+  const p = paginaVB();
+  return { x: p.x + MARGINE_PAGINA + est, y: Math.max(p.y, FIRMA_FONDO) + MARGINE_PAGINA + est };
+}
+const angoloSatellite = now => SAT_A0 + (REDUCED ? 0 : (now / 1000) * SAT_GIRO);
+// Le thumb girano a giro completo sull'orbita del satellite About, come in app/src/main.js:
+// k thumb + About equidistanti su k+1 posti, tutti alla stessa velocità (angoloSatellite),
+// quindi non si incontrano mai. About in focus: la sua unica thumb (sempre in lettura, si
+// vede solo in volo) resta ferma in basso, come in app. Con "riduci movimento" è tutto fermo.
+function angoloThumb(n, i, now){
+  if(n === hubNode) return Math.PI / 2;
+  return angoloSatellite(now) + (i + 1) * (2*Math.PI / (n.projectSlots.length + 1));
+}
+const raggioArco = () => SAT_R; // le thumb stanno sull'orbita del satellite
+// Lato delle thumb. (1) L'anello ruota: due vicine sono prima o poi in diagonale, e due
+// rettangoli dritti non si toccano solo se distano un lato + THUMB_SPAZIO in orizzontale o
+// in verticale; nel caso peggiore (45°) è la distanza tra i posti / √2. (2) Il focusNode è
+// posizionato sull'ingombro del satellite (centroFocus): una thumb non deve sporgere
+// dall'anello più di lui, altrimenti esce dalla pagina a sinistra e tocca la firma in alto.
+const THUMB_SPAZIO = 12;
+function thumbSize(n){
+  if(n === hubNode) return THUMB_SIZE;
+  const passo = 2*Math.PI / (n.projectSlots.length + 1);
+  const traVicine = 2 * SAT_R * Math.sin(passo / 2) / Math.SQRT2 - THUMB_SPAZIO;
+  const dentroPagina = 2 * (R * SATELLITE_SCALE + 2 * R * SATELLITE_SCALE * SEED_OF_HUB + SEED_GAP_2);
+  return Math.min(THUMB_SIZE, traVicine, dentroPagina);
 }
 // passaggio morbido da un angolo all'altro lungo l'arco più breve
 function mescolaAngolo(a, b, t){
@@ -80,6 +124,25 @@ const READ_CONTENT = {
   ] },
   'dancers-map.jpg': { title:'Dancers Map',  meta:'2025 · Visual Artist · Progetto in collaborazione', body:[
     'Ricerca video su corpo, suono e spazio digitale: in TouchDesigner la danza reagisce alla musica e il gesto cambia natura, si deforma.'
+  ] },
+  // PROVA video: progetti segnaposto, titoli e testi provvisori da sostituire
+  'glitch':          { title:'Glitch',        meta:'Anno · Ruolo · Tipologia', body:[
+    'Testo provvisorio: qui va la descrizione del progetto, cos’è, come è fatto e cosa ne esce.'
+  ] },
+  'edgefx':          { title:'EdgeFX',        meta:'Anno · Ruolo · Tipologia', body:[
+    'Testo provvisorio: qui va la descrizione del progetto, cos’è, come è fatto e cosa ne esce.'
+  ] },
+  'gated-commune':   { title:'Gated Commune', meta:'Anno · Ruolo · Tipologia', body:[
+    'Testo provvisorio: qui va la descrizione del progetto, cos’è, come è fatto e cosa ne esce.'
+  ] },
+  'flower':          { title:'Flower',        meta:'Anno · Ruolo · Tipologia', body:[
+    'Testo provvisorio: qui va la descrizione del progetto, cos’è, come è fatto e cosa ne esce.'
+  ] },
+  'short-stories':   { title:'Short Stories', meta:'Anno · Ruolo · Tipologia', body:[
+    'Testo provvisorio: qui va la descrizione del progetto, cos’è, come è fatto e cosa ne esce.'
+  ] },
+  'blood-eye':       { title:'Blood Eye',     meta:'Anno · Ruolo · Tipologia', body:[
+    'Testo provvisorio: qui va la descrizione del progetto, cos’è, come è fatto e cosa ne esce.'
   ] },
   'giulia.jpg':      { title:'Giulia',       meta:'', body:[
     'Sono Giulia, creativa multimediale: siti, visual audio-reattivi, foto e video, tra mano, digitale e AI.'
@@ -126,13 +189,35 @@ const LABELS = { idle: 'riposo', hover: 'hover', selected: 'selezionato' };
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const MEDIA = '../app/public/media/';
+// PROVA video: questi progetti in lettura mostrano un loop di 5 s (muto, senza audio)
+// al posto dell'immagine. Thumb e immagine che vola verso la lettura sono la copertina
+// (primo fotogramma del loop, stesso nome .jpg): il passaggio al video non salta.
+const VIDEO_DIR = './video/';
+const VIDEO = {
+  'game-over.jpg':   'game-over',
+  'ble-ble.jpg':     'ble-ble',
+  'dancers-map.jpg': 'dancers-map',  // stesso lavoro dell'immagine, da dancerOne_1 (bande nere tolte)
+  'glitch':          'glitch',
+  'edgefx':          'edgefx',
+  'gated-commune':   'gated-commune',
+  'flower':          'flower',
+  'short-stories':   'short-stories',
+  'blood-eye':       'blood-eye'
+};
+const mediaHref = file => VIDEO[file] ? VIDEO_DIR + VIDEO[file] + '.jpg' : MEDIA + file;
 const IMG_RATIO = {
-  'ble-ble.jpg':      599/600,
-  'game-over.jpg':    600/450,
+  'ble-ble.jpg':      406/720,  // copertina del video, verticale 9:16
+  'game-over.jpg':    720/540,
   'dune.jpg':         600/600,
   'planet-rock.jpg':  600/370,
-  'dancers-map.jpg':  600/425,
-  'giulia.jpg':        600/398
+  'dancers-map.jpg':  720/540,  // copertina del video
+  'giulia.jpg':        600/398,
+  'glitch':           540/406,
+  'edgefx':           720/406,
+  'gated-commune':    720/406,
+  'flower':           720/406,
+  'short-stories':    1,
+  'blood-eye':        720/406
 };
 const IMG_BASE = 220;  // grandezza immagini (livello 1)
 const IMG_BASE_DEFAULT = IMG_BASE; // riferimento: DOT_SIZE è la taglia del dot quando IMG_BASE è al default
@@ -142,9 +227,9 @@ const THUMB_SIZE = 120;  // lato del projectThumb al livello 2 (PROVA: 140 -> 12
 const NODES = [
   // PROVA: categorie per "cosa muove il lavoro" (opzione B), non per ruolo: il ruolo
   // concreto resta scritto nel sottotitolo di ogni progetto
-  { id:'suono',       name:'Suono',       images:['game-over.jpg','dancers-map.jpg'] },  // il suono comanda l'immagine
-  { id:'immagine',    name:'Immagine',    images:['planet-rock.jpg','dune.jpg'] },       // la materia dell'immagine
-  { id:'segno',       name:'Segno',       images:['ble-ble.jpg'] },                      // la tipografia che si deforma
+  { id:'suono',       name:'Suono',       images:['game-over.jpg','dancers-map.jpg','gated-commune'] },  // il suono comanda l'immagine
+  { id:'immagine',    name:'Immagine',    images:['planet-rock.jpg','dune.jpg','glitch','flower'] },     // la materia dell'immagine
+  { id:'segno',       name:'Segno',       images:['ble-ble.jpg','edgefx','short-stories','blood-eye'] }, // il segno che si deforma: tipografia, inchiostro, macchia
   { id:'about',       name:'About',       images:['giulia.jpg'] }
 ];
 const hubNode = NODES.find(n => n.id === 'about');
@@ -265,9 +350,11 @@ function updateFocus(now){
   F.scale = 1 + (FOCUS_SCALE - 1) * focusT;
   const ax = F.tx !== undefined ? F.tx : F.baseX;
   const ay = F.ty !== undefined ? F.ty : F.baseY;
-  F.x = ax + (FOCUS_C.x - ax) * focusT; // split-screen: il cerchio va a sinistra
-  F.y = ay + (FOCUS_C.y - ay) * focusT;
-  const ring = PROJECT_RING_R + (R * FOCUS_SCALE + FOCUS_GAP - PROJECT_RING_R) * focusT;
+  const C = centroFocus(F);
+  F.x = ax + (C.x - ax) * focusT; // split-screen: il cerchio va a sinistra, vicino al bordo della pagina
+  F.y = ay + (C.y - ay) * focusT;
+  const ring = PROJECT_RING_R + (SAT_R - PROJECT_RING_R) * focusT; // orbita dei satelliti
+  const giro = angoloSatellite(now);
   const lerpTo = (o, sx, sy, sc) => {
     const ox = o.tx !== undefined ? o.tx : o.baseX;
     const oy = o.ty !== undefined ? o.ty : o.baseY;
@@ -279,19 +366,14 @@ function updateFocus(now){
   if(F === hubNode){
     // About in focus: le tre categorie diventano satelliti direttamente
     // sull'anello di F, senza il livello intermedio hubNode-satellite
-    // PROVA: sull'arco rivolto verso il centro della pagina, non più sull'anello intero
-    // il ritratto occupa i primi posti dell'arco, le categorie seguono
-    const k = F.projectSlots.length, n = k + categoryNodes.length;
+    // girano a giro completo, equidistanti
     categoryNodes.forEach((o, j) => {
-      const a = angoloArco(k + j, n, now);
+      const a = giro + j * (2*Math.PI / categoryNodes.length);
       lerpTo(o, F.x + ring * Math.cos(a), F.y + ring * Math.sin(a), SATELLITE_SCALE);
     });
   } else {
-    // solo hubNode rimpicciolisce e prende l'ultimo posto dell'arco, dopo le thumb
-    // di progetto (PROVA: arco invece dell'anello intero)
-    const n = F.projectSlots.length + 1;
-    const ah = angoloArco(n - 1, n, now);
-    lerpTo(hubNode, F.x + ring * Math.cos(ah), F.y + ring * Math.sin(ah), SATELLITE_SCALE);
+    // solo hubNode rimpicciolisce e gira attorno a F a giro completo
+    lerpTo(hubNode, F.x + ring * Math.cos(giro), F.y + ring * Math.sin(giro), SATELLITE_SCALE);
     // le altre categorie tornano seedNode: mini-cerchi che orbitano attorno a
     // hubNode con un proprio spin (SEED_SPIN), mentre hubNode orbita attorno a F
     const seedR = R * SATELLITE_SCALE * SEED_OF_HUB;
@@ -379,7 +461,7 @@ function layoutProjectSlots(){
       const a = base + i * (2*Math.PI / count);
       const r = IMG_RATIO[file];
       const im = r >= 1 ? { w: IMG_BASE, h: IMG_BASE / r } : { w: IMG_BASE * r, h: IMG_BASE };
-      im.href = MEDIA + file;
+      im.href = mediaHref(file);
       return { baseA: a, im };
     });
   });
@@ -428,7 +510,7 @@ let rifocalizza = false; // PROVA accessibilità: vedi il keydown delle thumb e 
 NODES.forEach(n => {
   n.projectEls = n.images.map((file, i) => {
     const el = document.createElementNS(svgNS, 'image');
-    el.setAttribute('href', MEDIA + file);
+    el.setAttribute('href', mediaHref(file));
     el.setAttribute('preserveAspectRatio', 'xMidYMid meet');
     el.style.display = 'none';
     // swap animato: questa preview va in lettura (in coda se c'è un'animazione in corso)
@@ -458,6 +540,18 @@ const USA_TESTO_PROVA = false;
 const TESTO_PROVA_200 = 'Lorem Ipsum is simply dummy text of the printing and type-setting industry. Lorem Ipsum has been the industry’s standard dummy text ever since the 1500s, when an unknown printer took a galley of type.';
 const readBody = document.getElementById('read-body');
 const readImg = document.getElementById('read-img');
+const readVideo = document.getElementById('read-video'); // PROVA video
+// l'elemento in lettura adesso: il video per i progetti in VIDEO, altrimenti l'immagine
+const readMedia = () => readVideo.style.display === 'none' ? readImg : readVideo;
+// rettangolo del media in lettura nel viewBox. Largo PANEL.w; i verticali (BLE BLE, 9:16)
+// sarebbero alti ~550 e finirebbero sul copyright: si fermano a MEDIA_MAX_H di altezza,
+// centrati nello spazio dell'immagine.
+const MEDIA_MAX_H = 440;
+function mediaBox(ratio){
+  if(PANEL.w / ratio <= MEDIA_MAX_H) return { x: PANEL.x, y: PANEL.y, w: PANEL.w, h: PANEL.w / ratio };
+  const w = MEDIA_MAX_H * ratio;
+  return { x: PANEL.x + (PANEL.w - w) / 2, y: PANEL.y, w, h: MEDIA_MAX_H };
+}
 function setPanel(n, i){
   readIdx = i;
   const file = n.images[i];
@@ -486,11 +580,25 @@ function setPanel(n, i){
     testo.appendChild(p);
   }
   readBody.replaceChildren(testo);
-  readImg.src = MEDIA + file;
-  readImg.alt = c.title; // PROVA accessibilità: l'immagine in lettura ha un nome
-  // aspect-ratio noto -> il box dell'immagine ha altezza certa anche prima del
+  const video = VIDEO[file];
+  readImg.style.display = video ? 'none' : 'block';
+  readVideo.style.display = video ? 'block' : 'none';
+  if(video){
+    // src ogni volta: il loop riparte dal primo fotogramma, uguale alla thumb appena volata
+    readVideo.poster = VIDEO_DIR + video + '.jpg';
+    readVideo.src = VIDEO_DIR + video + '.mp4';
+    readVideo.setAttribute('aria-label', c.title);
+  } else {
+    readVideo.pause();
+    readImg.src = MEDIA + file;
+    readImg.alt = c.title; // PROVA accessibilità: l'immagine in lettura ha un nome
+  }
+  // aspect-ratio noto -> il box del media ha altezza certa anche prima del
   // load: le misure (inRect dello swap, rect d'arrivo dell'ingresso) sono stabili.
-  readImg.style.aspectRatio = IMG_RATIO[file];
+  const el = readMedia(), box = mediaBox(IMG_RATIO[file]);
+  el.style.aspectRatio = IMG_RATIO[file];
+  el.style.left = (box.x / W * 100) + '%';
+  el.style.width = (box.w / W * 100) + '%';
   readPanel.scrollTop = 0;
 }
 
@@ -685,10 +793,10 @@ const lerpRect = (a, b, t) => ({ x: a.x+(b.x-a.x)*t, y: a.y+(b.y-a.y)*t,
 // rect dello slot i sull'anello del cerchio in focus, com'è ADESSO: segue focusT,
 // quindi a focusT=0 è esattamente il projectDot del livello 1.
 function focusSlotRect(n, i, now){
-  const ring = PROJECT_RING_R + (R * FOCUS_SCALE + FOCUS_GAP - PROJECT_RING_R) * focusT;
+  const ring = PROJECT_RING_R + (raggioArco(n) - PROJECT_RING_R) * focusT;
   const p = projectSlotPoints(n, now, ring)[i];
   const dotSize = DOT_SIZE * IMG_BASE / IMG_BASE_DEFAULT;
-  const size = dotSize + (THUMB_SIZE - dotSize) * focusT;
+  const size = dotSize + (thumbSize(n) - dotSize) * focusT;
   const k = size / Math.max(p.im.w, p.im.h);
   const w = p.im.w * k, h = p.im.h * k;
   return { x: p.sx - w/2, y: p.sy - h/2, w, h };
@@ -703,15 +811,12 @@ function rectToVB(r){
 }
 function startSwap(n, i){
   const from = readIdx; // chi era in lettura, prima che setPanel cambi indice
-  const outRect = rectToVB(readImg.getBoundingClientRect()); // immagine in lettura, ora
+  const outRect = rectToVB(readMedia().getBoundingClientRect()); // immagine in lettura, ora
   staccaPostit(); // prima di setPanel: si stacca il post-it col testo del progetto uscente
   readPanel.classList.add('swapping'); // testo/immagine HTML sfumano via
   setPanel(n, i); // contenuto nuovo già impostato (nascosto) -> layout misurabile
-  let inRect = rectToVB(readImg.getBoundingClientRect());
-  if(!(inRect.w > 4 && inRect.h > 4)){ // immagine non ancora caricata: stima dal ratio
-    const ratio = IMG_RATIO[n.images[i]], w = PANEL.w; // PROVA: stessa larghezza dell'immagine in lettura
-    inRect = { x: PANEL.x, y: PANEL.y, w, h: w / ratio };
-  }
+  let inRect = rectToVB(readMedia().getBoundingClientRect());
+  if(!(inRect.w > 4 && inRect.h > 4)) inRect = mediaBox(IMG_RATIO[n.images[i]]); // non ancora misurabile: stima dal ratio
   readSwap = { from, to: i, outRect, inRect, start: performance.now() };
   if(REDUCED){ finishSwap(); render(performance.now()); }
 }
@@ -752,9 +857,9 @@ scribbleEl.setAttribute('stroke-linejoin', 'round');
 scribbleEl.setAttribute('stroke-linecap', 'round');
 scribbleLayer.appendChild(scribbleEl);
 // le immagini (projectDot / projectThumb / immagine in lettura) devono stare sopra
-// logo di hubNode, cerchi ed etichette: appendChild su un figlio già presente lo
-// sposta in fondo, quindi projectLayer sale sopra boilLayer, logoLayer e labelLayer.
-svg.appendChild(projectLayer);
+// logo di hubNode, cerchi ed etichette, e a colori pieni: projectLayer passa nello SVG
+// #stage-foto, sovrapposto a #stage con lo stesso viewBox ma senza multiply.
+document.getElementById('stage-foto').appendChild(projectLayer);
 
 // font delle etichette: "Myfont" (ex "My Write") è il default confermato (§7.3.1 della spec),
 // non c'è più un selettore: un solo font, una sola taglia.
@@ -803,10 +908,9 @@ function projectSlotAngle(n, s, now){
   const spin = (REDUCED || n === hubNode) ? 0 : (now / 1000) * ORBIT_SPEED;
   const orbitA = s.baseA + spin;
   if(n !== focusNode) return orbitA;
-  // PROVA: al livello 2 le thumb scivolano dall'orbita all'arco dell'angolo (con focusT),
-  // lasciando dopo di sé i posti per il satellite About (o per le tre categorie se About è in focus)
-  const nPosti = n.projectSlots.length + (n === hubNode ? categoryNodes.length : 1);
-  return mescolaAngolo(orbitA, angoloArco(n.projectSlots.indexOf(s), nPosti, now), focusT);
+  // al livello 2 le thumb scivolano dall'orbita del livello 1 al loro posto sull'anello
+  // condiviso con About (con focusT), poi girano con lui
+  return mescolaAngolo(orbitA, angoloThumb(n, n.projectSlots.indexOf(s), now), focusT);
 }
 function projectSlotPoints(n, now, ring = PROJECT_RING_R){
   return n.projectSlots.map(s => {
@@ -845,7 +949,7 @@ function drawBoil(now){
     ir = { img, border: img };
   }
   // raggio dell'anello preview in focus: distanza-gap oltre il bordo del cerchio
-  const focusRingTarget = R * FOCUS_SCALE + FOCUS_GAP;
+  const focusRingTarget = focusNode ? raggioArco(focusNode) : 0;
   // il cerchio in focus va disegnato per primo: hubNode e i suoi semi gli orbitano
   // addosso e finirebbero sotto al riempimento
   const drawOrder = focusNode ? [focusNode, ...NODES.filter(n => n !== focusNode)] : NODES;
@@ -884,7 +988,7 @@ function drawBoil(now){
         // solo l'elemento attivo dello swap è gestito a mano; l'altro resta preview
         if(sw && isFocus && i === sw.activeIdx){
           if(el0.nextSibling) projectLayer.appendChild(el0); // sopra gli altri projectDot
-          const im = p.im, k = THUMB_SIZE / Math.max(im.w, im.h);
+          const im = p.im, k = thumbSize(n) / Math.max(im.w, im.h);
           const pw = im.w*k, ph = im.h*k;
           const slot = { x: p.sx - pw/2, y: p.sy - ph/2, w: pw, h: ph }; // slot vivo sull'anello
           // A: lettura -> preview (outRect->slot); B: preview -> lettura (slot->inRect)
@@ -906,7 +1010,7 @@ function drawBoil(now){
         const im = p.im;
         const full = Math.max(im.w, im.h);
         const dotSize = DOT_SIZE * IMG_BASE / IMG_BASE_DEFAULT;
-        const size = isFocus ? dotSize + (THUMB_SIZE - dotSize) * focusT : dotSize;
+        const size = isFocus ? dotSize + (thumbSize(n) - dotSize) * focusT : dotSize;
         const k = size / full;
         const pw = im.w * k, ph = im.h * k;
         // tratteggiata dal bordo di F al bordo interno dell'immagine (solo livello 2)
@@ -995,7 +1099,7 @@ function drawBoil(now){
     else if(sw){
       const ringF = PROJECT_RING_R + (focusRingTarget - PROJECT_RING_R) * focusT;
       const pp = projectSlotPoints(focusNode, now, ringF)[sw.activeIdx];
-      const im = pp.im, k = THUMB_SIZE / Math.max(im.w, im.h);
+      const im = pp.im, k = thumbSize(focusNode) / Math.max(im.w, im.h);
       const pw = im.w*k, ph = im.h*k;
       const slot = { x: pp.sx - pw/2, y: pp.sy - ph/2, w: pw, h: ph };
       // l'immagine attiva segue outRect->slot (A) e slot->inRect (B); la cornice
@@ -1005,7 +1109,7 @@ function drawBoil(now){
       rect = contentTarget;
       seedIdx = sw.activeIdx;
     } else {
-      const r = readImg.getBoundingClientRect(); // lettura ferma: rect vivo dell'immagine
+      const r = readMedia().getBoundingClientRect(); // lettura ferma: rect vivo dell'immagine
       if(r.width > 4 && r.height > 4){ rect = rectToVB(r); contentTarget = rect; }
     }
     if(rect){
@@ -1102,6 +1206,11 @@ function render(now){
   // pannello di lettura: entra/esce col focus
   readPanel.style.opacity = focusT;
   readPanel.style.display = focusNode && focusT > 0.02 ? '' : 'none';
+  // PROVA video: il loop gira solo mentre la lettura è a video; con "riduci movimento"
+  // non parte mai e resta la copertina
+  const videoVisibile = readPanel.style.display !== 'none' && readVideo.style.display !== 'none';
+  if(videoVisibile && readVideo.paused && !REDUCED) readVideo.play().catch(() => {});
+  else if(!videoVisibile && !readVideo.paused) readVideo.pause();
 }
 
 function frame(now){
@@ -1222,7 +1331,7 @@ function enterLevel2(n){
   setPanel(n, 0); // all'ingresso la prima immagine è in lettura
   readPanel.classList.add('swapping'); // testo nascosto fino alla fase B
   readPanel.style.display = ''; // serve visibile per misurare il rect d'arrivo
-  const rect1 = rectToVB(readImg.getBoundingClientRect());
+  const rect1 = rectToVB(readMedia().getBoundingClientRect());
   intro = { start: performance.now(),
             rect0: { x: p0.sx - w0/2, y: p0.sy - h0/2, w: w0, h: h0 },
             rect1 };
@@ -1262,7 +1371,7 @@ function reverseFocus(){
     if(att && (projectLayer.contains(att) || readPanel.contains(att))) focusNode.hitEl.focus();
     rifocalizza = false;
     readPanel.classList.add('swapping'); // titolo e testo escono subito
-    intro = { start: performance.now(), rect1: rectToVB(readImg.getBoundingClientRect()), out: true };
+    intro = { start: performance.now(), rect1: rectToVB(readMedia().getBoundingClientRect()), out: true };
   } else {
     mostraLettura(); // riapertura a metà chiusura: testo e post-it tornano
   }
