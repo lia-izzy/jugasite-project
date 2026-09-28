@@ -57,21 +57,26 @@
    il padding del foglio), poco più di mezza riga tra un paragrafo e l'altro: su un portatile
    1280x720 About con i link debordava di 16px */
 .postit-testo p { margin: 0 }
-.postit-testo p + p { margin-top: .6em }</style>
+.postit-testo p + p { margin-top: .6em }
+/* PROVA accessibilità: focus da tastiera visibile, nel viola della mail. Sui cerchi un
+   tratteggio attorno al bordo (il cerchio di hit è trasparente), sulle thumb e sui link
+   il contorno classico. Solo :focus-visible: il clic col mouse non lo accende. */
+#stage circle:focus-visible { outline: none; stroke: #6155F5; stroke-width: 3; stroke-dasharray: 6 5 }
+#stage image:focus-visible, #read-panel a:focus-visible, #page-contact a:focus-visible { outline: 2px solid #6155F5; outline-offset: 4px }</style>
 <div id="read-panel" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:none;opacity:0;color:#404040">
 <!-- mix-blend-mode:multiply sui singoli elementi "inchiostro" (titolo, meta, immagine),
      non sul contenitore: sul contenitore appiattirebbe anche il post-it contro la texture. -->
-<!-- immagine in lettura prima della colonna nel DOM: il post-it le sta sopra. Larga il 25.9%
-     del riquadro (+25% rispetto al 20.7% di prima) e staccata dall'orbita: parte a x 600, 40
-     unità oltre il punto più esterno delle thumb (330 + 160 + 70). L'altezza la dà
-     l'aspect-ratio impostato da setPanel. -->
-<img id="read-img" alt="" style="position:absolute;left:50%;top:44.9%;width:25.875%;display:block;mix-blend-mode:multiply">
+<!-- immagine in lettura: larga il 25.9% del riquadro (310 unità), da x 420 a x ~730, dall'alto
+     a y 172, più o meno dove inizia il post-it. Col focusNode nell'angolo il centro pagina
+     è libero: l'immagine ci sta accanto al post-it, 30 unità prima della colonna, senza che
+     i due si tocchino. L'altezza la dà l'aspect-ratio impostato da setPanel. -->
+<img id="read-img" alt="" style="position:absolute;left:35%;top:22%;width:25.875%;display:block;mix-blend-mode:multiply">
 <!-- colonna titolo -> sottotitolo -> post-it: il post-it parte sempre sotto l'ultima riga del
      sottotitolo (a 24px su schermi piccoli va a capo; con posizioni fisse finiva sotto il
-     foglietto). Colonna larga dal 65.8% al 97.8% del riquadro (32%): titolo e meta rientrano
+     foglietto). Colonna larga dal 63.3% al 95.3% del riquadro (32%): titolo e meta rientrano
      di 1.4% del riquadro (= 4.375% della colonna) come nel mockup, il post-it è largo il 20%
      del riquadro (= 62.5% della colonna). La colonna non riceve clic, i suoi figli sì. -->
-<div id="read-head" style="position:absolute;left:65.8%;top:11.5%;width:32%;display:flex;flex-direction:column;align-items:flex-start;pointer-events:none">
+<div id="read-head" style="position:absolute;left:63.3%;top:11.5%;width:32%;display:flex;flex-direction:column;align-items:flex-start;pointer-events:none">
 <h2 id="read-title" style="margin:0 0 0 4.375%;mix-blend-mode:multiply"></h2>
 <div id="read-meta" style="margin:0 0 12px 4.375%;font-size:24px;font-family:'Myfont2',system-ui,sans-serif;mix-blend-mode:multiply"></div>
 <!-- post-it scansionato (579x740): ombra con drop-shadow che segue la sagoma reale,
@@ -86,7 +91,7 @@
      riquadro 1200x780 (non più ai bordi della finestra) con le posizioni del mockup
      "Desktop - 1 (1)": così stanno sul foglio del quaderno e non escono dal bordo. -->
 <div id="page-signature" style="position:absolute;top:4.1%;left:10.6%;line-height:1.2;pointer-events:none;mix-blend-mode:multiply;user-select:none">
-<div style="font-family:'Myfont',cursive;font-size:32px;color:#FF434A">Giulia Galizzi</div>
+<div style="font-family:'Myfont',cursive;font-size:32px;color:#F2333D">Giulia Galizzi</div>
 <div style="font-family:'Myfont',cursive;font-size:24px;color:#404040">(Juga Space)</div>
 </div>
 <!-- email alla stessa altezza della firma (nel mockup era al 6.8%, ma a 32px su finestre
@@ -94,7 +99,7 @@
 <div id="page-contact" style="position:absolute;top:4.1%;right:12%;text-align:right;pointer-events:none;mix-blend-mode:multiply">
 <a href="mailto:jugacreator@gmail.com" aria-label="Scrivi una email a jugacreator@gmail.com" style="pointer-events:auto;font-family:'Myfont2',system-ui,sans-serif;font-size:32px;color:#6155F5;text-decoration:none">jugacreator@gmail.com</a>
 </div>
-<div id="page-copyright" style="position:absolute;top:88.6%;left:50%;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;mix-blend-mode:multiply;font-family:'Myfont2',system-ui,sans-serif;font-size:18px;color:#404040;opacity:.75">©JugaCreator 2026 All rights reserved</div>
+<div id="page-copyright" style="position:absolute;top:88.6%;left:50%;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;mix-blend-mode:multiply;font-family:'Myfont2',system-ui,sans-serif;font-size:18px;color:#404040;opacity:.9">©JugaCreator 2026 All rights reserved</div>
 </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>

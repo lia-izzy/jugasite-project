@@ -27,12 +27,26 @@ let logoOpacity = 1, aboutLabelOpacity = 0;
 // lettura nel pannello destro, bordato con la sua stessa cornice rough.
 let focusNode = null, focusStart = 0, focusDir = 1, focusT = 0;
 let readIdx = 0;
-// PROVA layout "Desktop - 1 (1)": cerchio più a sinistra e più piccolo (-25%: raggio 96 -> 72).
-// Il limite a sinistra lo dà l'orbita delle thumb, che gira tutto intorno al cerchio:
-// centro 330 - anello 160 - mezza thumb 70 = 100, appena dentro il bordo del quaderno.
-const FOCUS_C = { x: 330, y: 400 };  // centro del cerchio in focus
-const FOCUS_SCALE = 1.44; // grandezza del cerchio in focus (raggio 72)
-const FOCUS_GAP = 88;     // anello delle thumb a 160 dal centro (72 + 88): prima 230
+// PROVA: al livello 2 il cerchio in focus diventa l'intestazione della pagina: piccolo, in
+// alto a sinistra sotto la firma (che finisce a y ~103), allineato al suo margine sinistro.
+// Raggio 45: basta per "Immagine", l'etichetta più lunga delle nuove categorie.
+const FOCUS_C = { x: 172, y: 220 };  // centro del cerchio in focus
+const FOCUS_SCALE = 0.9;  // grandezza del cerchio in focus (raggio 45)
+const FOCUS_GAP = 110;    // anello delle thumb a 155 dal centro (45 + 110): a 135 gli angoli delle thumb toccavano il cerchio
+// Nell'angolo le thumb non possono fare il giro completo (uscirebbero dal quaderno e
+// passerebbero sopra la firma): stanno su un arco rivolto verso il centro della pagina,
+// da -15° (a destra, sotto la firma) a 95° (in basso), e oscillano piano di ±6°.
+const L2_ARCO_DA = -15 * Math.PI / 180, L2_ARCO_A = 95 * Math.PI / 180;
+const L2_OSCILLA = 6 * Math.PI / 180, L2_OSCILLA_VEL = 0.6; // rad/s della sinusoide
+function angoloArco(i, n, now){
+  const base = n <= 1 ? (L2_ARCO_DA + L2_ARCO_A) / 2 : L2_ARCO_DA + i * (L2_ARCO_A - L2_ARCO_DA) / (n - 1);
+  return base + (REDUCED ? 0 : L2_OSCILLA * Math.sin((now / 1000) * L2_OSCILLA_VEL));
+}
+// passaggio morbido da un angolo all'altro lungo l'arco più breve
+function mescolaAngolo(a, b, t){
+  const d = ((b - a) % (2*Math.PI) + 3*Math.PI) % (2*Math.PI) - Math.PI;
+  return a + d * t;
+}
 const SATELLITE_SCALE = 0.28;  // scala di hubNode quando diventa satellite del cerchio in focus
 // al livello 2 le altre categorie tornano seedNode di hubNode (come al livello 0):
 // il rapporto seme/logo del livello 0 qui sarebbe sotto il pixel, quindi si tara
@@ -42,7 +56,7 @@ const SEED_GAP_2 = 12;          // distanza del seedNode dal bordo di hubNode
 const SEED_SPIN = 1.1;         // rad/s: orbita dei seedNode attorno a hubNode (indipendente da ORBIT_SPEED)
 const BLINK_MS = 260;  // mezzo periodo del lampeggio a due colori dell'icona in hover
 const ICON_BLINK = '#EDFF00'; // secondo colore del lampeggio (giallo del logo, moodboard)
-const PANEL = { x: 600, y: 350, w: 310, h: 310 }; // PROVA: rettangolo dell'immagine in lettura nel viewBox (ripieghi)
+const PANEL = { x: 420, y: 172, w: 310, h: 310 }; // PROVA: rettangolo dell'immagine in lettura nel viewBox (ripieghi)
 
 // contenuti del pannello, per immagine. La riga anno/ruolo/tipo-progetto è per
 // ora il primo paragrafo del corpo (testo semplice, nessuno stile dedicato):
@@ -123,12 +137,14 @@ const IMG_RATIO = {
 const IMG_BASE = 220;  // grandezza immagini (livello 1)
 const IMG_BASE_DEFAULT = IMG_BASE; // riferimento: DOT_SIZE è la taglia del dot quando IMG_BASE è al default
 const DOT_SIZE = 10;   // lato base del projectDot in orbita al livello 1, scala con IMG_BASE
-const THUMB_SIZE = 140;  // lato del projectThumb quando il cerchio passa al livello 2 (PROVA: da mockup)
+const THUMB_SIZE = 120;  // lato del projectThumb al livello 2 (PROVA: 140 -> 120 per starci sull'arco senza toccarsi)
 
 const NODES = [
-  { id:'interactive', name:'Interactive', images:['game-over.jpg'] },
-  { id:'motion',      name:'Motion',      images:['ble-ble.jpg'] },
-  { id:'concept',     name:'Concept',     images:['dune.jpg','planet-rock.jpg','dancers-map.jpg'] },
+  // PROVA: categorie per "cosa muove il lavoro" (opzione B), non per ruolo: il ruolo
+  // concreto resta scritto nel sottotitolo di ogni progetto
+  { id:'suono',       name:'Suono',       images:['game-over.jpg','dancers-map.jpg'] },  // il suono comanda l'immagine
+  { id:'immagine',    name:'Immagine',    images:['planet-rock.jpg','dune.jpg'] },       // la materia dell'immagine
+  { id:'segno',       name:'Segno',       images:['ble-ble.jpg'] },                      // la tipografia che si deforma
   { id:'about',       name:'About',       images:['giulia.jpg'] }
 ];
 const hubNode = NODES.find(n => n.id === 'about');
@@ -252,7 +268,6 @@ function updateFocus(now){
   F.x = ax + (FOCUS_C.x - ax) * focusT; // split-screen: il cerchio va a sinistra
   F.y = ay + (FOCUS_C.y - ay) * focusT;
   const ring = PROJECT_RING_R + (R * FOCUS_SCALE + FOCUS_GAP - PROJECT_RING_R) * focusT;
-  const spin = REDUCED ? 0 : (now / 1000) * ORBIT_SPEED;
   const lerpTo = (o, sx, sy, sc) => {
     const ox = o.tx !== undefined ? o.tx : o.baseX;
     const oy = o.ty !== undefined ? o.ty : o.baseY;
@@ -264,16 +279,18 @@ function updateFocus(now){
   if(F === hubNode){
     // About in focus: le tre categorie diventano satelliti direttamente
     // sull'anello di F, senza il livello intermedio hubNode-satellite
-    const catStep = 2*Math.PI / categoryNodes.length;
+    // PROVA: sull'arco rivolto verso il centro della pagina, non più sull'anello intero
+    // il ritratto occupa i primi posti dell'arco, le categorie seguono
+    const k = F.projectSlots.length, n = k + categoryNodes.length;
     categoryNodes.forEach((o, j) => {
-      const a = -Math.PI/2 + j * catStep + spin;
+      const a = angoloArco(k + j, n, now);
       lerpTo(o, F.x + ring * Math.cos(a), F.y + ring * Math.sin(a), SATELLITE_SCALE);
     });
   } else {
-    // solo hubNode rimpicciolisce e prende l'ultimo slot libero sull'anello di F,
-    // orbitando insieme alle immagini di progetto (slot assegnati in enterLevel2)
-    const step = 2*Math.PI / (F.projectSlots.length + 1);
-    const ah = F.slotBase + F.projectSlots.length * step + spin;
+    // solo hubNode rimpicciolisce e prende l'ultimo posto dell'arco, dopo le thumb
+    // di progetto (PROVA: arco invece dell'anello intero)
+    const n = F.projectSlots.length + 1;
+    const ah = angoloArco(n - 1, n, now);
     lerpTo(hubNode, F.x + ring * Math.cos(ah), F.y + ring * Math.sin(ah), SATELLITE_SCALE);
     // le altre categorie tornano seedNode: mini-cerchi che orbitano attorno a
     // hubNode con un proprio spin (SEED_SPIN), mentre hubNode orbita attorno a F
@@ -292,6 +309,7 @@ function updateFocus(now){
     pending = null;
     NODES.forEach(o => { o.pinned = false; o.vx = 0; o.vy = 0; o.scale = 1; });
     focusNode = null; focusT = 0; level = 1;
+    aggiornaTastiera();
     NODES.forEach(n => n.hitEl.style.cursor = 'grab');
   }
 }
@@ -406,6 +424,7 @@ const boilLayer = mkLayer();
 // cornici rough vivono in boilLayer e boilano col seed. hubNode ne ha una sola
 // (il ritratto), visibile solo quando About stesso è il focusNode.
 const projectLayer = mkLayer();
+let rifocalizza = false; // PROVA accessibilità: vedi il keydown delle thumb e drawBoil
 NODES.forEach(n => {
   n.projectEls = n.images.map((file, i) => {
     const el = document.createElementNS(svgNS, 'image');
@@ -414,6 +433,16 @@ NODES.forEach(n => {
     el.style.display = 'none';
     // swap animato: questa preview va in lettura (in coda se c'è un'animazione in corso)
     el.addEventListener('click', () => chiediSwap(n, i));
+    // PROVA accessibilità: anche da tastiera (tabindex lo gestisce drawBoil, insieme ai clic)
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', `Leggi ${READ_CONTENT[file].title}`);
+    el.setAttribute('tabindex', '-1');
+    el.addEventListener('keydown', e => {
+      if(e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      rifocalizza = true; // la thumb premuta va in lettura e sparisce: il focus passa a quella che torna in orbita
+      chiediSwap(n, i);
+    });
     projectLayer.appendChild(el);
     return el;
   });
@@ -458,6 +487,7 @@ function setPanel(n, i){
   }
   readBody.replaceChildren(testo);
   readImg.src = MEDIA + file;
+  readImg.alt = c.title; // PROVA accessibilità: l'immagine in lettura ha un nome
   // aspect-ratio noto -> il box dell'immagine ha altezza certa anche prima del
   // load: le misure (inRect dello swap, rect d'arrivo dell'ingresso) sono stabili.
   readImg.style.aspectRatio = IMG_RATIO[file];
@@ -771,7 +801,12 @@ function applyJitter(n){
 function projectSlotAngle(n, s, now){
   // il ritratto di About non orbita: resta fisso nel punto assegnato in enterLevel2
   const spin = (REDUCED || n === hubNode) ? 0 : (now / 1000) * ORBIT_SPEED;
-  return s.baseA + spin;
+  const orbitA = s.baseA + spin;
+  if(n !== focusNode) return orbitA;
+  // PROVA: al livello 2 le thumb scivolano dall'orbita all'arco dell'angolo (con focusT),
+  // lasciando dopo di sé i posti per il satellite About (o per le tre categorie se About è in focus)
+  const nPosti = n.projectSlots.length + (n === hubNode ? categoryNodes.length : 1);
+  return mescolaAngolo(orbitA, angoloArco(n.projectSlots.indexOf(s), nPosti, now), focusT);
 }
 function projectSlotPoints(n, now, ring = PROJECT_RING_R){
   return n.projectSlots.map(s => {
@@ -890,7 +925,14 @@ function drawBoil(now){
         el.style.opacity = op;
         // in focus le preview orbitanti sono cliccabili appena riconoscibili; un clic
         // durante l'ingresso finisce in coda (chiediSwap)
-        el.style.pointerEvents = isFocus && focusDir === 1 && focusT > 0.3 ? 'all' : 'none';
+        const cliccabile = isFocus && focusDir === 1 && focusT > 0.3;
+        el.style.pointerEvents = cliccabile ? 'all' : 'none';
+        // col Tab si raggiungono solo le thumb cliccabili e non già in lettura
+        const tab = cliccabile && i !== readIdx ? '0' : '-1';
+        if(el.getAttribute('tabindex') !== tab){
+          el.setAttribute('tabindex', tab);
+          if(tab === '0' && rifocalizza){ rifocalizza = false; el.focus(); }
+        }
         el.style.cursor = 'pointer';
         const frame = rc.rectangle(p.sx - pw/2, p.sy - ph/2, pw, ph, {
           stroke:'#404040', strokeWidth:1.5, roughness:1.6, bowing:1.5,
@@ -1110,14 +1152,43 @@ NODES.forEach(n => {
     if(level === 2){ if(n === focusNode) chiediChiusura(); return; }
     enterLevel2(n); // qualunque cerchio, About incluso: si entra nel livello lettura
   });
+  // PROVA accessibilità: il cerchio è un pulsante anche da tastiera. Invio/Spazio fanno
+  // quello che fa il clic; al livello 1 il focus accende l'hover come il mouse.
+  hit.setAttribute('role', 'button');
+  hit.addEventListener('keydown', e => {
+    if(e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault(); // Spazio non deve scorrere la pagina
+    hit.dispatchEvent(new MouseEvent('click'));
+  });
+  hit.addEventListener('focus', () => { if(level === 1){ n.hovering = true; sync(n); } });
+  hit.addEventListener('blur', () => { n.hovering = false; sync(n); });
   hitLayer.appendChild(hit);
   n.hitEl = hit;
 });
 svg.appendChild(hitLayer);
 
+// PROVA accessibilità: quali cerchi si raggiungono col Tab e cosa annunciano, per livello.
+// Livello 0: solo il logo. Livello 1: tutti. Livello 2: solo il cerchio in focus, che chiude.
+function aggiornaTastiera(){
+  NODES.forEach(n => {
+    const attivo = level === 1 || (level === 0 && n === hubNode) || (level === 2 && n === focusNode);
+    n.hitEl.setAttribute('tabindex', attivo ? '0' : '-1');
+    n.hitEl.setAttribute('aria-hidden', attivo ? 'false' : 'true');
+    n.hitEl.setAttribute('aria-label',
+      level === 0 ? 'Entra in Juga Space' :
+      level === 2 ? `Chiudi ${n.name} e torna alla mappa` : `Apri ${n.name}`);
+  });
+}
+aggiornaTastiera();
+// Esc chiude la lettura, come il clic sul cerchio in focus
+window.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && level === 2) chiediChiusura();
+});
+
 function enterLevel1(){
   if(level !== 0) return;
   level = 1;
+  aggiornaTastiera();
   NODES.forEach(n => n.hitEl.style.cursor = 'grab');
   // punto di partenza del morph in coordinate polari attorno ad About: lo spin
   // dell'anello è arbitrario al click, e un lerp rettilineo verso l'ancora può
@@ -1141,6 +1212,8 @@ function enterLevel2(n){
   level = 2;
   pending = null;
   focusNode = n; focusDir = 1; focusStart = performance.now();
+  aggiornaTastiera();
+  rifocalizza = false; // uno scambio da tastiera rimasto a metà non sposta il focus qui
   // rect di partenza: il projectDot in lettura dov'è adesso, sull'anello del livello 1
   const p0 = projectSlotPoints(n, performance.now())[0];
   const dotSize = DOT_SIZE * IMG_BASE / IMG_BASE_DEFAULT;
@@ -1183,6 +1256,11 @@ function reverseFocus(){
   if(focusDir === -1){
     // chiusura: il pannello si richiude sull'immagine, che torna projectDot
     staccaPostit(); // il post-it si stacca (anche se si stava ancora incollando)
+    // PROVA accessibilità: se il focus era su una thumb o nel post-it, che stanno per
+    // sparire, torna sul cerchio che si chiude (resta raggiungibile al livello 1)
+    const att = document.activeElement;
+    if(att && (projectLayer.contains(att) || readPanel.contains(att))) focusNode.hitEl.focus();
+    rifocalizza = false;
     readPanel.classList.add('swapping'); // titolo e testo escono subito
     intro = { start: performance.now(), rect1: rectToVB(readImg.getBoundingClientRect()), out: true };
   } else {
