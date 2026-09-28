@@ -23,7 +23,13 @@
 <div id="stage-wrap" style="position:relative;width:100vw;height:100vh;isolation:isolate;display:flex;align-items:center;justify-content:center">
 <!-- sfondo a quadretti (effetto appunti): copre l'intera finestra, fusione normale,
      sta sotto stage-inner (che è position:relative per stargli sopra) e non intercetta i click -->
-<div id="stage-bg" style="position:absolute;inset:0;background:url('../app/public/texture/squared-paper-texture.jpg') center/cover no-repeat;mix-blend-mode:normal;pointer-events:none"></div>
+<!-- PROVA: sfondo del mockup "Desktop - 1" (pila di quaderni scansionata, ruotata di 90°
+     antiorario come nel mockup: scritta in verticale a sinistra, fori in basso). Solo nel
+     prototipo: app/ usa ancora la sua texture. -->
+<!-- ingrandito come nel mockup "Desktop - 1 (1)": la pagina del quaderno riempie quasi tutta
+     la finestra. È "cover" moltiplicato per 1.272 (misurato sul mockup 1440x1024): larghezza
+     = 1.272 * max(larghezza finestra, altezza * 3506/2550). -->
+<div id="stage-bg" style="position:absolute;inset:0;background:url('./background.jpg') center / max(127.2vw, 174.9vh) auto no-repeat;mix-blend-mode:normal;pointer-events:none"></div>
 <div id="stage-inner" style="position:relative;width:min(100vw, 153.846vh);aspect-ratio:1200/780">
 <!-- la scena (tratti rough, cerchi, immagini) va in multiply sul foglio: è l'inchiostro sugli appunti -->
 <svg id="stage" viewBox="0 0 1200 780" style="width:100%;height:auto;overflow:visible;display:block;position:relative;mix-blend-mode:multiply"></svg>
@@ -55,9 +61,11 @@
 <div id="read-panel" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:none;opacity:0;color:#404040">
 <!-- mix-blend-mode:multiply sui singoli elementi "inchiostro" (titolo, meta, immagine),
      non sul contenitore: sul contenitore appiattirebbe anche il post-it contro la texture. -->
-<!-- immagine in lettura prima della colonna nel DOM: il post-it le sta sopra, come nel mockup.
-     La larghezza la dà il CSS, l'altezza l'aspect-ratio impostato da setPanel. -->
-<img id="read-img" alt="" style="position:absolute;left:50.5%;top:40%;width:20.7%;display:block;mix-blend-mode:multiply">
+<!-- immagine in lettura prima della colonna nel DOM: il post-it le sta sopra. Larga il 25.9%
+     del riquadro (+25% rispetto al 20.7% di prima) e staccata dall'orbita: parte a x 600, 40
+     unità oltre il punto più esterno delle thumb (330 + 160 + 70). L'altezza la dà
+     l'aspect-ratio impostato da setPanel. -->
+<img id="read-img" alt="" style="position:absolute;left:50%;top:44.9%;width:25.875%;display:block;mix-blend-mode:multiply">
 <!-- colonna titolo -> sottotitolo -> post-it: il post-it parte sempre sotto l'ultima riga del
      sottotitolo (a 24px su schermi piccoli va a capo; con posizioni fisse finiva sotto il
      foglietto). Colonna larga dal 65.8% al 97.8% del riquadro (32%): titolo e meta rientrano
@@ -73,17 +81,21 @@
 <div id="read-body" style="width:62.5%;font-size:16px;line-height:1.55;background:url('./postit.png') center/contain no-repeat;aspect-ratio:579/740;padding:clamp(1.2rem,5vw,2.4rem) clamp(1.2rem,5vw,2.4rem);box-sizing:border-box;filter:drop-shadow(2px 3px 3px rgba(64,64,64,.25)) drop-shadow(5px 10px 14px rgba(64,64,64,.15))"></div>
 </div>
 </div>
-</div>
 <!-- arredo di pagina fisso: firma, contatto, copyright — sempre visibili sui tre livelli,
-     id non noti a main.js, quindi mai nascosti dalla logica dei livelli -->
-<div id="page-signature" style="position:absolute;top:clamp(8px,2vh,18px);left:clamp(10px,2.5vw,22px);max-width:38vw;line-height:1.2;pointer-events:none;mix-blend-mode:multiply;user-select:none">
+     id non noti a main.js, quindi mai nascosti dalla logica dei livelli. PROVA: dentro il
+     riquadro 1200x780 (non più ai bordi della finestra) con le posizioni del mockup
+     "Desktop - 1 (1)": così stanno sul foglio del quaderno e non escono dal bordo. -->
+<div id="page-signature" style="position:absolute;top:4.1%;left:10.6%;line-height:1.2;pointer-events:none;mix-blend-mode:multiply;user-select:none">
 <div style="font-family:'Myfont',cursive;font-size:32px;color:#FF434A">Giulia Galizzi</div>
 <div style="font-family:'Myfont',cursive;font-size:24px;color:#404040">(Juga Space)</div>
 </div>
-<div id="page-contact" style="position:absolute;top:clamp(8px,2vh,18px);right:clamp(10px,2.5vw,22px);max-width:38vw;text-align:right;pointer-events:none;mix-blend-mode:multiply">
+<!-- email alla stessa altezza della firma (nel mockup era al 6.8%, ma a 32px su finestre
+     basse finiva attaccata al titolo del progetto) -->
+<div id="page-contact" style="position:absolute;top:4.1%;right:12%;text-align:right;pointer-events:none;mix-blend-mode:multiply">
 <a href="mailto:jugacreator@gmail.com" aria-label="Scrivi una email a jugacreator@gmail.com" style="pointer-events:auto;font-family:'Myfont2',system-ui,sans-serif;font-size:32px;color:#6155F5;text-decoration:none">jugacreator@gmail.com</a>
 </div>
-<div id="page-copyright" style="position:absolute;bottom:clamp(6px,1.6vh,14px);left:50%;transform:translateX(-50%);max-width:80vw;text-align:center;white-space:normal;pointer-events:none;mix-blend-mode:multiply;font-family:'Myfont2',system-ui,sans-serif;font-size:18px;color:#404040;opacity:.75">©JugaCreator 2026 All rights reserved</div>
+<div id="page-copyright" style="position:absolute;top:88.6%;left:50%;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;mix-blend-mode:multiply;font-family:'Myfont2',system-ui,sans-serif;font-size:18px;color:#404040;opacity:.75">©JugaCreator 2026 All rights reserved</div>
+</div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>

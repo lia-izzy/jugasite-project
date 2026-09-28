@@ -27,10 +27,12 @@ let logoOpacity = 1, aboutLabelOpacity = 0;
 // lettura nel pannello destro, bordato con la sua stessa cornice rough.
 let focusNode = null, focusStart = 0, focusDir = 1, focusT = 0;
 let readIdx = 0;
-// PROVA layout "Desktop - 1": valori ricavati dal mockup (x/1.2, (y-44)/1.2)
-const FOCUS_C = { x: 392, y: 392 };  // centro del cerchio in focus
-const FOCUS_SCALE = 1.92; // grandezza del cerchio in focus (raggio 96)
-const FOCUS_GAP = 134;    // distanza delle immagini-satellite dal bordo del cerchio in focus (anello a 230)
+// PROVA layout "Desktop - 1 (1)": cerchio più a sinistra e più piccolo (-25%: raggio 96 -> 72).
+// Il limite a sinistra lo dà l'orbita delle thumb, che gira tutto intorno al cerchio:
+// centro 330 - anello 160 - mezza thumb 70 = 100, appena dentro il bordo del quaderno.
+const FOCUS_C = { x: 330, y: 400 };  // centro del cerchio in focus
+const FOCUS_SCALE = 1.44; // grandezza del cerchio in focus (raggio 72)
+const FOCUS_GAP = 88;     // anello delle thumb a 160 dal centro (72 + 88): prima 230
 const SATELLITE_SCALE = 0.28;  // scala di hubNode quando diventa satellite del cerchio in focus
 // al livello 2 le altre categorie tornano seedNode di hubNode (come al livello 0):
 // il rapporto seme/logo del livello 0 qui sarebbe sotto il pixel, quindi si tara
@@ -40,7 +42,7 @@ const SEED_GAP_2 = 12;          // distanza del seedNode dal bordo di hubNode
 const SEED_SPIN = 1.1;         // rad/s: orbita dei seedNode attorno a hubNode (indipendente da ORBIT_SPEED)
 const BLINK_MS = 260;  // mezzo periodo del lampeggio a due colori dell'icona in hover
 const ICON_BLINK = '#EDFF00'; // secondo colore del lampeggio (giallo del logo, moodboard)
-const PANEL = { x: 606, y: 312, w: 248, h: 248 }; // PROVA: rettangolo dell'immagine in lettura nel viewBox (ripieghi)
+const PANEL = { x: 600, y: 350, w: 310, h: 310 }; // PROVA: rettangolo dell'immagine in lettura nel viewBox (ripieghi)
 
 // contenuti del pannello, per immagine. La riga anno/ruolo/tipo-progetto è per
 // ora il primo paragrafo del corpo (testo semplice, nessuno stile dedicato):
@@ -381,6 +383,12 @@ function nodeOpen(n){
 }
 
 let boilSeed = 1;
+// Il seed di ogni scatto non è più consecutivo: con seed 1, 2, 3… il generatore casuale
+// di rough.js dà valori correlati e il raggio verticale dei cerchi avanzava a rampa
+// (rapporto altezza/larghezza da 1.00 a 1.23, poi di colpo a 1.00): il cerchio "si
+// allungava" in verticale. Un hash moltiplicativo del contatore disperde i seed.
+let boilTick = 0;
+const seedSparso = k => ((Math.imul(k, 2654435761) >>> 0) % 1073741823) + 1;
 const ms = 1000 / 14; // fps boil
 let lastDraw = 0;
 
@@ -898,9 +906,12 @@ function drawBoil(now){
     // la passata (scribbleClosed) il bordo passa al cerchio rough, come i categoryNode.
     const fill = n === hubNode ? hexLerp(COLORS[state], DISC_FILL, logoOpacity) : COLORS[state];
     const stroke = (n === hubNode && logoOpacity > 0.01 && !scribbleClosed) ? 'none' : '#404040';
+    // curveFitting 0.99 (default 0.95): con roughness 2.2 rough.js può variare ciascun
+    // raggio dell'ellisse fino a ~±11% e il cerchio diventava ovale a ogni scatto; così
+    // resta entro ~±3%. Il tremolio del tratto (roughness) non cambia.
     const circleEl = rc.circle(n.x, n.y, vr*2, {
       fill, fillStyle:'solid', stroke, strokeWidth:2.5,
-      roughness:2.2, bowing:3, seed: boilSeed + n.seedBase
+      roughness:2.2, bowing:3, curveFitting:0.99, seed: boilSeed + n.seedBase
     });
     boilLayer.appendChild(circleEl);
     n.labelEl.style.fill = state === 'idle' ? '#ffffff' : '#1a1a1a';
@@ -1060,7 +1071,7 @@ function frame(now){
   // la FORMA del tratto a mano cambia a 14 fps (boilSeed); le POSIZIONI si
   // aggiornano a ogni fotogramma: stesso seed = stesso tratto, solo spostato,
   // quindi il tremolio resta quello voluto e i movimenti sono fluidi
-  if(now - lastDraw >= ms){ boilSeed++; lastDraw = now; }
+  if(now - lastDraw >= ms){ boilTick++; boilSeed = seedSparso(boilTick); lastDraw = now; }
   if(now - lastText >= textMs){ jitterLabels(); lastText = now; }
   render(now);
   // playback gif ricronometrato: avanza il frame solo mentre il logo è visibile
