@@ -46,26 +46,27 @@ const PANEL = { x: 606, y: 312, w: 248, h: 248 }; // PROVA: rettangolo dell'imma
 // ora il primo paragrafo del corpo (testo semplice, nessuno stile dedicato):
 // tornerà un campo a parte quando l'attività 6 porterà lo schema dei contenuti.
 // PROVA post-it: meta (anno/ruolo/tipologia) separato dal body, va sotto il titolo
-// fuori dal post-it. Testo di ogni progetto riscritto entro le 200 battute per
-// stare nell'immagine senza scroll — solo in questo file di prova, non in app/.
+// fuori dal post-it. Testi riscritti entro ~150 battute: a 16px su un portatile
+// 1280x720 il post-it ne contiene al massimo 176 (misurato). Ordine fisso: cos'è ->
+// come (strumenti) -> cosa ne esce. Solo in questo file di prova, non in app/.
 const READ_CONTENT = {
   'game-over.jpg':   { title:'Game Over',    meta:'2025 · Visual Artist · Progetto personale', body:[
-    'Videoclip audio-reattiva: suono e immagine dialogano. Traccia in Ableton, movimento visivo con TouchDesigner. Il risultato è un’estetica dinamica, quasi videoludica.'
+    'Videoclip audio-reattiva: la traccia composta in Ableton diventa movimento con TouchDesigner. Un’estetica dinamica, quasi videoludica.'
   ] },
   'ble-ble.jpg':     { title:'BLE BLE',      meta:'2026 · Motion Graphic · Case study', body:[
-    'Campagna adv per BLE tra logo e suono: in TouchDesigner l’audio deforma il testo. Il risultato è un loop motion adattabile, per superfici urbane e social.'
+    'Campagna adv per BLE, evento di musica alternativa: in TouchDesigner il suono deforma il logo. Un loop motion per la città, i reel e i social.'
   ] },
   'dune.jpg':        { title:'Dune',         meta:'2025 · Graphic Designer · Progetto personale', body:[
-    'Concept per la copertina di Dune: uno scatto mancato in analogico richiama le dune del deserto. Bianco e nero, rifinito in Photoshop — l’errore diventa narrazione.'
+    'Copertina per Dune nata da uno scatto analogico mancato, che ricorda le dune del deserto. Bianco e nero e Photoshop: l’errore diventa racconto.'
   ] },
   'planet-rock.jpg': { title:'planetRock',   meta:'2025 · Visual Artist · Progetto in collaborazione', body:[
-    'Una ripresa di un torrente trasformata in clip oniriche e acide, con glitch in TouchDesigner. Il risultato è uno sguardo su realtà alternative, filtrate e reinventate.'
+    'La ripresa di un torrente diventa clip oniriche e acide, tra glitch e distorsioni in TouchDesigner. Uno sguardo su realtà alternative.'
   ] },
   'dancers-map.jpg': { title:'Dancers Map',  meta:'2025 · Visual Artist · Progetto in collaborazione', body:[
-    'Ricerca video su corpo, suono e spazio digitale: la danza reattiva al suono in TouchDesigner. Il risultato è un gesto che cambia natura, amplificato e deformato.'
+    'Ricerca video su corpo, suono e spazio digitale: in TouchDesigner la danza reagisce alla musica e il gesto cambia natura, si deforma.'
   ] },
   'giulia.jpg':      { title:'Giulia',       meta:'', body:[
-    'Sono Giulia, creativa multimediale: uso tecniche tradizionali, digitali e AI per siti, visual audio-reattivi, foto e video. Vengo dalle arti visive, ora anche editoria e sviluppo web.'
+    'Sono Giulia, creativa multimediale: siti, visual audio-reattivi, foto e video, tra mano, digitale e AI.'
   ], links:[
     { label:'Instagram', url:'https://www.instagram.com/juga.creator/' },
     { label:'LinkedIn',  url:'https://www.linkedin.com/in/giulia-galizzi-b16694274/' },
@@ -416,7 +417,7 @@ const readTitle = document.getElementById('read-title');
 const readMeta = document.getElementById('read-meta'); // PROVA post-it: anno/ruolo/tipologia, fuori dal post-it
 // PROVA: testo segnaposto di esattamente 200 battute in tutti i post-it, per verificare
 // che la lunghezza massima ci stia. false -> tornano le descrizioni vere di READ_CONTENT.
-const USA_TESTO_PROVA = true;
+const USA_TESTO_PROVA = false;
 const TESTO_PROVA_200 = 'Lorem Ipsum is simply dummy text of the printing and type-setting industry. Lorem Ipsum has been the industry’s standard dummy text ever since the 1500s, when an unknown printer took a galley of type.';
 const readBody = document.getElementById('read-body');
 const readImg = document.getElementById('read-img');
@@ -427,17 +428,27 @@ function setPanel(n, i){
   readTitle.textContent = c.title;
   readMeta.textContent = c.meta || '';
   const body = USA_TESTO_PROVA ? [TESTO_PROVA_200] : c.body;
-  readBody.replaceChildren(...body.map(t => {
+  // tutto il testo in un unico blocco .postit-testo: ruota insieme, allineato al
+  // foglietto inclinato della scansione (regola nell'HTML). Le copie delle animazioni
+  // clonano #read-body e ereditano la stessa rotazione.
+  const testo = document.createElement('div');
+  testo.className = 'postit-testo';
+  testo.append(...body.map(t => {
     const p = document.createElement('p'); p.textContent = t; return p;
   }));
-  // link social: solo il pannello About (giulia.jpg) li ha oggi
-  (c.links || []).forEach(({ label, url }) => {
+  // link social: solo il pannello About (giulia.jpg) li ha oggi. Tutti su una riga,
+  // separati da " · ": su tre righe a 1280x720 il post-it debordava di 19px
+  if(c.links && c.links.length){
     const p = document.createElement('p');
-    const a = document.createElement('a');
-    a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = label;
-    p.appendChild(a);
-    readBody.appendChild(p);
-  });
+    c.links.forEach(({ label, url }, k) => {
+      if(k) p.append(' · ');
+      const a = document.createElement('a');
+      a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = label;
+      p.appendChild(a);
+    });
+    testo.appendChild(p);
+  }
+  readBody.replaceChildren(testo);
   readImg.src = MEDIA + file;
   // aspect-ratio noto -> il box dell'immagine ha altezza certa anche prima del
   // load: le misure (inRect dello swap, rect d'arrivo dell'ingresso) sono stabili.
@@ -530,8 +541,11 @@ function costruisciFasce(){
   const w = readBody.offsetWidth, h = readBody.offsetHeight;
   if(!w || !h) return null;
   const bandH = h / POSTIT_BANDS;
+  // le fasce stanno in #read-panel, il post-it dentro la colonna #read-head: posizione
+  // misurata rispetto al pannello (offsetLeft/Top sarebbero relativi alla colonna)
+  const rb = readBody.getBoundingClientRect(), rp = readPanel.getBoundingClientRect();
   const wrap = document.createElement('div');
-  wrap.style.cssText = `position:absolute;left:${readBody.offsetLeft}px;top:${readBody.offsetTop}px;` +
+  wrap.style.cssText = `position:absolute;left:${rb.left - rp.left}px;top:${rb.top - rp.top}px;` +
     `width:${w}px;height:${h}px;perspective:900px;pointer-events:none`;
   const joints = [];
   let parent = wrap;

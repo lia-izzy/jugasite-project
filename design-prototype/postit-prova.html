@@ -38,23 +38,40 @@
    sulla regola di .swapping. */
 #read-title, #read-meta, #read-img, #read-body { pointer-events: auto }
 /* opacità del meta qui e non inline: inline batteva .swapping e il meta restava visibile */
-#read-meta { opacity: .7 }
-#read-panel.swapping > * { pointer-events: none }
+#read-meta { opacity: .9 }
+/* anche dentro la colonna #read-head: la regola sopra rimette auto su titolo, meta e post-it */
+#read-panel.swapping > *, #read-panel.swapping #read-head > * { pointer-events: none }
 /* il post-it che si stacca deve restare visibile mentre il resto del pannello sfuma */
-#read-panel.swapping > .postit-uscita { opacity: 1 }</style>
+#read-panel.swapping > .postit-uscita { opacity: 1 }
+/* nella scansione il foglietto è ruotato di ~2.3° in senso orario (misurato sui quattro
+   bordi del canale alpha di postit.png: +2.48, +2.38, -2.23, -2.11): il testo ruota dello
+   stesso angolo, attorno al centro del blocco, per restare parallelo ai bordi del foglio */
+.postit-testo { transform: rotate(2.3deg); transform-origin: center }
+/* niente margine del browser sopra il primo e sotto l'ultimo paragrafo (il margine lo dà già
+   il padding del foglio), poco più di mezza riga tra un paragrafo e l'altro: su un portatile
+   1280x720 About con i link debordava di 16px */
+.postit-testo p { margin: 0 }
+.postit-testo p + p { margin-top: .6em }</style>
 <div id="read-panel" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:none;opacity:0;color:#404040">
 <!-- mix-blend-mode:multiply sui singoli elementi "inchiostro" (titolo, meta, immagine),
      non sul contenitore: sul contenitore appiattirebbe anche il post-it contro la texture. -->
-<h2 id="read-title" style="position:absolute;left:67.2%;top:11.5%;margin:0;mix-blend-mode:multiply"></h2>
-<div id="read-meta" style="position:absolute;left:67.2%;top:19%;font-size:13px;font-family:'Myfont2',system-ui,sans-serif;mix-blend-mode:multiply"></div>
-<!-- immagine in lettura prima del post-it nel DOM: il post-it le sta sopra, come nel mockup.
+<!-- immagine in lettura prima della colonna nel DOM: il post-it le sta sopra, come nel mockup.
      La larghezza la dà il CSS, l'altezza l'aspect-ratio impostato da setPanel. -->
 <img id="read-img" alt="" style="position:absolute;left:50.5%;top:40%;width:20.7%;display:block;mix-blend-mode:multiply">
+<!-- colonna titolo -> sottotitolo -> post-it: il post-it parte sempre sotto l'ultima riga del
+     sottotitolo (a 24px su schermi piccoli va a capo; con posizioni fisse finiva sotto il
+     foglietto). Colonna larga dal 65.8% al 97.8% del riquadro (32%): titolo e meta rientrano
+     di 1.4% del riquadro (= 4.375% della colonna) come nel mockup, il post-it è largo il 20%
+     del riquadro (= 62.5% della colonna). La colonna non riceve clic, i suoi figli sì. -->
+<div id="read-head" style="position:absolute;left:65.8%;top:11.5%;width:32%;display:flex;flex-direction:column;align-items:flex-start;pointer-events:none">
+<h2 id="read-title" style="margin:0 0 0 4.375%;mix-blend-mode:multiply"></h2>
+<div id="read-meta" style="margin:0 0 12px 4.375%;font-size:24px;font-family:'Myfont2',system-ui,sans-serif;mix-blend-mode:multiply"></div>
 <!-- post-it scansionato (579x740): ombra con drop-shadow che segue la sagoma reale,
-     niente rotate CSS (la nota è già inclinata nella scansione). Largo il 20% del riquadro:
-     con l'aspect-ratio risulta alto 307 unità, come nel mockup. I clic li riceve
-     grazie alla regola nel <style> sopra (link di About). Testo ≤200 battute (postit-prova.js). -->
-<div id="read-body" style="position:absolute;left:65.8%;top:22.2%;width:20%;font-size:16px;line-height:1.55;background:url('./postit.png') center/contain no-repeat;aspect-ratio:579/740;padding:clamp(1.2rem,5vw,2.4rem) clamp(1.2rem,5vw,2.4rem);box-sizing:border-box;filter:drop-shadow(2px 3px 3px rgba(64,64,64,.25)) drop-shadow(5px 10px 14px rgba(64,64,64,.15))"></div>
+     niente rotate CSS sul foglio (la nota è già inclinata nella scansione). Con
+     l'aspect-ratio resta nelle proporzioni della foto. Testo ~150 battute al massimo
+     (postit-prova.js): a 1280x720 il post-it ne contiene 176. -->
+<div id="read-body" style="width:62.5%;font-size:16px;line-height:1.55;background:url('./postit.png') center/contain no-repeat;aspect-ratio:579/740;padding:clamp(1.2rem,5vw,2.4rem) clamp(1.2rem,5vw,2.4rem);box-sizing:border-box;filter:drop-shadow(2px 3px 3px rgba(64,64,64,.25)) drop-shadow(5px 10px 14px rgba(64,64,64,.15))"></div>
+</div>
 </div>
 </div>
 <!-- arredo di pagina fisso: firma, contatto, copyright — sempre visibili sui tre livelli,
