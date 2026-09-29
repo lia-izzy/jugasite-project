@@ -65,44 +65,38 @@ Il logo sta al centro della scena, con gli stessi rapporti di oggi: a 390px è l
 - **Galleggiamento:** ±30 unità in orizzontale e ±50 in verticale (oggi ±90 su entrambi), perché i cerchi non sbattano contro i bordi stretti.
 - Trascinamento, `projectDot`, `toggleIcon` e tratteggiate restano come oggi.
 
-### Livello 2 — colonna di lettura
+### Livello 2 — colonna di lettura (mockup "iPhone 17 - 1")
+
+Rivista il 2026-09-29 sul mockup di Giulia: sostituisce la prima versione (cerchio piccolo in alto, satelliti fermi, thumb in fila sotto la foto).
 
 ```
 ┌──────────────────────┐
-│ Giulia Galizzi  mail │  <header>
+│ Giulia Galizzi    ✉  │  <header>: firma · busta dell'email
 │ (Juga Space)         │
-├──────────────────────┤
-│  (Suono) ╌╌╌╌╌╌ (A)  │  intestazione della scena (SVG, ~180 unità)
-│     ╎                │
-│ ┌──────────────────┐ │  foto / video, larghezza della colonna
-│ │                  │ │
-│ └──────────────────┘ │
-│ [th] [ ░ ] [th]      │  thumb in fila (il posto di quella in lettura resta vuoto)
-│                      │
-│ Game Over            │  titolo
+│ [th]        [th]     │  thumb nella fascia sopra la foto
+│   ╲       ╱          │
+│  (Suono) ┌─────────┐ │  cerchio in focus a sinistra · foto/video a destra
+│    ╎     │         │ │
+│    (A)   │         │ │  About satellite sotto il cerchio
+│ Game     │         │ │
+│ Over     └─────────┘ │  titolo in basso a sinistra, accanto alla foto
 │ 2025 · Visual Artist │  meta
-│    ┌─────────────┐   │  post-it, altezza automatica
-│    │             │   │
-│    └─────────────┘   │
-├──────────────────────┤
+│ ┌─────────────┐      │  post-it grande, appoggiato a sinistra
+│ │             │      │
+│ └─────────────┘      │
 │ ©JugaCreator 2026    │  <footer>
 └──────────────────────┘
 ```
 
-- **Intestazione:** il `focusNode` (raggio 45, come oggi) sta in alto a sinistra, a ~(70, 90) unità.
-  - Se è in focus una categoria, About diventa satellite in alto a destra, sulla stessa riga, coi suoi due semi che gli girano attorno, legato dal `categoryLink` tratteggiato.
-  - Se è in focus About, le tre categorie diventano satelliti con l'iniziale, disposte a ventaglio a destra, ognuna col suo `categoryLink`. Le posizioni sono scelte perché nessuna tratteggiata passi sopra un altro cerchio.
-  - I satelliti **non girano più in orbita** attorno al cerchio: su uno schermo piccolo sarebbe movimento senza scopo. Restano vivi il tratto a mano e la rotazione dei semi attorno ad About.
-- **Foto/video:** larghi quanto la colonna. I verticali (BLE BLE, 9:16) si fermano a 480 unità di altezza e sono centrati. La tratteggiata dal cerchio alla foto e la cornice rough attorno alla foto restano, e le calcola già oggi il codice dal rettangolo DOM.
-- **Thumb in fila:** sotto la foto, in un contenitore `#read-thumbs` che occupa il posto nel flusso, e il JS ne legge la posizione.
-  - Ogni thumb sta in una cella quadrata da 88 unità (~63px a 390, sopra i 44px richiesti per il tocco), con 14 unità tra una cella e l'altra.
-  - Le celle hanno ordine fisso: la cella della thumb in lettura resta vuota, segnata da una cornice rough tratteggiata leggera. Fa da indicatore di "quale sto leggendo" e permette che durante lo scambio uscente ed entrante abbiano sempre il loro posto.
-  - Le tratteggiate thumb→cerchio del desktop qui non ci sono: attraverserebbero la foto.
-  - About ha una sola immagine, quindi non ha la fila.
-  - Quando la foto nuova cambia proporzioni, la fila si sposta: la posizione verticale delle thumb la insegue a molla, così non salta.
-- **Animazioni:** ingresso (dot → foto), scambio (foto ↔ cella) e chiusura (foto → dot) restano quelle di oggi. Cambiano solo i punti d'arrivo: la cella nella fila al posto del punto sull'orbita.
-- **Titolo, meta, post-it:** nel flusso, sotto la fila. Il post-it è largo `min(85%, 360px)`, spostato un po' a destra come un foglietto appoggiato, e alto quanto serve (§5.2). La pagina scorre fino al copyright.
-- **Chiusura:** tocco sul cerchio in alto oppure Esc. **Limite noto:** chi ha scorso fino al post-it deve risalire per chiudere. Un pulsante "torna alla mappa" sempre visibile sarebbe una scelta di design nuova, quindi la propongo a parte se serve.
+- **Intestazione:** firma a sinistra, a destra una busta viola (SVG, 36×28, area di tocco 44px) al posto dell'indirizzo. Il link e l'`aria-label` restano; sul desktop resta l'indirizzo scritto.
+- **Cerchio in focus:** centro a (125, 190) unità del viewBox largo 540, raggio 60 (scala 1.2, ~45px a 402px).
+- **Thumb:** 110 unità (~82px), nella fascia sopra la foto, legate al cerchio dalle tratteggiate. Posti fissi per quante sono: due in alto a sinistra e in alto al centro; con tre (Segno) la terza va in alto a destra e la seconda sale, così la tratteggiata verso la terza passa sotto la seconda.
+- **Satelliti:** con una categoria in focus, About sta sotto il cerchio verso la foto (180, 318), coi semi che gli girano attorno. Con About in focus, le tre categorie prendono i due posti delle thumb e quello di About.
+- **Movimento:** niente orbita (su 540 unità passerebbe sopra la foto e fuori dal bordo sinistro). Thumb e satelliti **galleggiano** attorno al loro posto, ±10 unità, periodi di ~8-13 s diversi per ciascuno, e le tratteggiate li seguono. Fermi con "riduci movimento".
+- **Scambio:** tocco su una thumb → sale in lettura, e la foto uscente prende il suo posto. Animazioni come sul desktop.
+- **Pannello:** griglia a partire da 170 unità (all'altezza del cerchio). Prima riga: foto/video nella colonna destra da 290 unità (i verticali si fermano a 440 di altezza e stanno al centro), titolo in basso nella colonna sinistra. La riga è alta almeno 310 unità, così il titolo, anche su due righe, resta sotto il satellite. Sotto, a tutta larghezza, meta e post-it (`min(80%, 340px)`, allineato a sinistra).
+- **Cornici:** a mano, come sul desktop (non le cornici bianche del mockup, per scelta di Giulia).
+- **Chiusura:** tocco sul cerchio oppure Esc; chi ha scorso fino al post-it deve risalire.
 
 ## 5. Valido in entrambe le impaginazioni
 
