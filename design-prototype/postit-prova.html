@@ -26,13 +26,16 @@
 <!-- PROVA: sfondo del mockup "Desktop - 1" (pila di quaderni scansionata, ruotata di 90°
      antiorario come nel mockup: scritta in verticale a sinistra, fori in basso). Solo nel
      prototipo: app/ usa ancora la sua texture. -->
-<!-- la pagina color crema del quaderno sta tutta dentro la finestra, al 96% del lato che la
-     limita. Nella scansione 3506x2550 la pagina va da x 555 a 3035 e da y 300 a 2015 (2480x1715,
-     centro a 51.2% / 45.4% dell'immagine). Larghezza immagine = 0.96 * min(larghezza finestra
-     * 3506/2480, altezza * 3506/1715); la posizione mette il centro della pagina al centro della
-     finestra (0.3302 = 0.454 * 2550/3506). Su finestre molto larghe l'immagine non arriva ai
-     lati: le fasce restano del grigio dello scanner ai bordi della scansione. -->
-<div id="stage-bg" style="position:absolute;inset:0;background:#c8c8c8 url('./background.jpg') no-repeat;background-size:calc(min(141.37vw, 204.43vh) * .96) auto;background-position:calc(50vw - .512 * min(141.37vw, 204.43vh) * .96) calc(50vh - .3302 * min(141.37vw, 204.43vh) * .96);mix-blend-mode:normal;pointer-events:none"></div>
+<!-- l'immagine copre sempre tutta la finestra (niente fasce grigie) e, finché si può, mostra
+     tutta la pagina color crema. Nella scansione 3506x2550 la pagina va da x 555 a 3035 e da
+     y 300 a 2015 (2480x1715, centro a 51.2% / 45.4% dell'immagine). Larghezza immagine --s =
+     la più grande tra: "pagina al 96% del lato che la limita" (0.96 * min(larghezza * 3506/2480,
+     altezza * 3506/1715)) e "copre la finestra" (max(larghezza, altezza * 3506/2550)). La
+     posizione mette il centro della pagina al centro della finestra, poi è limitata con clamp
+     perché l'immagine non si stacchi dai bordi (0.3302 = 0.454 * 2550/3506, 0.72733 =
+     2550/3506). Su finestre molto larghe o molto strette vince la copertura e la pagina
+     esce un po' dai bordi (in alto/basso o ai lati). -->
+<div id="stage-bg" style="position:absolute;inset:0;--s:max(100vw, 137.49vh, calc(min(141.37vw, 204.43vh) * .96));background:#c8c8c8 url('./background.jpg') no-repeat;background-size:var(--s) auto;background-position:clamp(calc(100vw - var(--s)), calc(50vw - .512 * var(--s)), 0px) clamp(calc(100vh - .72733 * var(--s)), calc(50vh - .3302 * var(--s)), 0px);mix-blend-mode:normal;pointer-events:none"></div>
 <div id="stage-inner" style="position:relative;width:min(100vw, 153.846vh);aspect-ratio:1200/780">
 <!-- la scena (tratti rough, cerchi, immagini) va in multiply sul foglio: è l'inchiostro sugli appunti -->
 <svg id="stage" viewBox="0 0 1200 780" style="width:100%;height:auto;overflow:visible;display:block;position:relative;mix-blend-mode:multiply"></svg>
@@ -55,8 +58,6 @@
 #read-meta { opacity: .9 }
 /* anche dentro la colonna #read-head: la regola sopra rimette auto su titolo, meta e post-it */
 #read-panel.swapping > *, #read-panel.swapping #read-head > * { pointer-events: none }
-/* il post-it che si stacca deve restare visibile mentre il resto del pannello sfuma */
-#read-panel.swapping > .postit-uscita { opacity: 1 }
 /* nella scansione il foglietto è ruotato di ~2.3° in senso orario (misurato sui quattro
    bordi del canale alpha di postit.png: +2.48, +2.38, -2.23, -2.11): il testo ruota dello
    stesso angolo, attorno al centro del blocco, per restare parallelo ai bordi del foglio */
@@ -69,6 +70,10 @@
 /* PROVA accessibilità: focus da tastiera visibile, nel viola della mail. Sui cerchi un
    tratteggio attorno al bordo (il cerchio di hit è trasparente), sulle thumb e sui link
    il contorno classico. Solo :focus-visible: il clic col mouse non lo accende. */
+/* il clic col mouse sposta il focus sul cerchio (o sulla thumb) e Chrome ci disegna il suo
+   anello di focus, un quadrato scuro attorno al riquadro dell'elemento: qui si spegne, resta
+   solo il segno del Tab (:focus-visible, più specifico, sotto) */
+#stage :focus, #stage-foto :focus { outline: none }
 #stage circle:focus-visible { outline: none; stroke: #6155F5; stroke-width: 3; stroke-dasharray: 6 5 }
 #stage-foto image:focus-visible, #read-panel a:focus-visible { outline: 2px solid #6155F5; outline-offset: 4px }
 /* la mail col Tab: niente riquadro, una sottolineatura tratteggiata nello stesso viola. Il

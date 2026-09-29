@@ -30,7 +30,10 @@ let readIdx = 0;
 // PROVA: al livello 2 il cerchio in focus diventa l'intestazione della pagina, piccolo, a
 // sinistra. Raggio 45: basta per "Immagine", l'etichetta più lunga delle categorie.
 const FOCUS_SCALE = 0.9;  // grandezza del cerchio in focus (raggio 45)
-const FOCUS_GAP = 110;    // satellite a 155 dal centro (45 + 110), distanza invariata dalle prove precedenti
+// satellite a 125 dal centro (45 + 80). Era 155: la parte destra dell'orbita arrivava
+// oltre x 420, dove inizia l'immagine in lettura, e le thumb, le loro tratteggiate e About
+// ci passavano sotto. Con 125 l'orbita resta a sinistra dell'immagine (vedi centroFocus).
+const FOCUS_GAP = 80;
 // Il satellite (About coi suoi semi, o le tre categorie se About è in focus) gira di nuovo
 // a giro completo attorno al cerchio in focus. Il cerchio si posiziona dal bordo della
 // pagina color crema dello sfondo: il punto più a sinistra dell'orbita resta a
@@ -42,17 +45,26 @@ const SAT_A0 = Math.PI;         // angolo di partenza (a sinistra, vicino al bor
 const MARGINE_PAGINA = 10;      // distanza dell'orbita dal bordo della pagina
 const FIRMA_FONDO = 105;        // y dove finisce "(Juga Space)" nel viewBox
 // pagina color crema nella scansione di sfondo e sua scala: valori gemelli di #stage-bg
-// in postit-prova.html (pagina 2480x1715 px, al 96% del lato che la limita, centrata)
+// in postit-prova.html (scansione 3506x2550, pagina 2480x1715 da x 555 / y 300; immagine
+// larga quanto serve a coprire la finestra, almeno la pagina al 96% del lato che la limita,
+// col centro della pagina al centro della finestra finché l'immagine non si stacca dai bordi)
+const SCAN_W = 3506, SCAN_H = 2550, PAG_X = 555, PAG_Y = 300;
 const PAG_W = 2480, PAG_H = 1715, PAG_FIT = 0.96;
 let paginaCache = null;
 addEventListener('resize', () => { paginaCache = null; });
 function paginaVB(){ // rettangolo della pagina nel viewBox
   if(paginaCache) return paginaCache;
   const vw = innerWidth, vh = innerHeight;
-  const s = PAG_FIT * Math.min(vw / PAG_W, vh / PAG_H); // px schermo per px della scansione
+  const s = Math.max(vw / SCAN_W, vh / SCAN_H,                    // copre la finestra
+                     PAG_FIT * Math.min(vw / PAG_W, vh / PAG_H)); // px schermo per px della scansione
+  const cx = PAG_X + PAG_W/2, cy = PAG_Y + PAG_H/2;               // centro della pagina nella scansione
+  const ix = clamp(vw/2 - cx * s, vw - SCAN_W * s, 0);            // angolo dell'immagine sullo schermo
+  const iy = clamp(vh/2 - cy * s, vh - SCAN_H * s, 0);
+  // se la finestra taglia la pagina conta solo la parte visibile
+  const x0 = Math.max(ix + PAG_X * s, 0), y0 = Math.max(iy + PAG_Y * s, 0);
+  const x1 = Math.min(ix + (PAG_X + PAG_W) * s, vw), y1 = Math.min(iy + (PAG_Y + PAG_H) * s, vh);
   const r = svg.getBoundingClientRect(), k = W / r.width;
-  paginaCache = { x: (vw/2 - PAG_W/2 * s - r.left) * k, y: (vh/2 - PAG_H/2 * s - r.top) * k,
-                  w: PAG_W * s * k, h: PAG_H * s * k };
+  paginaCache = { x: (x0 - r.left) * k, y: (y0 - r.top) * k, w: (x1 - x0) * k, h: (y1 - y0) * k };
   return paginaCache;
 }
 function centroFocus(F){
@@ -126,9 +138,6 @@ const READ_CONTENT = {
     'Ricerca video su corpo, suono e spazio digitale: in TouchDesigner la danza reagisce alla musica e il gesto cambia natura, si deforma.'
   ] },
   // PROVA video: progetti segnaposto, titoli e testi provvisori da sostituire
-  'glitch':          { title:'Glitch',        meta:'Anno · Ruolo · Tipologia', body:[
-    'Testo provvisorio: qui va la descrizione del progetto, cos’è, come è fatto e cosa ne esce.'
-  ] },
   'edgefx':          { title:'EdgeFX',        meta:'Anno · Ruolo · Tipologia', body:[
     'Testo provvisorio: qui va la descrizione del progetto, cos’è, come è fatto e cosa ne esce.'
   ] },
@@ -197,7 +206,7 @@ const VIDEO = {
   'game-over.jpg':   'game-over',
   'ble-ble.jpg':     'ble-ble',
   'dancers-map.jpg': 'dancers-map',  // stesso lavoro dell'immagine, da dancerOne_1 (bande nere tolte)
-  'glitch':          'glitch',
+  'planet-rock.jpg': 'glitch',       // planetRock e "Glitch" sono lo stesso progetto: il loop è suo
   'edgefx':          'edgefx',
   'gated-commune':   'gated-commune',
   'flower':          'flower',
@@ -209,10 +218,9 @@ const IMG_RATIO = {
   'ble-ble.jpg':      406/720,  // copertina del video, verticale 9:16
   'game-over.jpg':    720/540,
   'dune.jpg':         600/600,
-  'planet-rock.jpg':  600/370,
+  'planet-rock.jpg':  540/406,  // copertina del video glitch
   'dancers-map.jpg':  720/540,  // copertina del video
   'giulia.jpg':        600/398,
-  'glitch':           540/406,
   'edgefx':           720/406,
   'gated-commune':    720/406,
   'flower':           720/406,
@@ -228,7 +236,7 @@ const NODES = [
   // PROVA: categorie per "cosa muove il lavoro" (opzione B), non per ruolo: il ruolo
   // concreto resta scritto nel sottotitolo di ogni progetto
   { id:'suono',       name:'Suono',       images:['game-over.jpg','dancers-map.jpg','gated-commune'] },  // il suono comanda l'immagine
-  { id:'immagine',    name:'Immagine',    images:['planet-rock.jpg','dune.jpg','glitch','flower'] },     // la materia dell'immagine
+  { id:'immagine',    name:'Immagine',    images:['planet-rock.jpg','dune.jpg','flower'] },     // la materia dell'immagine
   { id:'segno',       name:'Segno',       images:['ble-ble.jpg','edgefx','short-stories','blood-eye'] }, // il segno che si deforma: tipografia, inchiostro, macchia
   { id:'about',       name:'About',       images:['giulia.jpg'] }
 ];
@@ -292,6 +300,7 @@ const EDGES = categoryNodes.map(o => [hubNode, o]);
 function updateLevel0(now){
   if(level === 0){
     hubNode.scale = L0_SCALE;
+    hubNode.morphT = 0; // niente projectDot sul logo
     logoOpacity = 1; aboutLabelOpacity = 0;
     // mini-satelliti pilotati sull'anello del logo, fuori dalla fisica: orbitano
     // lentamente (stesso spin dei dot) e seguono la fluttuazione di hubNode.
@@ -310,6 +319,7 @@ function updateLevel0(now){
   const g = clamp(e / GROW_MS, 0, 1);
   const t = easeOutCubic(g);
   hubNode.scale = L0_SCALE + (1 - L0_SCALE) * t;
+  hubNode.morphT = t; // il suo projectDot compare con lo zoom, come quelli delle categorie
   // il logo resta durante e dopo la transizione; in hover (livello 1) al suo
   // posto compare la scritta "About", con scambio istantaneo (niente smoothing)
   hubNode.hoverT = hubNode.hovering ? 1 : 0;
@@ -667,7 +677,7 @@ const POSTIT_DROP_PX = 14;    // piccola discesa d'insieme mentre si posa
 const POSTIT_EASE = 'cubic-bezier(.25,1,.5,1)'; // ease-out-quart, nessun rimbalzo
 // uscita: il gesto inverso, si stacca il foglietto prendendolo dal fondo. Il bordo
 // libero si solleva per primo, la curva risale verso l'alto, il bordo adesivo cede per
-// ultimo e il foglio se ne va verso l'alto svanendo. Tempi ~75% dell'entrata
+// ultimo e il foglio sale e sparisce di colpo, senza dissolvenza. Tempi ~75% dell'entrata
 // (un'uscita deve essere più svelta), accelerazione in uscita (ease-in-quart).
 const POSTIT_PEEL_DEG = 3.6;      // curvatura per giunto a fine distacco (più dell'entrata: è tirato)
 const POSTIT_OUT_MS = 360;        // durata del movimento di ogni giunto
@@ -726,9 +736,14 @@ function staccaPostit(){
   const f = costruisciFasce();
   if(!f) return;
   const { wrap, joints } = f;
-  wrap.classList.add('postit-uscita'); // resta visibile anche con .swapping (regola nell'HTML)
-  wrap.style.filter = POSTIT_SHADOW;   // l'ombra parte con il foglio, non sparisce di colpo
-  readPanel.appendChild(wrap);
+  // niente dissolvenza: il foglietto sta fuori da #read-panel (che sfuma con .swapping e,
+  // in chiusura, con focusT), nel riquadro che lo contiene. Il pannello copre il riquadro
+  // da 0,0 al 100%, quindi le coordinate misurate restano valide; il colore del testo,
+  // che prima ereditava dal pannello, va ripreso a mano.
+  wrap.classList.add('postit-uscita');
+  wrap.style.filter = POSTIT_SHADOW;
+  wrap.style.color = getComputedStyle(readPanel).color;
+  readPanel.parentNode.appendChild(wrap);
   readBody.style.visibility = 'hidden';
   postitOut = wrap;
   const n = POSTIT_BANDS - 1;
@@ -740,9 +755,8 @@ function staccaPostit(){
                  { duration: POSTIT_OUT_MS, delay: (n - j) * POSTIT_OUT_STAGGER_MS,
                    easing: POSTIT_OUT_EASE, fill: 'forwards' });
   });
-  wrap.animate([{ opacity: 1, transform: 'translateY(0)', filter: POSTIT_SHADOW },
-                { opacity: 1, offset: .45 },
-                { opacity: 0, transform: `translateY(${-POSTIT_LIFT_PX}px)`,
+  wrap.animate([{ transform: 'translateY(0)', filter: POSTIT_SHADOW },
+                { transform: `translateY(${-POSTIT_LIFT_PX}px)`,
                   filter: 'drop-shadow(4px 14px 10px rgba(64,64,64,.12)) drop-shadow(10px 28px 30px rgba(64,64,64,.06))' }],
                { duration: totale, easing: POSTIT_OUT_EASE, fill: 'forwards' })
     .finished.then(() => { if(postitOut === wrap){ wrap.remove(); postitOut = null; } });
@@ -904,8 +918,9 @@ function applyJitter(n){
 }
 
 function projectSlotAngle(n, s, now){
-  // il ritratto di About non orbita: resta fisso nel punto assegnato in enterLevel2
-  const spin = (REDUCED || n === hubNode) ? 0 : (now / 1000) * ORBIT_SPEED;
+  // al livello 1 anche il ritratto di About orbita come i projectDot delle categorie;
+  // in focus finisce comunque in lettura (è la sua unica immagine)
+  const spin = REDUCED ? 0 : (now / 1000) * ORBIT_SPEED;
   const orbitA = s.baseA + spin;
   if(n !== focusNode) return orbitA;
   // al livello 2 le thumb scivolano dall'orbita del livello 1 al loro posto sull'anello
@@ -965,12 +980,12 @@ function drawBoil(now){
     const isSat = focusNode && n !== focusNode && focusT > 0.5; // rimpicciolito a satellite
     const isSeed = focusNode && n !== focusNode && n !== hubNode; // tornato seme di hubNode
     const isFocus = n === focusNode;
-    // niente preview su About a livello 1 né sui cerchi rimpiccioliti; su About
-    // solo quando è lei stessa il focusNode (il suo ritratto, fermo, nel readPanel)
-    const showProjects = (n !== hubNode || n === focusNode) && vr >= R*0.5;
+    // niente preview sui cerchi rimpiccioliti né sul logo del livello 0; al livello 1
+    // anche About ha il suo projectDot (il ritratto) in orbita come le categorie
+    const showProjects = (n !== hubNode || level !== 0) && vr >= R*0.5;
     n.projectEls.forEach(el => { el.style.display = showProjects ? '' : 'none'; });
     if(showProjects){
-      const op = clamp(n === hubNode ? 1 : n.morphT, 0, 1);
+      const op = clamp(n.morphT, 0, 1);
       const ring = isFocus ? PROJECT_RING_R + (focusRingTarget - PROJECT_RING_R) * focusT : PROJECT_RING_R;
       projectSlotPoints(n, now, ring).forEach((p, i) => {
         const el0 = n.projectEls[i];
@@ -1335,13 +1350,10 @@ function enterLevel2(n){
   intro = { start: performance.now(),
             rect0: { x: p0.sx - w0/2, y: p0.sy - h0/2, w: w0, h: h0 },
             rect1 };
-  // un solo giro di slot equispaziati sull'anello: prima le immagini di progetto,
-  // poi hubNode (unico satellite in orbita) -> nessuna sovrapposizione. Su About
-  // in focus non c'è un satellite hubNode da riservare (F è già hubNode), e la
-  // sua unica immagine resta ferma a un angolo fisso (niente spin, vedi projectSlotAngle)
-  n.slotBase = n === hubNode ? -Math.PI/2 : Math.atan2(n.y - H/2, n.x - W/2);
-  const step = 2*Math.PI / (n.projectSlots.length + (n === hubNode ? 0 : 1));
-  n.projectSlots.forEach((s, i) => s.baseA = n.slotBase + i * step);
+  // i projectDot restano equispaziati attorno al cerchio come al livello 1: il posto per
+  // About sull'anello lo fa angoloThumb (k thumb + About su k+1 posti). Prima qui si
+  // riscrivevano gli angoli base su k+1 posti, e tornati al livello 1 i dot restavano
+  // sbilanciati, con un buco dove al livello 2 stava About.
   NODES.forEach(o => { o.pinned = true; o.hovering = false; o.vx = 0; o.vy = 0; });
   NODES.forEach(o => o.hitEl.style.cursor = (o === n ? 'pointer' : 'default'));
   if(REDUCED){
