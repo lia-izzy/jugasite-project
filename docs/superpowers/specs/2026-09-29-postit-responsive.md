@@ -130,6 +130,20 @@ La causa vera, trovata leggendo il CSS: `aspect-ratio` fa **già** crescere il r
 ### 5.4 Scorrimento (P1.3)
 `body` passa da `overflow:hidden` a scorrimento verticale, con `overflow-x:clip`. Sul desktop non cambia nulla finché il contenuto sta nella finestra. Se con lo zoom o con testi lunghi non ci sta più, la pagina scorre invece di tagliare.
 
+### 5.5 Continuità del movimento (livello 2, entrambe le impaginazioni)
+
+Dalla revisione visiva del 2026-09-29: scatti all'ingresso nel livello 2 e scambio tra thumb a due tempi. Regole in vigore:
+
+- **Nessun salto al clic.** Ogni cerchio parte da dov'è davvero, non dalla sua ancora fluttuante (al livello 1 molle e collisioni lo tengono fino a ~35 unità lontano da lei), e a chiusura finita la fisica riassorbe lo scarto.
+- **Passaggio di consegne senza buchi.** Mentre un'immagine vola (ingresso, scambio, chiusura) il media HTML è nascosto, e ricompare pieno nello stesso fotogramma in cui la copia SVG sparisce. Il media non sfuma mai, e il pannello non sfuma più con `focusT`: sfuma solo il testo, con `.swapping`. La cornice della foto è sempre piena.
+- **Scambio in una sola sequenza (750 ms, ease-in-out).** Uscente ed entrante si muovono insieme e si incrociano, con l'entrante sopra per tutto il tragitto. Cornice (margine 0 → 8) e tratteggiata cambiano forma con loro, da thumb a foto e viceversa. Prima erano due fasi in fila (frena fino a fermarsi, poi riparte) con un cambio di strato a metà.
+- **Volo d'ingresso e chiusura in ease-in-out** (era lineare, e si fermava di colpo).
+- **Inversione da dove si è.** Un tocco sul cerchio a metà ingresso chiude subito, e uno a metà chiusura riapre subito: il volo riparte dall'immagine dov'è. Prima la chiusura a metà ingresso andava in coda, e l'immagine atterrava, il post-it si incollava e subito si staccava.
+- **Un `<video>` per progetto**, creato la prima volta che va in lettura. Cambiare la sorgente di un video in riproduzione blocca il thread principale per ~100 ms (misurato): capitava al clic, proprio mentre l'immagine partiva. Ora chi esce va solo in pausa.
+- **Etichette dei satelliti:** il nome lascia il posto all'iniziale spegnendosi e riaccendendosi attorno a metà transizione. Il corpo scala a decimi di px, non più a gradini di 1px.
+
+Verifica (Chrome DevTools, 402×874 e 1440×900): 60 fps costanti in ingresso, scambi e inversioni; zero fotogrammi senza immagine; zero salti al clic; unico fotogramma lungo (33 ms) alla prima creazione di un video.
+
 ## 6. Cosa non si rompe (dalla scheda, §5)
 Inchiostro in `multiply` e foto a colori pieni su `#stage-foto`, post-it scansionato con ombra sulla sagoma e testo ruotato di 2,3°, livello 2 del desktop dal mockup, sfondo che copre sempre la finestra, contrasti (nessun colore cambia), tastiera (Tab per livello, Invio/Spazio, Esc, focus che torna), `prefers-reduced-motion`.
 
