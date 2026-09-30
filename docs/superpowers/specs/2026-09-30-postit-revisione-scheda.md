@@ -97,3 +97,34 @@ Inchiostro in multiply e foto a colori pieni, post-it scansionato con ingresso e
 - **Cronologia:** la navigazione avanti/indietro tra le voci della lettura e lo zoom va provata in tutti gli ordini (apri, zoom, indietro, indietro).
 - **Font:** Handbold ha 81 glifi come il Myfont; trattino, punto medio e frecce vengono dal font di riserva, come oggi.
 - **Peso:** tre icone (poche KB dopo il ritaglio) e un font da 16 KB; nessuna dipendenza nuova.
+
+## 8. Revisione dell'01/10
+
+Richiesta di Giulia: link dei progetti, pausa sotto il copyright, About che resta attivo al clic, satelliti di About vicini come al livello 0, passaggio tra categorie "lineare", sottolineatura a mano su "back to the map", interazione anche tra le altre categorie al livello 2.
+
+Scelte confermate prima dello sviluppo:
+
+| Domanda | Scelta |
+|---|---|
+| VTwo | È Gated Commune: il titolo diventa VTwo |
+| Double Impression | È EdgeFX: il titolo diventa Double Impression |
+| "Lineare" | Coerente col movimento dei passaggi tra i livelli 0, 1 e 2: un solo movimento diretto, senza ripassare dalla mappa |
+| Sottolineatura di "back to the map" | Solo al passaggio del mouse |
+
+- **Link.** "View project ↗" col post Instagram per BLE BLE, VTwo, Game Over, planetRock, Dancers Map e Flower. Dagli indirizzi sono tolti i parametri di tracciamento della condivisione (`utm_source`, `stkn`): il post si apre uguale. Chi non ha un link non ha la riga: Dune, Double Impression, Short Stories, Blood Eye. About: Instagram e LinkedIn, YouTube tolto.
+- **Pausa.** Sotto il copyright, centrata, anche sul desktop (prima in basso a destra). Nella colonna resta nel piè di pagina sotto il copyright.
+- **About attivo al clic.** Corallo con "About" dal primo istante: l'hover lo mostrava già attivo, e l'aspetto che seguiva l'apertura faceva tornare per un istante il logo giallo. Il logo torna solo quando About si chiude o, in un passaggio diretto, lascia il centro. L'aspetto di About si calcola anche in `render`: con "riduci movimento" il loop non gira, e prima l'hover e il focus non lo cambiavano mai (difetto preesistente).
+- **Satelliti di About vicini, come al livello 0.** Con About in focus le categorie gli girano attorno a 12 unità dal bordo, con gli angoli e il giro dei semi del livello 0, sul desktop (0,4) come nella colonna (0,45). Prima sul desktop stavano sull'orbita larga delle thumb e nella colonna ai posti delle thumb.
+- **Passaggio diretto tra categorie (`cambiaFocus`).** Sostituisce la sequenza "chiudi, poi riapri".
+  - Un solo movimento, con la curva e la durata dei passaggi di livello (1,6 s, veloce all'inizio e morbido alla fine). Ogni cerchio va dritto dal suo posto al nuovo, con la scala di partenza di adesso.
+  - Il nuovo cerchio in focus è corallo da subito e cresce; le sue thumb gli escono dal centro. Il vecchio passa dal corallo al suo colore mentre rimpicciolisce, e ritira le thumb dentro di sé.
+  - La foto in lettura torna dentro il vecchio cerchio mentre quella nuova esce dal nuovo (800 ms, come il volo d'ingresso). Il post-it si stacca subito e il nuovo si incolla quando la foto è arrivata.
+  - Le etichette cambiano testo spegnendosi e riaccendendosi a metà. La tratteggiata About–categoria passa da com'era a come sarà.
+  - Tocchi, Esc e gesto indietro durante il passaggio vanno in coda. La voce della cronologia viene sostituita, quindi indietro torna alla mappa.
+  - Verificato fotogramma per fotogramma su desktop e telefono: 60 fps, nessun salto (oltre 25 unità o 0,08 di scala tra due fotogrammi).
+- **Tutti i cerchi del livello 2 si toccano.** Anche i semi, cioè le altre categorie attorno ad About satellite, portano al loro livello 2. Per starci:
+  - About satellite passa da 0,28 a 0,32 (colonna 0,4) e i semi da 0,18 a 0,24 (colonna 0,26); nella colonna About sale un po' (y 262), così il seme più basso non arriva sulla foto;
+  - il cerchio di tocco non scende sotto 22 unità sul desktop e 30 nella colonna (~44px);
+  - in hover, o col focus da tastiera, il nome compare accanto al cerchio, a matita; col Tab si leggono "Open VJ", "Open Image" e così via.
+- **"back to the map".** Al passaggio del mouse una sottolineatura ondulata disegnata a mano si traccia da sinistra a destra in 380 ms e all'uscita si ritira; al posto della sottolineatura dritta. Sul touch non c'è; con "riduci movimento" compare senza animazione.
+- **Meta.** Il "·" resta attaccato alla parola prima, così non va mai a inizio riga.
