@@ -39,6 +39,12 @@ La stessa media query vale nel CSS e in JS (`matchMedia`, ricalcolata su `change
 
 Resta com'è oggi, viewBox 1200×780. Le modifiche sono tre, tutte in §5: testi in `clamp`, post-it elastico, email e link. A 1440×900 nulla cambia, a parte l'email da 32 a 24px. A 1280×720 e 1024×640 i testi di pagina scendono in proporzione al riquadro, com'era l'obiettivo di P2.5.
 
+**Livello 2, rivisto il 2026-09-30 su richiesta di Giulia: la foto/video sta al centro della pagina.** Tre blocchi sullo stesso asse orizzontale (y 390, metà del riquadro):
+
+- **Foto/video:** centrata in (600, 390), sopra il copyright; larga 310 unità, i verticali si fermano a 440 di altezza (`PANEL`, `mediaBox`).
+- **Cerchio in focus con l'orbita:** a sinistra, alla stessa altezza della foto. In orizzontale resta agganciato al bordo della pagina (`centroFocus`), così l'orbita finisce prima della foto.
+- **Titolo, meta e post-it:** a destra (`#read-head` da 66%, larga 29%), centrati in verticale come blocco; il post-it resta largo 240 unità. Niente `transform` per centrarli: isolerebbe il gruppo e titolo e meta in multiply non vedrebbero più la carta.
+
 ### 3.2 Colonna (telefono, tablet in verticale, zoom)
 
 ```
@@ -65,36 +71,36 @@ Il logo sta al centro della scena, con gli stessi rapporti di oggi: a 390px è l
 - **Galleggiamento:** ±30 unità in orizzontale e ±50 in verticale (oggi ±90 su entrambi), perché i cerchi non sbattano contro i bordi stretti.
 - Trascinamento, `projectDot`, `toggleIcon` e tratteggiate restano come oggi.
 
-### Livello 2 — colonna di lettura (mockup "iPhone 17 - 1")
+### Livello 2 — colonna di lettura
 
-Rivista il 2026-09-29 sul mockup di Giulia: sostituisce la prima versione (cerchio piccolo in alto, satelliti fermi, thumb in fila sotto la foto).
+Rivista il 2026-09-30 su richiesta di Giulia: nodi, foto e post-it in colonna, tutto sull'asse centrale. Sostituisce la versione dal mockup "iPhone 17 - 1" (cerchio a sinistra, foto a destra, titolo accanto alla foto).
 
 ```
 ┌──────────────────────┐
 │ Giulia Galizzi    ✉  │  <header>: firma · busta dell'email
 │ (Juga Space)         │
-│ [th]        [th]     │  thumb nella fascia sopra la foto
-│   ╲       ╱          │
-│  (Suono) ┌─────────┐ │  cerchio in focus a sinistra · foto/video a destra
-│    ╎     │         │ │
-│    (A)   │         │ │  About satellite sotto il cerchio
-│ Game     │         │ │
-│ Over     └─────────┘ │  titolo in basso a sinistra, accanto alla foto
-│ 2025 · Visual Artist │  meta
-│ ┌─────────────┐      │  post-it grande, appoggiato a sinistra
-│ │             │      │
-│ └─────────────┘      │
+│ [th]            [th] │  fascia dei nodi: thumb ai lati,
+│    ╲   (Suono) ╱     │  cerchio in focus al centro,
+│  (A) ╱    ╎     [th] │  About satellite in basso a sinistra
+│ ┌────────────────┐   │
+│ │                │   │  foto/video al centro, larga quanto la colonna
+│ └────────────────┘   │
+│      Game Over       │  titolo, centrato
+│ 2025 · Visual Artist │  meta, centrato
+│   ┌─────────────┐    │  post-it grande, al centro
+│   │             │    │
+│   └─────────────┘    │
 │ ©JugaCreator 2026    │  <footer>
 └──────────────────────┘
 ```
 
 - **Intestazione:** firma a sinistra, a destra una busta viola (SVG, 36×28, area di tocco 44px) al posto dell'indirizzo. Il link e l'`aria-label` restano; sul desktop resta l'indirizzo scritto.
-- **Cerchio in focus:** centro a (125, 190) unità del viewBox largo 540, raggio 60 (scala 1.2, ~45px a 402px).
-- **Thumb:** 110 unità (~82px), nella fascia sopra la foto, legate al cerchio dalle tratteggiate. Posti fissi per quante sono: due in alto a sinistra e in alto al centro; con tre (Segno) la terza va in alto a destra e la seconda sale, così la tratteggiata verso la terza passa sotto la seconda.
-- **Satelliti:** con una categoria in focus, About sta sotto il cerchio verso la foto (180, 318), coi semi che gli girano attorno. Con About in focus, le tre categorie prendono i due posti delle thumb e quello di About.
-- **Movimento:** niente orbita (su 540 unità passerebbe sopra la foto e fuori dal bordo sinistro). Thumb e satelliti **galleggiano** attorno al loro posto, ±10 unità, periodi di ~8-13 s diversi per ciascuno, e le tratteggiate li seguono. Fermi con "riduci movimento".
+- **Fascia dei nodi:** le prime 350 unità della scena (viewBox largo 540). Cerchio in focus al centro, (270, 172), raggio 60 (scala 1.2, ~45px a 402px). Sotto il cerchio resta libero il passaggio della tratteggiata verso la foto.
+- **Thumb:** 110 unità (~82px), ai lati del cerchio, legate a lui dalle tratteggiate. Posti fissi per quante sono: la prima in alto a sinistra, la seconda a destra; con tre (Segno) la terza scende in basso a destra, di fronte ad About.
+- **Satelliti:** con una categoria in focus, About sta in basso a sinistra del cerchio (122, 276), coi semi che gli girano attorno. **Con About in focus le tre categorie tornano semi e girano vicino alla sua circonferenza, come attorno al logo all'apertura della pagina** (stessi angoli, stesso giro; raggio 10 unità, centro a 26 dal bordo); come all'apertura, senza tratteggiate.
+- **Movimento:** niente orbita per thumb e About satellite: **galleggiano** attorno al loro posto, ±10 unità, periodi di ~8-13 s diversi per ciascuno, e le tratteggiate li seguono. Fermi con "riduci movimento".
 - **Scambio:** tocco su una thumb → sale in lettura, e la foto uscente prende il suo posto. Animazioni come sul desktop.
-- **Pannello:** griglia a partire da 170 unità (all'altezza del cerchio). Prima riga: foto/video nella colonna destra da 290 unità (i verticali si fermano a 440 di altezza e stanno al centro), titolo in basso nella colonna sinistra. La riga è alta almeno 310 unità, così il titolo, anche su due righe, resta sotto il satellite. Sotto, a tutta larghezza, meta e post-it (`min(80%, 340px)`, allineato a sinistra).
+- **Pannello:** colonna sotto la fascia dei nodi, con 30 unità di margine per lato. Foto/video larga 480 unità (verticali e quadrati si fermano a 440 di altezza), poi titolo e meta centrati, poi il post-it (`min(80%, 340px)`), al centro.
 - **Cornici:** a mano, come sul desktop (non le cornici bianche del mockup, per scelta di Giulia).
 - **Chiusura:** tocco sul cerchio oppure Esc; chi ha scorso fino al post-it deve risalire.
 
@@ -122,8 +128,11 @@ La causa vera, trovata leggendo il CSS: `aspect-ratio` fa **già** crescere il r
 - Il padding oggi è `clamp(1.2rem, 5vw, 2.4rem)`, cioè legato alla finestra. Diventa `clamp(1.2rem, 17cqw, 2.4rem)` misurato sul post-it stesso (`container-type` su `#read-body`, padding su `.postit-testo`). Da 1280 in su vale 2.4rem come oggi; più in basso si stringe col foglietto invece che con la finestra.
 - Le copie a fasce dell'animazione "carta che si incolla" clonano `#read-body` e ne ereditano le regole, perché `container-type` e sfondo stanno nello stile inline.
 
-### 5.3 Link social (P2.6)
-- A riposo: viola `#6155F5` come l'email, con una sottolineatura ondulata sottile (`wavy`, 1.5px), la cosa più vicina a un segno a penna senza immagini. Resta riconoscibile come link e non si confonde col tratteggio che la mail usa per il focus.
+### 5.3 Link nel post-it (P2.6)
+Rivisto il 2026-09-30 su richiesta di Giulia: via la sottolineatura ondulata, e un link anche per ogni progetto.
+
+- **Dove:** una riga a parte in fondo al testo del post-it. About ha i tre social; ogni progetto ha il suo link (`links` in `READ_CONTENT`). Finché Giulia non dà gli indirizzi, l'etichetta è "Guarda il progetto" e l'url è il segnaposto `LINK_DA_INSERIRE`: il link si vede ma non porta da nessuna parte.
+- A riposo: viola `#6155F5` come l'email, senza sottolineatura. Col mouse sopra compare una riga dritta sottile.
 - Col Tab: il contorno viola di oggi.
 - Sul touch (`pointer: coarse`): padding verticale sui link, che allarga l'area toccabile oltre i 44px senza spostare le righe. Lo stesso vale per l'email.
 
