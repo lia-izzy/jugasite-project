@@ -2,7 +2,7 @@
 
 Data: 2026-09-29
 Stato: da approvare — punto d'arresto prima dello sviluppo
-Punto di partenza: `docs/superpowers/specs/2026-09-29-postit-prova-criticita.md` (§4, punti P1.1–4 e P2.5–7)
+Punto di partenza: la scheda delle criticità, oggi `docs/superpowers/specs/2026-09-30-postit-responsive-criticita.md` (§4, punti P1.1–4 e P2.5–7)
 
 ## 1. Richiesta e perimetro
 
