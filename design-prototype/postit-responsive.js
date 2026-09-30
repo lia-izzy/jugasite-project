@@ -15,7 +15,9 @@ const rc = rough.svg(svg);
 // almeno H_MIN_COLONNA; al livello 2 la scena cresce col pannello di lettura e la pagina scorre.
 // Stessa media query del CSS di postit-responsive.html: vanno cambiate insieme.
 const MQ_COLONNA = matchMedia('(orientation: portrait), (max-width: 899px)');
-const W_COLONNA = 540, H_MIN_COLONNA = 780;
+// Altezza minima 640 (era 780): col braccio in alto accorciato (RY_MAX_COLONNA) il triangolo ci sta
+// con margine, e su finestre basse (telefono in orizzontale, zoom) la costellazione scorre meno.
+const W_COLONNA = 540, H_MIN_COLONNA = 640;
 let colonna = MQ_COLONNA.matches;
 let W = 1200, H = 780;
 const R = 50;
@@ -78,33 +80,34 @@ function paginaVB(){ // rettangolo della pagina nel viewBox
   paginaCache = { x: (x0 - r.left) * k, y: (y0 - r.top) * k, w: (x1 - x0) * k, h: (y1 - y0) * k };
   return paginaCache;
 }
-// --- colonna, livello 2 (mockup "iPhone 17 - 1") -------------------------------------------------
-// Il cerchio in focus sta a sinistra, più grande che sul desktop; la foto in lettura gli sta a destra
-// (colonna del pannello larga MEDIA_COLONNA_W, dal CSS). Le thumb stanno nella fascia sopra la foto,
-// About satellite sotto il cerchio, verso la foto. Niente orbita: su 540 unità passerebbe sopra la
-// foto e fuori dal bordo sinistro. Ognuno galleggia invece attorno al suo posto (galleggioColonna),
-// e le tratteggiate dal cerchio lo seguono.
-const FOCUS_COLONNA = { x: 125, y: 190 };
+// --- colonna, livello 2 --------------------------------------------------------------------------
+// Tutto sull'asse centrale, dall'alto: la fascia dei nodi, la foto in lettura, titolo e meta, il
+// post-it. Nella fascia, alta 350 unità (il pannello HTML parte lì sotto: margin-top di #read-panel
+// nel CSS), il cerchio in focus sta al centro, più grande che sul desktop, con le thumb ai lati e
+// About satellite in basso a sinistra; sotto il cerchio resta libero il passaggio della tratteggiata
+// verso la foto. Niente orbita: ognuno galleggia attorno al suo posto (galleggioColonna), e le
+// tratteggiate dal cerchio lo seguono.
+const FOCUS_COLONNA = { x: 270, y: 172 };
 const FOCUS_SCALE_COLONNA = 1.2;   // raggio 60 unità, ~45px a 402px di larghezza
-// posti delle thumb visibili, per quante sono (quella in lettura non ne ha uno). Con tre la terza va
-// in alto a destra e la seconda sale: la tratteggiata verso la terza passa sotto la seconda.
+// posti delle thumb visibili, per quante sono (quella in lettura non ne ha uno): prima in alto a
+// sinistra, poi a destra; con tre la terza scende in basso a destra, di fronte ad About.
 const POSTI_COLONNA = {
-  1: [{ x: 262, y: 92 }],
-  2: [{ x: 72, y: 70 }, { x: 262, y: 92 }],
-  3: [{ x: 72, y: 70 }, { x: 250, y: 62 }, { x: 430, y: 104 }]
+  1: [{ x: 440, y: 150 }],
+  2: [{ x: 98, y: 102 }, { x: 442, y: 178 }],
+  3: [{ x: 95, y: 100 }, { x: 445, y: 96 }, { x: 436, y: 268 }]
 };
-const HUB_SAT_COLONNA = { x: 180, y: 318 };   // About, coi semi: resta a sinistra della foto (x 230)
-// About in focus: le tre categorie prendono i posti di due thumb e di About
-const CAT_SAT_COLONNA = [...POSTI_COLONNA[2], HUB_SAT_COLONNA];
+// About, coi semi: in basso a sinistra del cerchio. Un filo più su di prima (era 276): About e i semi
+// sono più grandi, e il seme più basso non deve arrivare sulla cornice della foto (350 unità).
+const HUB_SAT_COLONNA = { x: 122, y: 262 };
 const THUMB_COLONNA = 110;         // ~82px a 402px, ben sopra i 44px del tocco
 const GALLEGGIO_COLONNA = 10;      // ampiezza dell'oscillazione attorno al posto, in unità
-const MEDIA_COLONNA_W = 290;       // larghezza della colonna della foto nel viewBox (CSS: --u * 290)
-const MEDIA_MAX_H_COLONNA = 440;   // i verticali (BLE BLE) si fermano qui e stanno al centro
+const MEDIA_COLONNA_W = 480;       // larghezza utile del pannello nel viewBox (CSS: 540 - 2 * 30 unità)
+const MEDIA_MAX_H_COLONNA = 440;   // i verticali (BLE BLE) e i quadrati si fermano qui, al centro
 // scostamento dal posto j: due sinusoidi per asse a periodi non multipli (~8-13 s), fase diversa
 // per ogni posto, così nessuno si muove all'unisono. Fermo con "riduci movimento".
 function galleggioColonna(p, j, now){
   if(REDUCED) return p;
-  const t = now / 1000, f = j * 2.1 + 0.7, A = GALLEGGIO_COLONNA;
+  const t = amb(now) / 1000, f = j * 2.1 + 0.7, A = GALLEGGIO_COLONNA;
   return { x: p.x + A * (0.6*Math.sin(t*0.55 + f) + 0.4*Math.sin(t*0.83 + f*1.7)),
            y: p.y + A * (0.6*Math.sin(t*0.47 + f*1.3) + 0.4*Math.sin(t*0.71 + f*0.6)) };
 }
@@ -120,14 +123,17 @@ function postoThumb(n, i, now){
 
 function centroFocus(F){
   if(colonna) return FOCUS_COLONNA;
-  // quanto sporge l'orbita dal centro: raggio + ingombro del satellite (+3 di tratto rough)
-  const sat = F === hubNode ? R * SATELLITE_SCALE
-                            : R * SATELLITE_SCALE + 2 * R * SATELLITE_SCALE * SEED_OF_HUB + SEED_GAP_2;
-  const est = SAT_R + sat + 3;
+  // quanto sporge l'orbita dal centro (+3 di tratto rough): con una categoria in focus l'orbita del
+  // satellite About coi suoi semi; con About in focus le categorie vicine alla sua circonferenza
+  const est = F === hubNode ? raggioSatAbout(FOCUS_SCALE) + R * SAT_SCALE_ABOUT + 3
+                            : SAT_R + ingombroHubSat() + 3;
   const p = paginaVB();
-  return { x: p.x + MARGINE_PAGINA + est, y: Math.max(p.y, FIRMA_FONDO) + MARGINE_PAGINA + est };
+  // in verticale sta sull'asse della foto in lettura (PANEL.cy), mai più su di quanto serve
+  // perché l'orbita passi sotto la firma
+  return { x: p.x + MARGINE_PAGINA + est,
+           y: Math.max(Math.max(p.y, FIRMA_FONDO) + MARGINE_PAGINA + est, PANEL.cy) };
 }
-const angoloSatellite = now => SAT_A0 + (REDUCED ? 0 : (now / 1000) * SAT_GIRO);
+const angoloSatellite = now => SAT_A0 + (REDUCED ? 0 : (amb(now) / 1000) * SAT_GIRO);
 // Le thumb girano a giro completo sull'orbita del satellite About, come in app/src/main.js:
 // k thumb + About equidistanti su k+1 posti, tutti alla stessa velocità (angoloSatellite),
 // quindi non si incontrano mai. About in focus: la sua unica thumb (sempre in lettura, si
@@ -148,7 +154,7 @@ function thumbSize(n){
   if(n === hubNode) return THUMB_SIZE;
   const passo = 2*Math.PI / (n.projectSlots.length + 1);
   const traVicine = 2 * SAT_R * Math.sin(passo / 2) / Math.SQRT2 - THUMB_SPAZIO;
-  const dentroPagina = 2 * (R * SATELLITE_SCALE + 2 * R * SATELLITE_SCALE * SEED_OF_HUB + SEED_GAP_2);
+  const dentroPagina = 2 * ingombroHubSat();
   return Math.min(THUMB_SIZE, traVicine, dentroPagina);
 }
 // passaggio morbido da un angolo all'altro lungo l'arco più breve
@@ -156,16 +162,33 @@ function mescolaAngolo(a, b, t){
   const d = ((b - a) % (2*Math.PI) + 3*Math.PI) % (2*Math.PI) - Math.PI;
   return a + d * t;
 }
-const SATELLITE_SCALE = 0.28;  // scala di hubNode quando diventa satellite del cerchio in focus
-// al livello 2 le altre categorie tornano seedNode di hubNode (come al livello 0):
-// il rapporto seme/logo del livello 0 qui sarebbe sotto il pixel, quindi si tara
-// sul raggio di hubNode rimpicciolito.
-const SEED_OF_HUB = 0.65;      // raggio del seedNode rispetto a hubNode
-const SEED_GAP_2 = 12;          // distanza del seedNode dal bordo di hubNode
-const SEED_SPIN = 1.1;         // rad/s: orbita dei seedNode attorno a hubNode (indipendente da ORBIT_SPEED)
+// --- satelliti e semi del livello 2 (revisioni del 30/09 e dell'01/10) ---------------------------------
+// Con una categoria in focus, About le fa da satellite (col logo) e le altre categorie gli girano
+// attorno da semi, come attorno al logo al livello 0. Con About in focus, le categorie gli girano
+// vicine alla circonferenza, come i semi del livello 0 ma più grandi e con l'iniziale. Tutti si
+// toccano e portano al loro livello 2 (cambiaFocus): per questo sono più grandi di prima (About
+// satellite 0,28, semi 0,18) e il cerchio di tocco non scende sotto TOCCO_MIN.
+const HUB_SAT_SCALE = 0.32, HUB_SAT_SCALE_COLONNA = 0.4;      // About satellite di una categoria
+const SEME_SCALE = 0.24, SEME_SCALE_COLONNA = 0.26;           // le altre categorie attorno ad About
+const SEME_GAP = 12, SEME_GAP_COLONNA = 16;                   // distanza del seme dal bordo di About
+const SAT_SCALE_ABOUT = 0.4, SAT_SCALE_ABOUT_COLONNA = 0.45;  // le categorie attorno ad About in focus
+const SAT_GAP_ABOUT = 12;                                     // loro distanza dal bordo di About
+const TOCCO_MIN = 22, TOCCO_MIN_COLONNA = 30;                 // raggio minimo del cerchio di tocco (~25px, ~22px)
+const scalaHubSat = () => colonna ? HUB_SAT_SCALE_COLONNA : HUB_SAT_SCALE;
+const scalaSeme = () => colonna ? SEME_SCALE_COLONNA : SEME_SCALE;
+const gapSeme = () => colonna ? SEME_GAP_COLONNA : SEME_GAP;
+const scalaSatAbout = () => colonna ? SAT_SCALE_ABOUT_COLONNA : SAT_SCALE_ABOUT;
+// ingombro di About satellite coi suoi semi, dal suo centro
+const ingombroHubSat = () => R * scalaHubSat() + 2 * R * scalaSeme() + gapSeme();
+// raggio dell'orbita delle categorie attorno ad About in focus, per la scala che About ha adesso
+const raggioSatAbout = scalaF => R * scalaF + SAT_GAP_ABOUT + R * scalaSatAbout();
+const SEED_SPIN = 1.1;         // rad/s: orbita dei semi attorno ad About satellite (indipendente da ORBIT_SPEED)
 const BLINK_MS = 260;  // mezzo periodo del lampeggio a due colori dell'icona in hover
 const ICON_BLINK = '#EDFF00'; // secondo colore del lampeggio (giallo del logo, moodboard)
-const PANEL = { x: 420, y: 172, w: 310, h: 310 }; // PROVA: rettangolo dell'immagine in lettura nel viewBox (ripieghi)
+// immagine in lettura nel viewBox: centrata al centro del riquadro, sull'asse del copyright, larga
+// PANEL.w. Sullo stesso asse orizzontale stanno il cerchio in focus (centroFocus) e la colonna di
+// testo (#read-head, centrata in verticale dal CSS).
+const PANEL = { cx: 600, cy: 390, w: 310 };
 
 // contenuti del pannello, per immagine. La riga anno/ruolo/tipo-progetto è per
 // ora il primo paragrafo del corpo (testo semplice, nessuno stile dedicato):
@@ -174,44 +197,50 @@ const PANEL = { x: 420, y: 172, w: 310, h: 310 }; // PROVA: rettangolo dell'imma
 // fuori dal post-it. Testi riscritti entro ~150 battute: a 16px su un portatile
 // 1280x720 il post-it ne contiene al massimo 176 (misurato). Ordine fisso: cos'è ->
 // come (strumenti) -> cosa ne esce. Solo in questo file di prova, non in app/.
+// Link dei progetti (revisione dell'01/10): il post Instagram di ognuno, su una riga sua in fondo al
+// post-it, come i social di About. Dagli indirizzi che ha dato Giulia sono tolti i parametri di
+// tracciamento della condivisione (utm_source, stkn): il post si apre uguale. Chi non ha un link
+// (Dune, Double Impression, Short Stories, Blood Eye) non ha la riga.
+// Testi in inglese (revisione del 30/09): stesse ~150 battute, stesso ordine cos'è -> come -> cosa ne esce.
+const guarda = url => [{ label:'View project', url }];
 const READ_CONTENT = {
-  'game-over.jpg':   { title:'Game Over',    meta:'2025 · Visual Artist · Progetto personale', body:[
-    'Videoclip audio-reattiva: la traccia composta in Ableton diventa movimento con TouchDesigner. Un’estetica dinamica, quasi videoludica.'
-  ] },
+  'game-over.jpg':   { title:'Game Over',    meta:'2025 · Visual Artist · Personal project', body:[
+    'Audio-reactive music video: a track composed in Ableton becomes motion in TouchDesigner. A dynamic, almost video-game aesthetic.'
+  ], links: guarda('https://www.instagram.com/reel/DSTNkrLgodj/') },
   'ble-ble.jpg':     { title:'BLE BLE',      meta:'2026 · Motion Graphic · Case study', body:[
-    'Campagna adv per BLE, evento di musica alternativa: in TouchDesigner il suono deforma il logo. Un loop motion per la città, i reel e i social.'
+    'Ad campaign for BLE, an alternative music event: in TouchDesigner the sound warps the logo. A motion loop for the city, reels and socials.'
+  ], links: guarda('https://www.instagram.com/p/DXZUPAdF88N/') },
+  'dune.jpg':        { title:'Dune',         meta:'2025 · Graphic Designer · Personal project', body:[
+    'A cover for Dune, born from a failed analog shot that recalls desert dunes. Black and white and Photoshop: the mistake becomes the story.'
   ] },
-  'dune.jpg':        { title:'Dune',         meta:'2025 · Graphic Designer · Progetto personale', body:[
-    'Copertina per Dune nata da uno scatto analogico mancato, che ricorda le dune del deserto. Bianco e nero e Photoshop: l’errore diventa racconto.'
+  'planet-rock.jpg': { title:'planetRock',   meta:'2025 · Visual Artist · Collaborative project', body:[
+    'Footage of a mountain stream turns into dreamy, acid clips, full of glitches and distortions in TouchDesigner. A look at alternate realities.'
+  ], links: guarda('https://www.instagram.com/p/DQh5YNHCIM4/') },
+  'dancers-map.jpg': { title:'Dancers Map',  meta:'2025 · Visual Artist · Collaborative project', body:[
+    'Video research on body, sound and digital space: in TouchDesigner the dance reacts to the music, and the gesture changes nature and warps.'
+  ], links: guarda('https://www.instagram.com/reel/DQPSbrnAnQV/') },
+  // PROVA video: titoli veri dove Giulia li ha dati (Double Impression era EdgeFX, VTwo era Gated
+  // Commune); meta e testi ancora provvisori, da sostituire
+  'edgefx':          { title:'Double Impression', meta:'Year · Role · Type', body:[
+    'Placeholder text: the project description goes here, what it is, how it is made and what comes out of it.'
   ] },
-  'planet-rock.jpg': { title:'planetRock',   meta:'2025 · Visual Artist · Progetto in collaborazione', body:[
-    'La ripresa di un torrente diventa clip oniriche e acide, tra glitch e distorsioni in TouchDesigner. Uno sguardo su realtà alternative.'
+  'gated-commune':   { title:'VTwo',          meta:'Year · Role · Type', body:[
+    'Placeholder text: the project description goes here, what it is, how it is made and what comes out of it.'
+  ], links: guarda('https://www.instagram.com/reel/DWY6r13jpSg/') },
+  'flower':          { title:'Flower',        meta:'Year · Role · Type', body:[
+    'Placeholder text: the project description goes here, what it is, how it is made and what comes out of it.'
+  ], links: guarda('https://www.instagram.com/p/DP6xNkwCLXl/') },
+  'short-stories':   { title:'Short Stories', meta:'Year · Role · Type', body:[
+    'Placeholder text: the project description goes here, what it is, how it is made and what comes out of it.'
   ] },
-  'dancers-map.jpg': { title:'Dancers Map',  meta:'2025 · Visual Artist · Progetto in collaborazione', body:[
-    'Ricerca video su corpo, suono e spazio digitale: in TouchDesigner la danza reagisce alla musica e il gesto cambia natura, si deforma.'
-  ] },
-  // PROVA video: progetti segnaposto, titoli e testi provvisori da sostituire
-  'edgefx':          { title:'EdgeFX',        meta:'Anno · Ruolo · Tipologia', body:[
-    'Testo provvisorio: qui va la descrizione del progetto, cos’è, come è fatto e cosa ne esce.'
-  ] },
-  'gated-commune':   { title:'Gated Commune', meta:'Anno · Ruolo · Tipologia', body:[
-    'Testo provvisorio: qui va la descrizione del progetto, cos’è, come è fatto e cosa ne esce.'
-  ] },
-  'flower':          { title:'Flower',        meta:'Anno · Ruolo · Tipologia', body:[
-    'Testo provvisorio: qui va la descrizione del progetto, cos’è, come è fatto e cosa ne esce.'
-  ] },
-  'short-stories':   { title:'Short Stories', meta:'Anno · Ruolo · Tipologia', body:[
-    'Testo provvisorio: qui va la descrizione del progetto, cos’è, come è fatto e cosa ne esce.'
-  ] },
-  'blood-eye':       { title:'Blood Eye',     meta:'Anno · Ruolo · Tipologia', body:[
-    'Testo provvisorio: qui va la descrizione del progetto, cos’è, come è fatto e cosa ne esce.'
+  'blood-eye':       { title:'Blood Eye',     meta:'Year · Role · Type', body:[
+    'Placeholder text: the project description goes here, what it is, how it is made and what comes out of it.'
   ] },
   'giulia.jpg':      { title:'Giulia',       meta:'', body:[
-    'Sono Giulia, creativa multimediale: siti, visual audio-reattivi, foto e video, tra mano, digitale e AI.'
+    'I’m Giulia, a multimedia creative: websites, audio-reactive visuals, photo and video, between hand, digital and AI.'
   ], links:[
     { label:'Instagram', url:'https://www.instagram.com/juga.creator/' },
-    { label:'LinkedIn',  url:'https://www.linkedin.com/in/giulia-galizzi-b16694274/' },
-    { label:'YouTube',   url:'https://www.youtube.com/@Juga-creator' }
+    { label:'LinkedIn',  url:'https://www.linkedin.com/in/giulia-galizzi-b16694274/' }
   ] }
 };
 
@@ -232,10 +261,13 @@ function hexLerp(a, b, t){
 }
 
 let CENTER = { x: W/2, y: H/2 };
-const ORBIT_R = 290;
+// revisione del 30/09: le categorie più vicine ad About (erano a 290). Il galleggiamento scende con
+// la distanza (era ±90): About galleggia di ±16, quindi nel caso peggiore due cerchi restano a
+// 230 - 60 - 16 = 154 unità, oltre i 106 dell'urto (2R + NODE_GAP).
+const ORBIT_R = 230;
 const FLOAT_FILL = 1.0;
 const FLOAT_SLOW = 2.5;
-const ORBIT_HALF = 90;
+const ORBIT_HALF = 60;
 const ORBIT_SPEED = 0.45;
 
 const HOME_K = 0.025;
@@ -249,6 +281,14 @@ let dragNode = null, dragInfo = null, justDragged = 0;
 const COLORS = { idle: '#6155F5', hover: '#FF434A', selected: '#FF434A' }; // moodboard: periwinkle / corallo
 const LABELS = { idle: 'riposo', hover: 'hover', selected: 'selezionato' };
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// --- pausa (P2.8): orologio "ambiente" ------------------------------------------------------------
+// Il movimento continuo (orbite, galleggiamento, tremolio dei tratti, etichette, logo, tratto vivo,
+// lampeggio) non legge più il tempo reale ma amb(now), che in pausa si ferma e alla ripresa riparte
+// da dove era: niente salti. Le transizioni che partono da un clic (livelli, scambi, post-it, zoom)
+// restano sul tempo reale, così funzionano anche in pausa. I video in pausa si fermano (render).
+let pausa = false, pausaDa = null, pausaTot = 0;
+const amb = now => (pausaDa !== null ? pausaDa : now) - pausaTot;
 
 const MEDIA = '../app/public/media/';
 // PROVA video: questi progetti in lettura mostrano un loop di 5 s (muto, senza audio)
@@ -288,9 +328,10 @@ const THUMB_SIZE = 120;  // lato del projectThumb al livello 2 (PROVA: 140 -> 12
 const NODES = [
   // PROVA: categorie per "cosa muove il lavoro" (opzione B), non per ruolo: il ruolo
   // concreto resta scritto nel sottotitolo di ogni progetto
-  { id:'suono',       name:'Suono',       images:['game-over.jpg','dancers-map.jpg','gated-commune'] },  // il suono comanda l'immagine
-  { id:'immagine',    name:'Immagine',    images:['planet-rock.jpg','dune.jpg','flower'] },     // la materia dell'immagine
-  { id:'segno',       name:'Segno',       images:['ble-ble.jpg','edgefx','short-stories','blood-eye'] }, // il segno che si deforma: tipografia, inchiostro, macchia
+  // nomi in inglese (revisione del 30/09): Suono -> VJ, Immagine -> Image, Segno -> Sign; gli id restano
+  { id:'suono',       name:'VJ',          images:['game-over.jpg','dancers-map.jpg','gated-commune'] },  // il suono comanda l'immagine
+  { id:'immagine',    name:'Image',       images:['planet-rock.jpg','dune.jpg','flower'] },     // la materia dell'immagine
+  { id:'segno',       name:'Sign',        images:['ble-ble.jpg','edgefx','short-stories','blood-eye'] }, // il segno che si deforma: tipografia, inchiostro, macchia
   { id:'about',       name:'About',       images:['giulia.jpg'] }
 ];
 const hubNode = NODES.find(n => n.id === 'about');
@@ -315,8 +356,9 @@ hubNode.halfX = hubNode.halfY = 16;
 
 // Colonna, livello 1: il triangolo del desktop su un'ellisse più alta che larga. About sta un po'
 // sotto la metà (il triangolo è più alto sopra che sotto: così risulta centrato), ry cresce con
-// l'altezza della scena fino a 340. Galleggiamento ridotto in orizzontale: i bordi sono vicini.
-const RX_COLONNA = 175, RY_MAX_COLONNA = 340;
+// l'altezza della scena fino a 250 (era 340: il braccio in alto era 1,5 volte quelli in basso e il
+// triangolo si leggeva come una "Y"; ora 1,3). Galleggiamento ridotto in orizzontale: i bordi sono vicini.
+const RX_COLONNA = 175, RY_MAX_COLONNA = 250;
 const HALF_X_COLONNA = 30, HALF_Y_COLONNA = 50;
 function layoutCategoryNodes(){
   const N = categoryNodes.length;
@@ -409,7 +451,7 @@ function updateLevel0(now){
     logoOpacity = 1; aboutLabelOpacity = 0;
     // mini-satelliti pilotati sull'anello del logo, fuori dalla fisica: orbitano
     // lentamente (stesso spin dei dot) e seguono la fluttuazione di hubNode.
-    const spin = REDUCED ? 0 : (now / 1000) * ORBIT_SPEED;
+    const spin = REDUCED ? 0 : (amb(now) / 1000) * ORBIT_SPEED;
     const ringR = R * L0_SCALE + SEED_RING_GAP;
     categoryNodes.forEach((o, i) => {
       o.scale = SEED_SCALE; o.morphT = 0; o.pinned = true;
@@ -425,12 +467,7 @@ function updateLevel0(now){
   const t = easeOutCubic(g);
   hubNode.scale = L0_SCALE + (1 - L0_SCALE) * t;
   hubNode.morphT = t; // il suo projectDot compare con lo zoom, come quelli delle categorie
-  // il logo resta durante e dopo la transizione; in hover (livello 1) al suo
-  // posto compare la scritta "About", con scambio istantaneo (niente smoothing)
-  hubNode.hoverT = hubNode.hovering ? 1 : 0;
-  // in focus About resta col logo (rimpicciolito): niente dissolvenza
-  logoOpacity = 1 - hubNode.hoverT;
-  aboutLabelOpacity = hubNode.hoverT;
+  aspettoAbout();
   // morph simultaneo (lo "zoom"): ogni mini-satellite parte da dov'era al click
   // (mx,my) e cresce fino al cerchio pieno sull'ancora fluttuante; tratteggiate
   // ed etichette compaiono con morphT.
@@ -453,6 +490,26 @@ function updateLevel0(now){
   });
 }
 
+// Logo o scritta "About" sul cerchio di About, dal livello 1 in poi. La chiamano updateLevel0 e
+// render: con "riduci movimento" il loop non gira, e prima l'hover e il focus non lo cambiavano mai.
+function aspettoAbout(){
+  if(level === 0) return;
+  // il logo resta durante e dopo la transizione; in hover (livello 1) al suo
+  // posto compare la scritta "About", con scambio istantaneo (niente smoothing). Da satellite, al
+  // livello 2, il logo resta e il nome compare accanto (drawBoil, nomeFuori).
+  hubNode.hoverT = hubNode.hovering && level === 1 ? 1 : 0;
+  // About in focus è "attivo" come le categorie aperte (revisione del 30/09): corallo, "About" in
+  // nero e il "−". Lo è da subito, al clic: l'hover lo mostrava già attivo, e se l'aspetto seguiva
+  // l'apertura (focusT) per un istante tornava il logo giallo (revisione dell'01/10). Il logo torna
+  // alla chiusura, o quando un passaggio diretto (cambiaFocus) lo porta via dal centro. Da satellite
+  // di una categoria About tiene il logo.
+  let attivo = 0;
+  if(focusNode === hubNode) attivo = focusDir === 1 ? 1 : focusT;
+  else if(cambio && cambio.vecchio === hubNode) attivo = 1 - focusT;
+  logoOpacity = 1 - Math.max(hubNode.hoverT, attivo);
+  aboutLabelOpacity = Math.max(hubNode.hoverT, attivo);
+}
+
 // livello 2: F cresce fino a dimensione logo e migra al centro; il ritorno
 // (focusDir = -1) ripercorre lo stesso tragitto. Chiamata dopo physics così
 // l'ancora fluttuante (tx,ty) è fresca. Il resto della scena sfuma in drawBoil.
@@ -462,54 +519,56 @@ function updateFocus(now){
   const g = clamp((now - focusStart) / GROW_MS, 0, 1);
   const t = easeOutCubic(g);
   focusT = focusDir === 1 ? t : 1 - t;
-  F.scale = 1 + ((colonna ? FOCUS_SCALE_COLONNA : FOCUS_SCALE) - 1) * focusT;
   // punto di partenza: l'ancora fluttuante più lo scarto che il cerchio aveva da lei al clic
   // (partenzaFocus). Dall'ancora sola il cerchio saltava al primo fotogramma: al livello 1 molle
-  // e collisioni lo tengono fino a ~35 unità lontano da lei.
+  // e collisioni lo tengono fino a ~35 unità lontano da lei. Nel passaggio diretto tra due cerchi
+  // (cambiaFocus) lo scarto è dalla disposizione di prima, e anche la scala di partenza (sc0) è
+  // quella di prima: ognuno va dritto dal suo posto al nuovo, con la curva dei passaggi di livello.
   const origine = o => ({ x: (o.tx !== undefined ? o.tx : o.baseX) + (o.dx0 || 0),
                           y: (o.ty !== undefined ? o.ty : o.baseY) + (o.dy0 || 0) });
-  const A = origine(F);
-  const C = centroFocus(F);
-  F.x = A.x + (C.x - A.x) * focusT; // split-screen: il cerchio va a sinistra, vicino al bordo della pagina
-  F.y = A.y + (C.y - A.y) * focusT;
-  const ring = PROJECT_RING_R + (SAT_R - PROJECT_RING_R) * focusT; // orbita dei satelliti
-  const giro = angoloSatellite(now);
   const lerpTo = (o, sx, sy, sc) => {
-    const { x: ox, y: oy } = origine(o);
+    const { x: ox, y: oy } = origine(o), s0 = o.sc0 !== undefined ? o.sc0 : 1;
     o.x = ox + (sx - ox) * focusT;
     o.y = oy + (sy - oy) * focusT;
-    o.scale = 1 + (sc - 1) * focusT;
+    o.scale = s0 + (sc - s0) * focusT;
     o.vx = 0; o.vy = 0;
   };
+  // split-screen: il cerchio va a sinistra, vicino al bordo della pagina (nella colonna in alto)
+  const C = centroFocus(F);
+  lerpTo(F, C.x, C.y, colonna ? FOCUS_SCALE_COLONNA : FOCUS_SCALE);
+  const ring = PROJECT_RING_R + (SAT_R - PROJECT_RING_R) * focusT; // orbita di About satellite
+  const giro = angoloSatellite(now);
   if(F === hubNode){
-    // About in focus: le tre categorie diventano satelliti direttamente
-    // sull'anello di F, senza il livello intermedio hubNode-satellite
-    // girano a giro completo, equidistanti
+    // About in focus: le categorie gli girano vicine alla circonferenza, come i semi attorno al logo
+    // al livello 0 (stessi angoli, stesso giro), sul desktop come nella colonna. Niente tratteggiate;
+    // si toccano e portano al loro livello 2 (revisione dell'01/10).
+    const r = raggioSatAbout(F.scale);
+    const spin = REDUCED ? 0 : (amb(now) / 1000) * ORBIT_SPEED;
     categoryNodes.forEach((o, j) => {
-      if(colonna){ const c = galleggioColonna(CAT_SAT_COLONNA[j], j, now); lerpTo(o, c.x, c.y, SATELLITE_SCALE); return; }
-      const a = giro + j * (2*Math.PI / categoryNodes.length);
-      lerpTo(o, F.x + ring * Math.cos(a), F.y + ring * Math.sin(a), SATELLITE_SCALE);
+      const a = -Math.PI/2 + j * (2*Math.PI / categoryNodes.length) + spin;
+      lerpTo(o, F.x + r * Math.cos(a), F.y + r * Math.sin(a), scalaSatAbout());
     });
   } else {
-    // solo hubNode rimpicciolisce e gira attorno a F a giro completo (in colonna: galleggia sotto)
-    if(colonna){ const c = galleggioColonna(HUB_SAT_COLONNA, 3, now); lerpTo(hubNode, c.x, c.y, SATELLITE_SCALE); }
-    else lerpTo(hubNode, F.x + ring * Math.cos(giro), F.y + ring * Math.sin(giro), SATELLITE_SCALE);
-    // le altre categorie tornano seedNode: mini-cerchi che orbitano attorno a
-    // hubNode con un proprio spin (SEED_SPIN), mentre hubNode orbita attorno a F
-    const seedR = R * SATELLITE_SCALE * SEED_OF_HUB;
-    const seedRing = R * hubNode.scale + seedR + SEED_GAP_2;
+    // About rimpicciolisce e gira attorno a F a giro completo (nella colonna galleggia sotto)
+    if(colonna){ const c = galleggioColonna(HUB_SAT_COLONNA, 3, now); lerpTo(hubNode, c.x, c.y, scalaHubSat()); }
+    else lerpTo(hubNode, F.x + ring * Math.cos(giro), F.y + ring * Math.sin(giro), scalaHubSat());
+    // le altre categorie tornano semi: cerchi piccoli che girano attorno ad About (SEED_SPIN)
+    // mentre About gira attorno a F. Si toccano anche loro.
+    const seedR = R * scalaSeme();
+    const seedRing = R * hubNode.scale + seedR + gapSeme();
     const seeds = categoryNodes.filter(o => o !== F);
-    const seedSpin = REDUCED ? 0 : (now / 1000) * SEED_SPIN;
+    const seedSpin = REDUCED ? 0 : (amb(now) / 1000) * SEED_SPIN;
     seeds.forEach((o, j) => {
       const a = -Math.PI/2 + j * (2*Math.PI / seeds.length) + seedSpin;
-      lerpTo(o, hubNode.x + seedRing * Math.cos(a), hubNode.y + seedRing * Math.sin(a),
-             SATELLITE_SCALE * SEED_OF_HUB);
+      lerpTo(o, hubNode.x + seedRing * Math.cos(a), hubNode.y + seedRing * Math.sin(a), scalaSeme());
     });
   }
+  // passaggio diretto finito: la disposizione di partenza non serve più (finisciCambio)
+  if(cambio && focusDir === 1 && g >= 1) finisciCambio();
   if(g >= 1 && focusDir === -1){ // ritorno completato: la fisica riprende
     if(intro) finishIntro(); // niente animazione di chiusura senza più un focusNode
     pending = null;
-    NODES.forEach(o => { o.pinned = false; o.vx = 0; o.vy = 0; o.scale = 1; });
+    NODES.forEach(o => { o.pinned = false; o.vx = 0; o.vy = 0; o.scale = 1; o.sc0 = 1; o.hovering = false; });
     focusNode = null; focusT = 0; level = 1;
     aggiornaTastiera();
     NODES.forEach(n => n.hitEl.style.cursor = 'grab');
@@ -523,7 +582,7 @@ function floatOffset(n, t){
 }
 
 function physics(now){
-  const t = now / 1000;
+  const t = amb(now) / 1000; // ancore fluttuanti: in pausa si fermano, le molle no (il trascinamento resta)
   NODES.forEach(n => {
     const [fx, fy] = floatOffset(n, t);
     n.tx = n.baseX + fx; n.ty = n.baseY + fy;
@@ -599,6 +658,8 @@ function nodeState(n){
 }
 // stato di apertura: − = aperto (click chiude), + = chiuso (click apre)
 function nodeOpen(n){
+  // passaggio diretto: il nuovo cerchio è aperto da subito, il vecchio fino a metà
+  if(cambio) return n === focusNode || (n === cambio.vecchio && focusT < 0.5);
   return n === focusNode && focusT > 0.5;
 }
 
@@ -637,7 +698,7 @@ NODES.forEach(n => {
     el.addEventListener('click', () => chiediSwap(n, i));
     // PROVA accessibilità: anche da tastiera (tabindex lo gestisce drawBoil, insieme ai clic)
     el.setAttribute('role', 'button');
-    el.setAttribute('aria-label', `Leggi ${READ_CONTENT[file].title}`);
+    el.setAttribute('aria-label', `Read ${READ_CONTENT[file].title}`);
     el.setAttribute('tabindex', '-1');
     el.addEventListener('keydown', e => {
       if(e.key !== 'Enter' && e.key !== ' ') return;
@@ -675,7 +736,9 @@ function videoDi(file){
     v.style.display = 'none';
     v.poster = VIDEO_DIR + VIDEO[file] + '.jpg'; // la copertina: identica alla thumb in volo
     v.src = VIDEO_DIR + VIDEO[file] + '.mp4';
-    v.setAttribute('aria-label', READ_CONTENT[file].title);
+    // tocco, clic, Invio o Spazio: zoom (ruolo, tabindex ed etichetta li mette setPanel)
+    v.addEventListener('click', alternaZoom);
+    v.addEventListener('keydown', tastoMedia);
     readImg.after(v);
     videiLettura[file] = v;
   }
@@ -683,27 +746,44 @@ function videoDi(file){
 }
 // l'elemento in lettura adesso: il video per i progetti in VIDEO, altrimenti l'immagine
 const readMedia = () => readVideo || readImg;
-// rettangolo del media in lettura nel viewBox. Largo PANEL.w; i verticali (BLE BLE, 9:16)
-// sarebbero alti ~550 e finirebbero sul copyright: si fermano a MEDIA_MAX_H di altezza,
-// centrati nello spazio dell'immagine.
+// rettangolo del media in lettura nel viewBox: centrato in PANEL.cx/cy. Largo PANEL.w; i verticali
+// (BLE BLE, 9:16) sarebbero alti ~550 e finirebbero su firma e copyright: si fermano a MEDIA_MAX_H
+// di altezza.
 const MEDIA_MAX_H = 440;
 function mediaBox(ratio){
-  if(PANEL.w / ratio <= MEDIA_MAX_H) return { x: PANEL.x, y: PANEL.y, w: PANEL.w, h: PANEL.w / ratio };
-  const w = MEDIA_MAX_H * ratio;
-  return { x: PANEL.x + (PANEL.w - w) / 2, y: PANEL.y, w, h: MEDIA_MAX_H };
+  const h = Math.min(PANEL.w / ratio, MEDIA_MAX_H), w = h * ratio;
+  return { x: PANEL.cx - w/2, y: PANEL.cy - h/2, w, h };
 }
-// larghezza del media in lettura: sul desktop dal rettangolo nel viewBox (mediaBox), in colonna la
-// larghezza della sua colonna, tranne i verticali che si fermano a MEDIA_MAX_H_COLONNA e stanno al centro
+// posizione e larghezza del media in lettura: sul desktop dal rettangolo nel viewBox (mediaBox), in
+// colonna sta nel flusso, largo quanto il pannello; verticali e quadrati si fermano a
+// MEDIA_MAX_H_COLONNA di altezza e stanno al centro
 let fileInLettura = null;
+// Frecce disegnate a mano (revisione del 30/09): SVG in linea, tratto irregolare nel colore del testo,
+// ruotano col post-it. ↗ dopo i link che portano fuori dal sito; la ← di "back to the map" sta
+// nell'HTML con lo stesso stile (.freccia).
+const FRECCIA_FUORI = 'M4.6 19.2C7.2 16.9 9.9 14.3 12.6 11.6C14.5 9.7 16.3 7.7 18.1 5.6' +
+                      'M10.8 5.3C13.2 5 15.8 4.9 18.4 5.1C18.7 7.6 18.6 10.1 18.3 12.5';
+function freccia(d){
+  const s = document.createElementNS(svgNS, 'svg');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('class', 'freccia');
+  s.setAttribute('aria-hidden', 'true');
+  s.setAttribute('focusable', 'false');
+  const p = document.createElementNS(svgNS, 'path');
+  p.setAttribute('d', d);
+  s.appendChild(p);
+  return s;
+}
 function dimensionaMedia(){
   if(!fileInLettura) return;
   const ratio = IMG_RATIO[fileInLettura], el = readMedia();
   if(colonna){
-    el.style.left = '';
+    el.style.left = el.style.top = '';
     el.style.width = Math.min(100, MEDIA_MAX_H_COLONNA * ratio / MEDIA_COLONNA_W * 100) + '%';
   } else {
     const box = mediaBox(ratio);
     el.style.left = (box.x / W * 100) + '%';
+    el.style.top = (box.y / H * 100) + '%';
     el.style.width = (box.w / W * 100) + '%';
   }
 }
@@ -713,7 +793,8 @@ function setPanel(n, i){
   fileInLettura = file;
   const c = READ_CONTENT[file];
   readTitle.textContent = c.title;
-  readMeta.textContent = c.meta || '';
+  // il "·" resta attaccato alla parola prima: andando a capo non finisce a inizio riga
+  readMeta.textContent = (c.meta || '').replace(/ · /g, ' · ');
   const body = USA_TESTO_PROVA ? [TESTO_PROVA_200] : c.body;
   // tutto il testo in un unico blocco .postit-testo: ruota insieme, allineato al
   // foglietto inclinato della scansione (regola nell'HTML). Le copie delle animazioni
@@ -723,15 +804,27 @@ function setPanel(n, i){
   testo.append(...body.map(t => {
     const p = document.createElement('p'); p.textContent = t; return p;
   }));
-  // link social: solo il pannello About (giulia.jpg) li ha oggi. Tutti su una riga,
-  // separati da " · ": su tre righe a 1280x720 il post-it debordava di 19px
+  // link: i social di About, il link del progetto per gli altri. Tutti su una riga,
+  // separati da " · ": su tre righe a 1280x720 il post-it debordava di 19px. Dopo ogni etichetta
+  // la freccia a mano. Link, freccia e "·" che segue stanno in un gruppo che non va a capo
+  // (.link-gruppo): la freccia è un elemento in linea e da sola apriva un punto di a capo, e il
+  // "·" finiva a inizio riga. Si va a capo solo tra un gruppo e l'altro.
   if(c.links && c.links.length){
     const p = document.createElement('p');
     c.links.forEach(({ label, url }, k) => {
-      if(k) p.append(' · ');
+      const gruppo = document.createElement('span');
+      gruppo.className = 'link-gruppo';
       const a = document.createElement('a');
-      a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = label;
-      p.appendChild(a);
+      a.append(label, freccia(FRECCIA_FUORI));
+      // un link senza indirizzo non avrebbe href: si vedrebbe ma non si attiverebbe
+      if(url){
+        a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        a.setAttribute('aria-label', `${label} (opens in a new tab)`);
+      }
+      gruppo.appendChild(a);
+      if(k < c.links.length - 1) gruppo.append(' ·');
+      p.append(gruppo);
+      if(k < c.links.length - 1) p.append(' ');
     });
     testo.appendChild(p);
   }
@@ -750,7 +843,12 @@ function setPanel(n, i){
   }
   // aspect-ratio noto -> il box del media ha altezza certa anche prima del
   // load: le misure (inRect dello swap, rect d'arrivo dell'ingresso) sono stabili.
-  readMedia().style.aspectRatio = IMG_RATIO[file];
+  const m = readMedia();
+  m.style.aspectRatio = IMG_RATIO[file];
+  // il media in lettura si ingrandisce (zoom): è un pulsante, anche da tastiera
+  m.setAttribute('role', 'button');
+  m.tabIndex = 0;
+  m.setAttribute('aria-label', `Enlarge ${c.title}`);
   dimensionaMedia();
   readPanel.scrollTop = 0;
 }
@@ -781,8 +879,9 @@ function finishIntro(){
 // Un clic arrivato mentre un'animazione è in corso non va perso: si ricorda l'ultimo
 // (un posto solo, vince l'ultimo) e si esegue appena l'animazione finisce. La
 // chiusura ha la precedenza su uno scambio in coda.
-let pending = null; // { tipo:'swap', n, i } | { tipo:'chiudi' }
-function occupato(){ return !!intro || !!readSwap; }
+let pending = null; // { tipo:'swap', n, i } | { tipo:'chiudi' } | { tipo:'apri', n }
+let cambio = null;  // passaggio diretto tra due cerchi in focus in corso (cambiaFocus)
+function occupato(){ return !!intro || !!readSwap || !!cambio; }
 function chiediSwap(n, i){
   if(level !== 2 || n !== focusNode || focusDir !== 1) return;
   if(occupato()){
@@ -792,20 +891,106 @@ function chiediSwap(n, i){
   if(i !== readIdx) startSwap(n, i);
 }
 function chiediChiusura(){
-  if(level !== 2) return;
-  if(focusDir === -1){ reverseFocus(); return; } // a metà chiusura: riapre subito
+  if(level !== 2 || focusDir === -1) return; // già in chiusura (la riapertura è di alternaLettura)
   // a metà ingresso: torna indietro subito da dov'è (reverseFocus riparte dall'immagine in volo).
-  // In coda, l'immagine finiva di atterrare, il post-it si incollava e subito si staccava.
-  if(intro && !readSwap){ reverseFocus(); return; }
+  // In coda, l'immagine finiva di atterrare, il post-it si incollava e subito si staccava. Durante
+  // un passaggio diretto (cambio) no: la chiusura aspetta che il nuovo cerchio sia al suo posto.
+  if(intro && !readSwap && !cambio){ reverseFocus(); return; }
   if(occupato()){ pending = { tipo:'chiudi' }; return; }
   reverseFocus();
+}
+// Satelliti e semi navigabili: il tocco porta al livello 2 del loro cerchio (cambiaFocus)
+function chiediApri(n){
+  if(level !== 2 || n === focusNode || focusDir !== 1) return;
+  if(occupato()){
+    if(!pending || pending.tipo !== 'chiudi') pending = { tipo:'apri', n };
+    return;
+  }
+  cambiaFocus(n);
+}
+// Passaggio diretto da un cerchio in focus a un altro (revisione dell'01/10): un solo movimento, con
+// la curva e la durata dei passaggi di livello (GROW_MS, easeOutCubic), senza ripassare dalla mappa.
+// Ogni cerchio va dritto dal suo posto al nuovo (updateFocus, origini e scale di partenza), il nuovo
+// cresce e prende il centro, il vecchio rimpicciolisce e ritira dentro di sé le sue thumb, mentre
+// quelle del nuovo gli escono dal centro. La foto in lettura torna dentro il vecchio cerchio e quella
+// nuova esce dal nuovo (drawBoil); il post-it si stacca subito e il nuovo si incolla quando la foto è
+// arrivata (finishIntro), come all'ingresso.
+function ruoloDi(o, F){ // che cosa è un cerchio con F in focus: 'focus' | 'sat' | 'seme'
+  if(o === F) return 'focus';
+  return F === hubNode || o === hubNode ? 'sat' : 'seme';
+}
+function cambiaFocus(n){
+  const now = performance.now();
+  const vecchio = focusNode;
+  const outRect = rectToVB(readMedia().getBoundingClientRect()); // la foto in lettura, adesso
+  NODES.forEach(o => {
+    // da dove parte ognuno: scarto dalla sua ancora e scala di adesso
+    o.dx0 = o.x - (o.tx !== undefined ? o.tx : o.baseX);
+    o.dy0 = o.y - (o.ty !== undefined ? o.ty : o.baseY);
+    o.sc0 = o.scale;
+    o.hovering = false;
+  });
+  cambio = { vecchio, nuovo: n, idx: readIdx, outRect, start: now,
+             ruoli: new Map(NODES.map(o => [o, ruoloDi(o, vecchio)])) }; // per le etichette (drawBoil)
+  staccaPostit();                      // il post-it del progetto uscente si stacca
+  readPanel.classList.add('swapping'); // titolo e meta escono; il media lo nasconde render()
+  focusNode = n; focusDir = 1; focusStart = now;
+  n.daCentro = true;                   // le thumb del nuovo cerchio gli escono dal centro
+  n.ordine = n.images.map((_, i) => i).filter(i => i !== 0);
+  n.postoLettura = n.ordine.length;
+  setPanel(n, 0);
+  intro = { start: now, daCentro: n, rect1: rectToVB(readMedia().getBoundingClientRect()) };
+  segnaLettura(n); // sostituisce la voce della lettura: indietro torna alla mappa
+  aggiornaTastiera();
+  rifocalizza = false;
+  if(REDUCED){
+    focusStart -= GROW_MS + 100; // salto allo stato finale
+    finishIntro();
+    updateFocus(performance.now());
+    render(performance.now());
+  }
+}
+// fine del passaggio diretto: le origini tornano quelle del livello 1 (ancore, scala 1), così la
+// prossima chiusura riporta alla costellazione. A focusT 1 il cambio non si vede.
+function finisciCambio(){
+  const c = cambio;
+  cambio = null;
+  c.nuovo.daCentro = false;
+  NODES.forEach(o => { o.dx0 = 0; o.dy0 = 0; o.sc0 = 1; });
+  aggiornaTastiera();
+  NODES.forEach(o => o.hitEl.style.cursor = (o === focusNode || satelliteDaAprire(o) ? 'pointer' : 'default'));
+  eseguiInCoda();
 }
 function eseguiInCoda(){
   const p = pending;
   pending = null;
   if(!p) return;
   if(p.tipo === 'chiudi') chiediChiusura();
+  else if(p.tipo === 'apri') chiediApri(p.n);
   else chiediSwap(p.n, p.i);
+}
+
+// --- cronologia (P1.20): il gesto indietro chiude zoom e lettura invece di uscire dal sito ---------
+// All'ingresso nel livello 2 una voce { lettura }, sullo zoom una { lettura, zoom }. Cerchio, Esc e
+// "back to the map" tolgono la loro voce con history.back() e chiudono dal popstate: la cronologia
+// resta pulita. Il passaggio da un satellite a un altro cerchio sostituisce la voce (replaceState).
+function segnaLettura(n){
+  const st = { lettura: n.id };
+  if(history.state && history.state.lettura) history.replaceState(st, '');
+  else history.pushState(st, '');
+}
+// chiusura dall'interfaccia: cerchio in focus, Esc, "back to the map"
+function chiudiLettura(){
+  if(level !== 2) return;
+  if(focusDir === -1) return; // già in chiusura
+  if(history.state && history.state.lettura && !history.state.zoom) history.back(); // -> popstate
+  else chiediChiusura();
+}
+// tocco sul cerchio in focus: chiude; a metà chiusura riapre subito, da dove si trova
+function alternaLettura(){
+  if(level !== 2) return;
+  if(focusDir === -1){ reverseFocus(); segnaLettura(focusNode); return; }
+  chiudiLettura();
 }
 
 // PROVA post-it: ingresso "carta che si incolla". Un transform CSS muove solo un piano
@@ -956,7 +1141,7 @@ function focusSlotRect(n, i, now){
   const ring = PROJECT_RING_R + (raggioArco(n) - PROJECT_RING_R) * focusT;
   const p = projectSlotPoints(n, now, ring)[i];
   const dotSize = DOT_SIZE * IMG_BASE / IMG_BASE_DEFAULT;
-  const size = dotSize + (thumbSize(n) - dotSize) * focusT;
+  const size = n.daCentro ? thumbSize(n) * focusT : dotSize + (thumbSize(n) - dotSize) * focusT;
   const k = size / Math.max(p.im.w, p.im.h);
   const w = p.im.w * k, h = p.im.h * k;
   return { x: p.sx - w/2, y: p.sy - h/2, w, h };
@@ -1024,9 +1209,10 @@ scribbleLayer.appendChild(scribbleEl);
 // #stage-foto, sovrapposto a #stage con lo stesso viewBox ma senza multiply.
 document.getElementById('stage-foto').appendChild(projectLayer);
 
-// font delle etichette: "Myfont" (ex "My Write") è il default confermato (§7.3.1 della spec),
-// non c'è più un selettore: un solo font, una sola taglia.
-const LABEL_FONT = 'Myfont';
+// font delle etichette e del titolo in lettura: "Handbold" di Giulia (revisione del 30/09), al posto
+// del Myfont. Nel file originale lo spazio era largo 10/1000 e le parole si attaccavano: la copia in
+// design-prototype/fonts/ lo porta a 250, come nel Myfont. Un solo font, una sola taglia.
+const LABEL_FONT = 'Handbold';
 const LABEL_FONT_SIZE = 20;
 const READ_TITLE_FONT_SIZE = 42; // scollegato da LABEL_FONT_SIZE: taratura a occhio separata
 const textMs = 1000 / 15; // fps del jitter delle etichette
@@ -1071,18 +1257,31 @@ function applyJitter(n){
 function projectSlotAngle(n, s, now){
   // al livello 1 anche il ritratto di About orbita come i projectDot delle categorie;
   // in focus finisce comunque in lettura (è la sua unica immagine)
-  const spin = REDUCED ? 0 : (now / 1000) * ORBIT_SPEED;
+  const spin = REDUCED ? 0 : (amb(now) / 1000) * ORBIT_SPEED;
   const orbitA = s.baseA + spin;
   if(n !== focusNode) return orbitA;
   // al livello 2 le thumb scivolano dall'orbita del livello 1 al loro posto sull'anello
   // condiviso con About (con focusT), poi girano con lui
   return mescolaAngolo(orbitA, angoloThumb(n, n.projectSlots.indexOf(s), now), focusT);
 }
+// Posto di una thumb come se n fosse in focus, con un peso 0..1 (0 = al centro del cerchio): le thumb
+// escono dal centro del nuovo cerchio in focus e rientrano in quello vecchio (cambiaFocus)
+function puntoThumb(n, i, now, peso){
+  if(colonna){
+    const c = postoThumb(n, i, now);
+    const ex = c.x - n.x, ey = c.y - n.y, ed = Math.hypot(ex, ey) || 1;
+    return { dx: ex / ed, dy: ey / ed, sx: n.x + ex * peso, sy: n.y + ey * peso };
+  }
+  const a = angoloThumb(n, i, now), r = raggioArco(n) * peso;
+  return { dx: Math.cos(a), dy: Math.sin(a), sx: n.x + r * Math.cos(a), sy: n.y + r * Math.sin(a) };
+}
 function projectSlotPoints(n, now, ring = PROJECT_RING_R){
+  // passaggio diretto: le thumb del nuovo cerchio in focus escono dal suo centro (con focusT)
+  if(n === focusNode && n.daCentro) return n.projectSlots.map((s, i) => ({ ...s, ...puntoThumb(n, i, now, focusT) }));
   // colonna, livello 2: le thumb scivolano dall'orbita del livello 1 al loro posto attorno al
   // cerchio (con focusT); dx/dy restano la direzione dal cerchio, come sull'orbita
   if(colonna && n === focusNode) return n.projectSlots.map((s, i) => {
-    const a = s.baseA + (REDUCED ? 0 : (now / 1000) * ORBIT_SPEED);
+    const a = s.baseA + (REDUCED ? 0 : (amb(now) / 1000) * ORBIT_SPEED);
     const ox = n.x + PROJECT_RING_R * Math.cos(a), oy = n.y + PROJECT_RING_R * Math.sin(a);
     const c = postoThumb(n, i, now);
     const sx = ox + (c.x - ox) * focusT, sy = oy + (c.y - oy) * focusT;
@@ -1127,6 +1326,37 @@ function tratteggiata(F, r, m, seed, op){
   boilLayer.appendChild(ln);
 }
 
+// Passaggio diretto (cambiaFocus): il vecchio cerchio in focus ritira le thumb dentro di sé mentre
+// rimpicciolisce (col suo stesso avanzamento, focusT), e la foto che era in lettura ci torna dentro
+// con la curva del volo d'ingresso. Cornici e tratteggiate le seguono e si spengono con loro.
+function disegnaRitiro(n, now){
+  const peso = 1 - focusT;
+  const tv = easeInOutCubic(clamp((now - cambio.start) / INTRO_A_MS, 0, 1));
+  n.projectSlots.forEach((s, i) => {
+    const el = n.projectEls[i];
+    el.style.pointerEvents = 'none';
+    if(el.getAttribute('tabindex') !== '-1') el.setAttribute('tabindex', '-1');
+    let rect, m = 0, op = peso;
+    if(i === cambio.idx){ // la foto in lettura torna al centro del suo cerchio
+      if(tv >= 1){ el.style.display = 'none'; return; }
+      rect = lerpRect(cambio.outRect, { x: n.x, y: n.y, w: 0, h: 0 }, tv);
+      m = 1 - tv; op = 1 - tv;
+      if(el.nextSibling) projectLayer.appendChild(el); // sopra le altre immagini
+    } else {
+      if(peso <= 0.02){ el.style.display = 'none'; return; }
+      const p = puntoThumb(n, i, now, peso);
+      const k = thumbSize(n) * peso / Math.max(s.im.w, s.im.h), pw = s.im.w * k, ph = s.im.h * k;
+      rect = { x: p.sx - pw/2, y: p.sy - ph/2, w: pw, h: ph };
+    }
+    el.style.display = '';
+    el.style.opacity = 1;
+    el.setAttribute('x', rect.x); el.setAttribute('y', rect.y);
+    el.setAttribute('width', rect.w); el.setAttribute('height', rect.h);
+    cornice(rect, PAD_LETTURA * m, n.seedBase + i*13, 1);
+    tratteggiata(n, rect, m, n.seedBase + (i === cambio.idx ? 71 : i*29 + 5), op);
+  });
+}
+
 function drawBoil(now){
   boilLayer.replaceChildren();
   // scambio: un solo avanzamento s (0 -> 1) per le due immagini che si incrociano
@@ -1136,8 +1366,10 @@ function drawBoil(now){
   let ir = null;
   if(intro){
     const t = easeInOutCubic(clamp((now - intro.start) / INTRO_A_MS, 0, 1));
+    // passaggio diretto (cambiaFocus): la foto nuova esce dal centro del nuovo cerchio, che si muove
+    const r0 = intro.daCentro ? { x: intro.daCentro.x, y: intro.daCentro.y, w: 0, h: 0 } : intro.rect0;
     ir = intro.out ? { img: lerpRect(intro.rect1, focusSlotRect(focusNode, readIdx, now), t), m: 1 - t }
-                   : { img: lerpRect(intro.rect0, intro.rect1, t), m: t };
+                   : { img: lerpRect(r0, intro.rect1, t), m: t };
   }
   rectInVolo = ir ? ir.img : null;
   // raggio dell'anello preview in focus: distanza-gap oltre il bordo del cerchio
@@ -1155,12 +1387,18 @@ function drawBoil(now){
     // THUMB_SIZE -> dimensione piena) con tratteggiata. Gli altri cerchi non
     // sfumano: rimpiccioliscono tenendo colore e identità (iniziale / logo).
     const isSat = focusNode && n !== focusNode && focusT > 0.5; // rimpicciolito a satellite
-    const isSeed = focusNode && n !== focusNode && n !== hubNode; // tornato seme di hubNode
+    // tornato seme di hubNode (una categoria in focus). Con About in focus le categorie restano
+    // satelliti con l'iniziale: si toccano e portano al loro livello 2 (revisione del 30/09).
+    const isSeed = focusNode && n !== focusNode && n !== hubNode && focusNode !== hubNode;
     const isFocus = n === focusNode;
+    // passaggio diretto: il vecchio cerchio in focus ritira dentro di sé le thumb e la foto in lettura
+    const ritiro = cambio && n === cambio.vecchio;
+    if(ritiro) disegnaRitiro(n, now);
     // niente preview sui cerchi rimpiccioliti né sul logo del livello 0; al livello 1
-    // anche About ha il suo projectDot (il ritratto) in orbita come le categorie
-    const showProjects = (n !== hubNode || level !== 0) && vr >= R*0.5;
-    n.projectEls.forEach(el => { el.style.display = showProjects ? '' : 'none'; });
+    // anche About ha il suo projectDot (il ritratto) in orbita come le categorie. Il nuovo cerchio
+    // di un passaggio diretto le mostra da subito: gli escono dal centro mentre cresce.
+    const showProjects = !ritiro && (n !== hubNode || level !== 0) && (vr >= R*0.5 || (isFocus && n.daCentro));
+    if(!ritiro) n.projectEls.forEach(el => { el.style.display = showProjects ? '' : 'none'; });
     if(showProjects){
       const op = clamp(n.morphT, 0, 1);
       const ring = isFocus ? PROJECT_RING_R + (focusRingTarget - PROJECT_RING_R) * focusT : PROJECT_RING_R;
@@ -1199,7 +1437,9 @@ function drawBoil(now){
         const im = p.im;
         const full = Math.max(im.w, im.h);
         const dotSize = DOT_SIZE * IMG_BASE / IMG_BASE_DEFAULT;
-        const size = isFocus ? dotSize + (thumbSize(n) - dotSize) * focusT : dotSize;
+        const size = !isFocus ? dotSize
+                   : n.daCentro ? thumbSize(n) * focusT // passaggio diretto: crescono dal centro
+                   : dotSize + (thumbSize(n) - dotSize) * focusT;
         const k = size / full;
         const pw = im.w * k, ph = im.h * k;
         // tratteggiata dal bordo di F al bordo interno dell'immagine (solo livello 2)
@@ -1233,7 +1473,10 @@ function drawBoil(now){
     // Finché il bordo di hubNode è il tratto vivo p5 (livello 0 e passata di chiusura
     // in corso) il boil rough del bordo è spento: resta solo sul riempimento. Chiusa
     // la passata (scribbleClosed) il bordo passa al cerchio rough, come i categoryNode.
-    const fill = n === hubNode ? hexLerp(COLORS[state], DISC_FILL, logoOpacity) : COLORS[state];
+    // Passaggio diretto: il vecchio cerchio in focus passa dal corallo al suo colore mentre
+    // rimpicciolisce (prima saltava al viola al tocco); il nuovo è corallo da subito, come al clic.
+    const base = ritiro ? hexLerp(COLORS.selected, COLORS[state], focusT) : COLORS[state];
+    const fill = n === hubNode ? hexLerp(base, DISC_FILL, logoOpacity) : base;
     const stroke = (n === hubNode && logoOpacity > 0.01 && !scribbleClosed) ? 'none' : '#404040';
     // curveFitting 0.99 (default 0.95): con roughness 2.2 rough.js può variare ciascun
     // raggio dell'ellisse fino a ~±11% e il cerchio diventava ovale a ogni scatto; così
@@ -1243,28 +1486,58 @@ function drawBoil(now){
       roughness:2.2, bowing:3, curveFitting:0.99, seed: boilSeed + n.seedBase
     });
     boilLayer.appendChild(circleEl);
-    n.labelEl.style.fill = state === 'idle' ? '#ffffff' : '#1a1a1a';
     // da satellite l'etichetta si riduce all'iniziale della categoria e rimpicciolisce
     // col cerchio (About non ha etichetta: al suo posto resta il logo)
-    n.labelEl.textContent = isSat ? n.name[0] : n.name;
-    // decimi di px, non px interi: arrotondata, l'etichetta scalava a gradini mentre il cerchio
-    // rimpiccioliva
-    n.labelEl.style.fontSize = (labelSize * Math.min(1, n.scale * 1.6)).toFixed(1) + 'px';
-    // i semi non hanno etichetta (come al livello 0): svanisce mentre rimpicciolisce. Sui cerchi
-    // che diventano satelliti il nome lascia il posto all'iniziale a metà transizione: l'etichetta
-    // si spegne e si riaccende attorno a quel punto invece di cambiare testo di colpo.
-    const cambioNome = focusNode && n !== focusNode ? clamp(Math.abs(focusT - 0.5) * 5, 0, 1) : 1;
-    const txtOp = n === hubNode ? aboutLabelOpacity
-                                : clamp(n.morphT, 0, 1) * (isSeed ? 1 - focusT : 1) * cambioNome;
+    // "VJ" resta intero: una lettera sola non si riconoscerebbe
+    const iniziale = n.name.length > 2 ? n.name[0] : n.name;
+    let testo, txtOp, scura, icona;
+    if(cambio && n !== hubNode){
+      // passaggio diretto: ognuno passa dal ruolo di prima (cambio.ruoli) a quello nuovo. Se cambia,
+      // l'etichetta si spegne e si riaccende attorno a metà (come cambioNome), col testo nuovo
+      const da = cambio.ruoli.get(n), a = ruoloDi(n, focusNode), r = focusT < 0.5 ? da : a;
+      testo = r === 'focus' ? n.name : iniziale;
+      txtOp = clamp(n.morphT, 0, 1) * (r === 'seme' ? 0 : 1) * (da === a ? 1 : clamp(Math.abs(focusT - 0.5) * 5, 0, 1));
+      scura = r === 'focus' || state !== 'idle'; // scura sul corallo
+      icona = r === 'focus';
+    } else {
+      testo = isSat ? iniziale : n.name;
+      // i semi non hanno etichetta (come al livello 0): svanisce mentre rimpicciolisce. Sui cerchi
+      // che diventano satelliti il nome lascia il posto all'iniziale a metà transizione: l'etichetta
+      // si spegne e si riaccende attorno a quel punto invece di cambiare testo di colpo.
+      const cambioNome = focusNode && n !== focusNode ? clamp(Math.abs(focusT - 0.5) * 5, 0, 1) : 1;
+      txtOp = n === hubNode ? aboutLabelOpacity
+                            : clamp(n.morphT, 0, 1) * (isSeed ? 1 - focusT : 1) * cambioNome;
+      scura = state !== 'idle';
+      // About ha il "−" solo in focus (attivo) e, nel passaggio diretto, finché lascia il centro
+      icona = (n !== hubNode || n === focusNode || (ritiro && focusT < 0.5)) && !isSat
+              && !(cambio && n === focusNode && focusT < 0.5);
+    }
+    // Satellite o seme toccabile in hover (o col focus da tastiera): il nome per intero accanto al
+    // cerchio, a matita, invece che dentro (revisione dell'01/10)
+    const nomeFuori = !cambio && level === 2 && n !== focusNode && n.hovering && satelliteToccabile(n);
+    if(nomeFuori){
+      testo = n.name; txtOp = 1; icona = false;
+      n.labelEl.setAttribute('x', n.x + vr + 6);
+      n.labelEl.setAttribute('text-anchor', 'start');
+      n.labelEl.style.fill = '#404040';
+      n.labelEl.style.fontSize = (colonna ? 22 : 18) + 'px';
+    } else {
+      n.labelEl.setAttribute('text-anchor', 'middle');
+      n.labelEl.style.fill = scura ? '#1a1a1a' : '#ffffff';
+      // decimi di px, non px interi: arrotondata, l'etichetta scalava a gradini mentre il cerchio
+      // rimpiccioliva
+      n.labelEl.style.fontSize = (labelSize * Math.min(1, n.scale * 1.6)).toFixed(1) + 'px';
+    }
+    if(n.labelEl.textContent !== testo) n.labelEl.textContent = testo;
     n.labelEl.style.opacity = txtOp;
     // icona +/− in alto a destra dentro il cerchio (non su About, non sui satelliti:
     // non ci starebbe). In hover lampeggia alternando due colori.
-    if(txtOp > 0.02 && level !== 0 && n !== hubNode && !isSat){
+    if(txtOp > 0.02 && level !== 0 && icona){
       const s = vr * 0.16, ix = n.x + vr * 0.48, iy = n.y - vr * 0.48;
       const segs = [[ix - s, iy, ix + s, iy]];
       if(!nodeOpen(n)) segs.push([ix, iy - s, ix, iy + s]);
-      const blinkOn = state === 'hover' && !REDUCED && Math.floor(now / BLINK_MS) % 2 === 1;
-      const col = blinkOn ? ICON_BLINK : (state === 'idle' ? '#ffffff' : '#1a1a1a');
+      const blinkOn = state === 'hover' && !REDUCED && !pausa && Math.floor(now / BLINK_MS) % 2 === 1;
+      const col = blinkOn ? ICON_BLINK : (scura ? '#1a1a1a' : '#ffffff');
       segs.forEach(([x1, y1, x2, y2], k) => {
         const ic = rc.line(x1, y1, x2, y2, {
           stroke: col, strokeWidth: 2.5,
@@ -1282,7 +1555,8 @@ function drawBoil(now){
   // scorrimento. Nello scambio le disegna il ciclo delle thumb, per le due immagini in volo.
   // La cornice è sempre piena: prima sfumava con focusT e, al passaggio dalla copia SVG alla foto
   // HTML, calava di colpo al 87%.
-  if(focusNode && !sw && (intro || (focusDir === 1 && focusT > 0.02))){
+  // Con lo zoom aperto la cornice la disegna lo zoom (sopra il velo): qui niente, né tratteggiata.
+  if(focusNode && !sw && !zoom && (intro || (focusDir === 1 && focusT > 0.02))){
     let rect = null, m = 1;
     if(ir){ rect = ir.img; m = ir.m; }
     else {
@@ -1318,8 +1592,16 @@ function updateL1Links(now){
     // resta solo quello tra hubNode e il cerchio in focus. Quando è About stesso
     // il focusNode, le tre categorie orbitano da satelliti ma mantengono ognuna
     // la propria categoryLink (nessuna "sparisce" come nel caso di un focus categoria)
-    const fade = focusNode && focusNode !== hubNode && b !== focusNode;
-    const op = clamp(b.morphT, 0, 1) * (fade ? 1 - focusT : 1);
+    // Con About in focus le tratteggiate verso le categorie (ora satelliti navigabili) spariscono,
+    // sul desktop come nella colonna (revisione del 30/09)
+    const fade = focusNode && (focusNode === hubNode || b !== focusNode);
+    let op = clamp(b.morphT, 0, 1) * (fade ? 1 - focusT : 1);
+    // passaggio diretto: si vede solo la tratteggiata verso la categoria in focus. Passa da com'era
+    // col vecchio cerchio a come sarà col nuovo, con lo stesso avanzamento dei cerchi
+    if(cambio){
+      const vis = F => F && F !== hubNode && b === F ? 1 : 0;
+      op = clamp(b.morphT, 0, 1) * (vis(cambio.vecchio) + (vis(focusNode) - vis(cambio.vecchio)) * focusT);
+    }
     getPaths(el).forEach(pp => { pp.style.strokeDasharray = '9 7'; pp.style.opacity = op; });
     l1LinkLayer.appendChild(el);
   });
@@ -1338,6 +1620,7 @@ function updateLogo(now){
 
 function render(now){
   aggiornaViewBox();
+  aspettoAbout();
   NODES.forEach(n => {
     n.labelEl.setAttribute('x', n.x);
     n.labelEl.setAttribute('y', n.y + 6);
@@ -1346,13 +1629,18 @@ function render(now){
     n.hitEl.setAttribute('cy', n.y);
     let hr;
     if(level === 0) hr = n === hubNode ? R * hubNode.scale + 8 : 0;
-    else if(focusNode) hr = n === focusNode ? R * n.scale + 8 : 0; // in focus si clicca solo F
+    // in focus si clicca F (chiude) e i satelliti navigabili (portano al loro livello 2): nella
+    // colonna il loro cerchio di tocco arriva almeno a 44px
+    else if(focusNode) hr = n === focusNode ? R * n.scale + 8
+                          : satelliteToccabile(n) ? Math.max(R * n.scale + 8, colonna ? TOCCO_MIN_COLONNA : TOCCO_MIN) : 0;
     else hr = R + 8;
     n.hitEl.setAttribute('r', hr);
   });
   drawBoil(now);
   updateL1Links(now);
   updateLogo(now);
+  disegnaCta(now);
+  disegnaZoom(now);
   // pannello di lettura: c'è per tutto il livello 2. Non sfuma più con focusT: il testo entra ed
   // esce con .swapping, e il media non deve mai essere trasparente (vedi sotto).
   readPanel.style.display = focusNode ? '' : 'none';
@@ -1365,11 +1653,11 @@ function render(now){
   const media = readMedia();
   if(media.style.visibility !== vis) media.style.visibility = vis;
   // PROVA video: il loop gira solo mentre la lettura è a video e ferma; parte dal primo
-  // fotogramma, identico alla copertina in volo. Con "riduci movimento" non parte mai.
+  // fotogramma, identico alla copertina in volo. Con "riduci movimento" non parte mai, in pausa si ferma.
   if(readVideo){
     const videoVisibile = readPanel.style.display !== 'none' && !inVolo;
-    if(videoVisibile && readVideo.paused && !REDUCED) readVideo.play().catch(() => {});
-    else if(!videoVisibile && !readVideo.paused) readVideo.pause();
+    if(videoVisibile && readVideo.paused && !REDUCED && !pausa) readVideo.play().catch(() => {});
+    else if((!videoVisibile || pausa) && !readVideo.paused) readVideo.pause();
   }
 }
 
@@ -1381,12 +1669,13 @@ function frame(now){
   if(readSwap && now - readSwap.start >= SWAP_MS) finishSwap();
   // la FORMA del tratto a mano cambia a 14 fps (boilSeed); le POSIZIONI si
   // aggiornano a ogni fotogramma: stesso seed = stesso tratto, solo spostato,
-  // quindi il tremolio resta quello voluto e i movimenti sono fluidi
-  if(now - lastDraw >= ms){ boilTick++; boilSeed = seedSparso(boilTick); lastDraw = now; }
-  if(now - lastText >= textMs){ jitterLabels(); lastText = now; }
+  // quindi il tremolio resta quello voluto e i movimenti sono fluidi. In pausa tratti,
+  // etichette e logo restano fermi; il loop gira comunque per le transizioni dei clic.
+  if(!pausa && now - lastDraw >= ms){ boilTick++; boilSeed = seedSparso(boilTick); lastDraw = now; }
+  if(!pausa && now - lastText >= textMs){ jitterLabels(); lastText = now; }
   render(now);
   // playback gif ricronometrato: avanza il frame solo mentre il logo è visibile
-  if(logoOpacity > 0.01 && now - lastGif >= LOGO_FRAME_MS / gifSpeed){
+  if(!pausa && logoOpacity > 0.01 && now - lastGif >= LOGO_FRAME_MS / gifSpeed){
     gifIdx = (gifIdx + 1) % LOGO_FRAMES.length;
     logoImg.setAttribute('href', LOGO_FRAMES[gifIdx]);
     lastGif = now;
@@ -1401,7 +1690,10 @@ NODES.forEach(n => {
   hit.setAttribute('fill', 'transparent');
   hit.setAttribute('style', `cursor:${n === hubNode ? 'pointer' : 'default'};pointer-events:all;touch-action:none`);
   hit.addEventListener('pointerenter', e => {
-    if(level !== 1) return;
+    // al livello 1 tutti i cerchi, al livello 2 i satelliti navigabili si accendono come in hover
+    if(level !== 1 && !satelliteToccabile(n)) return;
+    // l'hover non chiude l'invito: dopo il clic sul logo il puntatore resta fermo sopra About, e
+    // l'invito se ne andrebbe prima di comparire. Lo chiudono clic, trascinamento e tastiera.
     if(e.pointerType === 'mouse' || e.pointerType === 'pen'){ n.hovering = true; sync(n); }
   });
   hit.addEventListener('pointerleave', e => {
@@ -1409,6 +1701,7 @@ NODES.forEach(n => {
   });
   hit.addEventListener('pointerdown', e => {
     if(level !== 1) return; // al livello 0: nessun drag, solo il click d'ingresso
+    chiudiCta(1);
     if(e.pointerType === 'mouse' && e.button !== 0) return;
     const p = toSvg(e);
     dragNode = n;
@@ -1418,7 +1711,11 @@ NODES.forEach(n => {
   hit.addEventListener('click', () => {
     if(level === 0){ if(n === hubNode) enterLevel1(); return; }
     if(justDragged && performance.now() - justDragged < 250) return;
-    if(level === 2){ if(n === focusNode) chiediChiusura(); return; }
+    if(level === 2){
+      if(n === focusNode) alternaLettura();
+      else if(satelliteDaAprire(n)) chiediApri(n); // satellite: porta al suo livello 2
+      return;
+    }
     enterLevel2(n); // qualunque cerchio, About incluso: si entra nel livello lettura
   });
   // PROVA accessibilità: il cerchio è un pulsante anche da tastiera. Invio/Spazio fanno
@@ -1429,29 +1726,47 @@ NODES.forEach(n => {
     e.preventDefault(); // Spazio non deve scorrere la pagina
     hit.dispatchEvent(new MouseEvent('click'));
   });
-  hit.addEventListener('focus', () => { if(level === 1){ n.hovering = true; sync(n); } });
+  hit.addEventListener('focus', () => {
+    if(level === 1 || satelliteToccabile(n)){ n.hovering = true; sync(n); }
+    if(level === 1) chiudiCta(1);
+  });
   hit.addEventListener('blur', () => { n.hovering = false; sync(n); });
   hitLayer.appendChild(hit);
   n.hitEl = hit;
 });
 svg.appendChild(hitLayer);
 
+// Satelliti e semi che portano al loro livello 2 (revisioni del 30/09 e dell'01/10): al livello 2
+// ogni cerchio che non è in focus si tocca (cambiaFocus). "Toccabile" = a transizione finita, per
+// clic e hover; durante un passaggio diretto i tocchi vanno in coda.
+function satelliteDaAprire(n){
+  // revisione dell'01/10: anche i semi (le altre categorie attorno ad About satellite) si toccano
+  return level === 2 && !!focusNode && n !== focusNode;
+}
+function satelliteToccabile(n){
+  return satelliteDaAprire(n) && focusDir === 1 && focusT > 0.9 && !cambio;
+}
+
 // PROVA accessibilità: quali cerchi si raggiungono col Tab e cosa annunciano, per livello.
-// Livello 0: solo il logo. Livello 1: tutti. Livello 2: solo il cerchio in focus, che chiude.
+// Livello 0: solo il logo. Livello 1: tutti. Livello 2: il cerchio in focus, che chiude, e i
+// satelliti navigabili, che aprono.
 function aggiornaTastiera(){
   NODES.forEach(n => {
-    const attivo = level === 1 || (level === 0 && n === hubNode) || (level === 2 && n === focusNode);
+    const attivo = level === 1 || (level === 0 && n === hubNode) || (level === 2 && n === focusNode)
+                   || satelliteDaAprire(n);
     n.hitEl.setAttribute('tabindex', attivo ? '0' : '-1');
     n.hitEl.setAttribute('aria-hidden', attivo ? 'false' : 'true');
     n.hitEl.setAttribute('aria-label',
-      level === 0 ? 'Entra in Juga Space' :
-      level === 2 ? `Chiudi ${n.name} e torna alla mappa` : `Apri ${n.name}`);
+      level === 0 ? 'Enter Juga Space' :
+      level === 2 && n === focusNode ? `Close ${n.name} and go back to the map` : `Open ${n.name}`);
   });
 }
 aggiornaTastiera();
-// Esc chiude la lettura, come il clic sul cerchio in focus
+// Esc chiude lo zoom se è aperto, altrimenti la lettura (come il clic sul cerchio in focus)
 window.addEventListener('keydown', e => {
-  if(e.key === 'Escape' && level === 2) chiediChiusura();
+  if(e.key !== 'Escape') return;
+  if(zoom){ chiudiZoom(); return; }
+  if(level === 2) chiudiLettura();
 });
 
 function enterLevel1(){
@@ -1471,6 +1786,9 @@ function enterLevel1(){
   });
   growStart = performance.now();
   scribbleClose(); // il tratto vivo del bordo fa un'unica passata, chiude il cerchio, poi subentra il boil rough
+  // l'invito del livello 0 se ne va; quello del livello 1 aspetta che la costellazione sia aperta
+  chiudiCta(0);
+  programmaCta(1, GROW_MS + CTA_ATTESA);
   if(REDUCED){
     growStart -= GROW_MS + 100; // salto allo stato finale
     updateLevel0(performance.now());
@@ -1483,6 +1801,8 @@ function enterLevel2(n){
   level = 2;
   pending = null;
   focusNode = n; focusDir = 1; focusStart = performance.now();
+  segnaLettura(n); // una voce nella cronologia: il gesto indietro chiude la lettura
+  chiudiCta(1);
   // colonna: le altre thumb nei posti attorno al cerchio, in ordine; la prima non ne ha uno
   n.ordine = n.images.map((_, i) => i).filter(i => i !== 0);
   n.postoLettura = n.ordine.length;
@@ -1504,14 +1824,15 @@ function enterLevel2(n){
   // About sull'anello lo fa angoloThumb (k thumb + About su k+1 posti). Prima qui si
   // riscrivevano gli angoli base su k+1 posti, e tornati al livello 1 i dot restavano
   // sbilanciati, con un buco dove al livello 2 stava About.
-  NODES.forEach(o => { o.pinned = true; o.hovering = false; o.vx = 0; o.vy = 0; });
+  // dal livello 1 tutti partono da scala 1 (sc0: la scala di partenza di updateFocus)
+  NODES.forEach(o => { o.pinned = true; o.hovering = false; o.vx = 0; o.vy = 0; o.sc0 = 1; });
   // scarto tra posizione reale e ancora fluttuante al clic: updateFocus parte da qui (niente salto)
   // e ci torna a chiusura finita, dove la fisica lo riassorbe con le sue molle
   NODES.forEach(o => {
     o.dx0 = o.x - (o.tx !== undefined ? o.tx : o.baseX);
     o.dy0 = o.y - (o.ty !== undefined ? o.ty : o.baseY);
   });
-  NODES.forEach(o => o.hitEl.style.cursor = (o === n ? 'pointer' : 'default'));
+  NODES.forEach(o => o.hitEl.style.cursor = (o === n || satelliteDaAprire(o) ? 'pointer' : 'default'));
   if(REDUCED){
     focusStart -= GROW_MS + 100; // salto allo stato finale
     finishIntro();               // niente viaggio/apertura: pannello già formato
@@ -1679,6 +2000,13 @@ new p5(p => {
         const cullWin = 2*Math.PI * (1 + (VIS_LOOPS - 1) * (1 - easeOutCubic(g)));
         while(pts.length && pts[0].a < target - cullWin) pts.shift();
         if(g >= 1){ closing = false; closed = true; closeFadeStart = performance.now(); scribbleClosed = true; }
+      } else if(pausa){
+        // in pausa la penna si ferma. Se non ha ancora tracciato nulla (pausa ricordata dalla visita
+        // precedente) il bordo parte già disegnato, come con "riduci movimento"
+        if(!pts.length){
+          for(let a = startA; a <= startA + VIS_LOOPS*2*Math.PI; a += STEP_A) pts.push(unitPoint(a));
+          head = pts[pts.length-1].a;
+        }
       } else {
         head += PEN_SPEED * Math.min(p.deltaTime, 100) / 1000; // cap: niente balzi al rientro dal tab
         while((pts.length ? pts[pts.length-1].a : -Infinity) < head)
@@ -1692,18 +2020,292 @@ new p5(p => {
   };
 });
 
+// --- invito a mano (CTA), livelli 0 e 1 (revisione del 30/09) ---------------------------------------
+// Una nota a matita con una freccia disegnata, come sugli appunti: al livello 0 "open me" verso il
+// logo, al livello 1 "open a circle" verso la categoria in alto, che la freccia segue mentre galleggia.
+// Compare dopo CTA_ATTESA senza interazioni: prima il testo, poi la freccia che si disegna. Sparisce
+// alla prima interazione e non torna più. Inchiostro in multiply come il resto della scena; nascosta al
+// lettore di schermo, perché i cerchi hanno già un nome. Senza animazione con "riduci movimento" o in pausa.
+const CTA_ATTESA = 2500, CTA_TESTO_MS = 350, CTA_FRECCIA_MS = 650, CTA_VIA_MS = 250;
+const CTA_CORPO = 26, CTA_CORPO_COLONNA = 28; // corpo del testo, in unità della scena
+const ctaLayer = mkLayer();
+ctaLayer.setAttribute('aria-hidden', 'true');
+const ctaTesto = document.createElementNS(svgNS, 'text');
+let cta = null;                          // { livello, t0, via }: quella visibile adesso
+const ctaFatta = { 0: false, 1: false }; // già vista o superata: non torna
+let ctaTimer = null;
+function programmaCta(livello, attesa){
+  clearTimeout(ctaTimer);
+  if(ctaFatta[livello]) return;
+  ctaTimer = setTimeout(() => {
+    if(level !== livello || focusNode || ctaFatta[livello]) return;
+    cta = { livello, t0: performance.now(), via: 0 };
+    if(REDUCED) render(performance.now());
+  }, attesa);
+}
+function chiudiCta(livello){
+  if(ctaFatta[livello]) return;
+  ctaFatta[livello] = true;
+  clearTimeout(ctaTimer);
+  if(cta && cta.livello === livello && !cta.via) cta.via = performance.now();
+  if(REDUCED && cta){ cta = null; render(performance.now()); }
+}
+// punto di controllo di una curva s -> e piegata di "piega" unità sulla perpendicolare
+function piegaCurva(s, e, piega){
+  const dx = e.x - s.x, dy = e.y - s.y, d = Math.hypot(dx, dy) || 1;
+  return { x: (s.x + e.x) / 2 - dy / d * piega, y: (s.y + e.y) / 2 + dx / d * piega };
+}
+// dove sta la nota (testo) e da dove a dove va la freccia (s -> e), per livello e impaginazione
+function geometriaCta(livello){
+  if(livello === 0){
+    const n = hubNode, vr = R * n.scale; // la punta resta fuori dall'anello dei semi (vr + 28)
+    if(colonna){ // sotto il logo, al centro
+      const y = n.y + vr + 118;
+      return { x: n.x, y, ancora: 'middle', rot: -3,
+               s: { x: n.x + 30, y: y - 28 }, e: { x: n.x + 12, y: n.y + vr + 38 }, piega: -18 };
+    }
+    const a = 0.72; // in basso a destra del logo
+    return { x: n.x + vr + 74, y: n.y + vr + 70, ancora: 'start', rot: -4,
+             s: { x: n.x + vr + 66, y: n.y + vr + 50 },
+             e: { x: n.x + (vr + 44) * Math.cos(a), y: n.y + (vr + 44) * Math.sin(a) }, piega: 22 };
+  }
+  const n = categoryNodes[0], vr = R * n.scale; // la categoria in alto
+  if(colonna) return { x: n.x + 58, y: n.y + 104, ancora: 'start', rot: -4,
+                       s: { x: n.x + 70, y: n.y + 80 }, e: { x: n.x + vr * 0.8 + 8, y: n.y + vr * 0.8 + 8 }, piega: 16 };
+  return { x: n.x + 150, y: n.y + 36, ancora: 'start', rot: -4,
+           s: { x: n.x + 144, y: n.y + 14 }, e: { x: n.x + vr + 14, y: n.y - 8 }, piega: 20 };
+}
+// disegna solo una parte (0..1) dei tratti di un gruppo rough, dall'inizio: la freccia "si disegna"
+function tracciaParziale(g, parte){
+  getPaths(g).forEach(p => {
+    const L = p.getTotalLength();
+    p.style.strokeDasharray = `${L} ${L}`;
+    p.style.strokeDashoffset = L * (1 - parte);
+  });
+}
+function disegnaCta(now){
+  ctaLayer.replaceChildren();
+  if(!cta) return;
+  if(cta.livello !== level || focusNode){ cta = null; return; }
+  const anima = !REDUCED && !pausa;
+  const e = now - cta.t0;
+  let op = anima ? clamp(e / CTA_TESTO_MS, 0, 1) : 1;
+  const traccia = anima ? easeOutCubic(clamp((e - CTA_TESTO_MS * 0.6) / CTA_FRECCIA_MS, 0, 1)) : 1;
+  if(cta.via){
+    const v = anima ? clamp((now - cta.via) / CTA_VIA_MS, 0, 1) : 1;
+    if(v >= 1){ cta = null; return; }
+    op *= 1 - v;
+  }
+  const g = geometriaCta(cta.livello);
+  ctaTesto.textContent = cta.livello === 0 ? 'open me' : 'open a circle';
+  ctaTesto.setAttribute('x', g.x);
+  ctaTesto.setAttribute('y', g.y);
+  ctaTesto.setAttribute('text-anchor', g.ancora);
+  ctaTesto.setAttribute('transform', `rotate(${g.rot} ${g.x} ${g.y})`);
+  ctaTesto.style.font = `${colonna ? CTA_CORPO_COLONNA : CTA_CORPO}px "Myfont2", system-ui, sans-serif`;
+  ctaTesto.style.fill = '#404040';
+  ctaTesto.style.opacity = op;
+  ctaLayer.appendChild(ctaTesto);
+  if(traccia <= 0) return;
+  // asta: curva quadratica campionata, tratto rough che vibra col resto (boilSeed); punta a due tratti
+  const c = piegaCurva(g.s, g.e, g.piega);
+  const punti = [];
+  for(let k = 0; k <= 10; k++){
+    const t = k / 10, u = 1 - t;
+    punti.push([u*u*g.s.x + 2*u*t*c.x + t*t*g.e.x, u*u*g.s.y + 2*u*t*c.y + t*t*g.e.y]);
+  }
+  const tratto = { stroke:'#404040', strokeWidth:2, roughness:1.1, bowing:1, disableMultiStroke:true };
+  const asta = rc.curve(punti, { ...tratto, seed: boilSeed + 401 });
+  asta.style.opacity = op;
+  ctaLayer.appendChild(asta);
+  tracciaParziale(asta, clamp(traccia / 0.8, 0, 1));
+  const punta = clamp((traccia - 0.8) / 0.2, 0, 1);
+  if(punta <= 0) return;
+  const ang = Math.atan2(g.e.y - c.y, g.e.x - c.x), L = colonna ? 16 : 13;
+  [-0.5, 0.5].forEach((d, k) => {
+    const a = ang + Math.PI + d;
+    const ln = rc.line(g.e.x, g.e.y, g.e.x + L * Math.cos(a), g.e.y + L * Math.sin(a), { ...tratto, seed: boilSeed + 402 + k });
+    ln.style.opacity = op;
+    ctaLayer.appendChild(ln);
+    tracciaParziale(ln, punta);
+  });
+}
+
+// --- zoom sul media in lettura (revisione del 30/09) ------------------------------------------------
+// Tocco o clic sul video (o sull'immagine) in lettura: il media vola al centro della finestra, grande
+// quanto ci sta, sopra un velo color carta che copre il resto (#zoom). Si muove il media stesso con un
+// transform: resta al suo posto nel flusso (sotto il velo non salta niente) e il video non si ferma.
+// Stessa curva e durata dello scambio tra thumb. La cornice a mano la disegna disegnaZoom sopra il velo
+// e vibra con gli altri tratti; parte dalla misura della cornice in lettura, così il passaggio non si
+// vede. Si chiude con un tocco ovunque, con la ×, con Esc o col gesto indietro (voce { zoom }).
+const ZOOM_MS = SWAP_MS;
+const ZOOM_EASE = 'cubic-bezier(.65, 0, .35, 1)'; // ease-in-out cubica, come easeInOutCubic
+const ZOOM_PAD = 14; // margine della cornice attorno al media ingrandito, in px
+const zoomEl = document.getElementById('zoom');
+const zoomVelo = document.getElementById('zoom-velo');
+const zoomSegni = document.getElementById('zoom-segni');
+const zoomChiudi = document.getElementById('zoom-chiudi');
+const rcZoom = rough.svg(zoomSegni);
+let zoom = null; // { el, fine, anim, t0, chiusura }
+// rettangolo d'arrivo in px: grande quanto ci sta, centrato, con lo spazio per la × sopra
+function rettangoloZoom(el){
+  const vw = innerWidth, vh = innerHeight;
+  const g = clamp(Math.min(vw, vh) * 0.04, 12, 48), sopra = 48;
+  const ratio = IMG_RATIO[fileInLettura] || el.offsetWidth / el.offsetHeight;
+  let w = Math.min(vw - 2*g, (vh - 2*g - sopra) * ratio);
+  const nat = el.videoWidth || el.naturalWidth || 0;
+  if(nat) w = Math.min(w, nat * 1.75); // oltre, i video a 720px si sgranano troppo
+  const h = w / ratio;
+  return { x: (vw - w) / 2, y: (vh - h + sopra) / 2, w };
+}
+// transform che porta il media dal suo posto al rettangolo d'arrivo (misurato senza transform)
+function trasformaZoom(el){
+  const r0 = el.getBoundingClientRect(), r1 = rettangoloZoom(el);
+  return `translate(${r1.x - r0.left}px, ${r1.y - r0.top}px) scale(${r1.w / r0.width})`;
+}
+function apriZoom(daStoria){
+  if(zoom || level !== 2 || focusDir !== 1 || occupato()) return;
+  const el = readMedia();
+  if(el.getBoundingClientRect().width < 4) return;
+  const fine = trasformaZoom(el);
+  zoom = { el, fine, t0: performance.now(), chiusura: false };
+  el.classList.add('media-zoom');
+  zoomEl.hidden = false;
+  zoomEl.setAttribute('aria-label', `${READ_CONTENT[fileInLettura].title}, enlarged`);
+  const dur = REDUCED ? 0 : ZOOM_MS;
+  zoom.anim = el.animate([{ transform: 'none' }, { transform: fine }],
+                         { duration: dur, easing: ZOOM_EASE, fill: 'forwards' });
+  zoomVelo.animate([{ opacity: 0 }, { opacity: 1 }],
+                   { duration: REDUCED ? 120 : ZOOM_MS * 0.6, easing: 'ease-out', fill: 'forwards' });
+  zoomChiudi.animate([{ opacity: 0 }, { opacity: 1 }],
+                     { duration: 200, delay: REDUCED ? 0 : ZOOM_MS - 120, fill: 'both' });
+  if(!daStoria) history.pushState({ ...(history.state || {}), zoom: true }, '');
+  zoomChiudi.focus({ preventScroll: true });
+  render(performance.now());
+}
+function chiudiZoom(daStoria){
+  if(!zoom || zoom.chiusura) return;
+  const z = zoom;
+  z.chiusura = true;
+  z.t0 = performance.now();
+  // dall'interfaccia si toglie anche la voce dello zoom: il popstate lo trova già in chiusura
+  if(!daStoria && history.state && history.state.zoom) history.back();
+  const dur = REDUCED ? 0 : ZOOM_MS;
+  z.anim.cancel();
+  const via = z.el.animate([{ transform: z.fine }, { transform: 'none' }], { duration: dur, easing: ZOOM_EASE });
+  zoomVelo.animate([{ opacity: 1 }, { opacity: 0 }],
+                   { duration: REDUCED ? 120 : ZOOM_MS * 0.6, delay: REDUCED ? 0 : ZOOM_MS * 0.4, easing: 'ease-in', fill: 'forwards' });
+  zoomChiudi.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'forwards' });
+  via.finished.then(() => {
+    z.el.classList.remove('media-zoom');
+    zoomEl.hidden = true;
+    [zoomVelo, zoomChiudi].forEach(e => e.getAnimations().forEach(a => a.cancel()));
+    zoomSegni.replaceChildren();
+    if(zoom === z) zoom = null;
+    z.el.focus({ preventScroll: true }); // il focus torna al media da cui era partito
+    render(performance.now());
+  });
+}
+// finestra ridimensionata a zoom aperto: il media resta grande e centrato nella finestra nuova
+function riallineaZoom(){
+  zoom.anim.cancel(); // si misura senza transform
+  zoom.fine = trasformaZoom(zoom.el);
+  zoom.anim = zoom.el.animate([{ transform: zoom.fine }, { transform: zoom.fine }], { duration: 0, fill: 'forwards' });
+  zoom.t0 = performance.now() - ZOOM_MS; // cornice già alla misura piena
+}
+function alternaZoom(){ if(zoom) chiudiZoom(); else apriZoom(); }
+function tastoMedia(e){
+  if(e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault(); // Spazio non deve scorrere la pagina
+  alternaZoom();
+}
+// cornice a mano e × seguono il media mentre vola: la cornice passa da quella della lettura (margine
+// e tratto della scena, in px) a quella dello zoom
+function disegnaZoom(now){
+  if(!zoom) return;
+  const r = zoom.el.getBoundingClientRect(); // col transform in corso
+  const e = REDUCED ? 1 : clamp((now - zoom.t0) / ZOOM_MS, 0, 1);
+  const p = zoom.chiusura ? 1 - easeInOutCubic(e) : easeInOutCubic(e);
+  const k = svg.getBoundingClientRect().width / W; // px per unità della scena
+  const pad = PAD_LETTURA * k + (ZOOM_PAD - PAD_LETTURA * k) * p;
+  const cornice = rcZoom.rectangle(r.left - pad, r.top - pad, r.width + 2*pad, r.height + 2*pad, {
+    stroke:'#404040', strokeWidth: 1.5 * k + (2 - 1.5 * k) * p, roughness:1.6, bowing:1.5,
+    seed: boilSeed + 7, disableMultiStroke: true
+  });
+  zoomSegni.replaceChildren(cornice);
+  // la × sopra l'angolo in alto a destra della cornice, sempre dentro la finestra (col suo contorno di focus)
+  zoomChiudi.style.left = Math.min(r.right + pad - 40, innerWidth - 52) + 'px';
+  zoomChiudi.style.top = Math.max(8, r.top - pad - 46) + 'px';
+}
+readImg.addEventListener('click', alternaZoom);
+readImg.addEventListener('keydown', tastoMedia);
+zoomEl.addEventListener('click', () => chiudiZoom()); // velo e ×: un tocco ovunque chiude
+// a zoom aperto la pagina sotto non scorre, e il Tab resta sulla ×
+addEventListener('wheel', e => { if(zoom) e.preventDefault(); }, { passive: false });
+addEventListener('touchmove', e => { if(zoom) e.preventDefault(); }, { passive: false });
+addEventListener('keydown', e => {
+  if(!zoom) return;
+  if(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) e.preventDefault();
+  if(e.key === 'Tab'){ e.preventDefault(); zoomChiudi.focus({ preventScroll: true }); }
+});
+
+// --- cronologia: popstate --------------------------------------------------------------------------
+// Voci: base -> { lettura } -> { lettura, zoom }. Indietro chiude la voce corrente; avanti la riapre.
+addEventListener('popstate', e => {
+  const st = e.state || {};
+  if(zoom && !st.zoom){ chiudiZoom(true); return; }
+  if(st.zoom && !zoom && level === 2 && focusDir === 1 && !occupato()){ apriZoom(true); return; }
+  if(level === 2 && focusDir === 1 && !st.lettura){ chiediChiusura(); return; }
+  if(st.lettura && level === 1 && !focusNode){
+    const n = NODES.find(o => o.id === st.lettura);
+    if(n) enterLevel2(n);
+  }
+});
+// dopo un ricaricamento la voce di una lettura resterebbe: si riparte sempre dalla voce base
+if(history.state && (history.state.lettura || history.state.zoom)) history.replaceState(null, '');
+
+// uscita visibile dal livello 2: "← back to the map", in fondo alla lettura
+document.getElementById('read-back').addEventListener('click', chiudiLettura);
+
+// --- pausa: il pulsante (P2.8) ----------------------------------------------------------------------
+// Icone di Giulia (icone/pausa.png, icone/play.png). Ferma il movimento continuo tramite l'orologio
+// amb() e i video (render); la scelta resta nel browser. Con "riduci movimento" non c'è niente da
+// fermare e il pulsante resta nascosto.
+const pausaBtn = document.getElementById('pausa');
+const pausaIcona = pausaBtn.querySelector('img');
+function impostaPausa(v){
+  if(v === pausa) return;
+  const now = performance.now();
+  pausa = v;
+  if(v) pausaDa = now;
+  else { pausaTot += now - pausaDa; pausaDa = null; }
+  pausaIcona.src = v ? './icone/play.png' : './icone/pausa.png';
+  pausaBtn.setAttribute('aria-label', v ? 'Play animations' : 'Pause animations');
+  try { localStorage.setItem('juga-pausa', v ? '1' : '0'); } catch(e) {}
+  render(now);
+}
+let pausaSalvata = false; // si applica all'avvio, dopo il primo disegno (vedi in fondo)
+if(!REDUCED){
+  new Image().src = './icone/play.png'; // precaricata: al primo clic l'icona cambia senza vuoti
+  pausaBtn.hidden = false;
+  pausaBtn.addEventListener('click', () => impostaPausa(!pausa));
+  try { pausaSalvata = localStorage.getItem('juga-pausa') === '1'; } catch(e) {}
+}
+
 // --- cambio di finestra / d'impaginazione -----------------------------------
 // Nuova geometria: al livello 0 e 1 i nodi saltano alle nuove posizioni base (un volo attraverso lo
 // schermo non avrebbe senso); al livello 2 le posizioni le ricalcola updateFocus e basta
-// ridimensionare il media.
+// ridimensionare il media. Lo zoom aperto si riallinea alla finestra nuova.
 function suCambioFinestra(forza){
-  if(!calcolaGeometria(forza === true)) return;
-  if(level < 2 && !focusNode) NODES.forEach(n => {
-    if(n.pinned && n !== hubNode) return; // semi del livello 0: li pilota updateLevel0
-    n.x = n.baseX; n.y = n.baseY; n.vx = 0; n.vy = 0;
-  });
-  dimensionaMedia();
-  if(level === 0) updateLevel0(performance.now());
+  if(calcolaGeometria(forza === true)){
+    if(level < 2 && !focusNode) NODES.forEach(n => {
+      if(n.pinned && n !== hubNode) return; // semi del livello 0: li pilota updateLevel0
+      n.x = n.baseX; n.y = n.baseY; n.vx = 0; n.vy = 0;
+    });
+    dimensionaMedia();
+    if(level === 0) updateLevel0(performance.now());
+  }
+  if(zoom && !zoom.chiusura) riallineaZoom();
   render(performance.now());
 }
 addEventListener('resize', suCambioFinestra);
@@ -1717,4 +2319,6 @@ layoutProjectSlots();
 updateLevel0(performance.now()); // primo paint già coi mini-satelliti sull'anello
 render(performance.now());
 jitterLabels();
+if(pausaSalvata) impostaPausa(true);
+programmaCta(0, CTA_ATTESA);
 if(!REDUCED) requestAnimationFrame(frame);

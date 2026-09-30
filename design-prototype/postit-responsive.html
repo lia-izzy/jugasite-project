@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Juga Space</title>
@@ -9,9 +9,11 @@
      livello 2 come colonna che scorre. Il punto di rottura è lo stesso in CSS e in postit-responsive.js
      (MQ_COLONNA): vanno cambiati insieme. -->
 <style>
+/* Handbold di Giulia al posto del Myfont (revisione del 30/09): firma, etichette, titolo in lettura.
+   Copia con lo spazio corretto (era largo 10/1000 e le parole si attaccavano). */
 @font-face {
-  font-family: 'Myfont';
-  src: url('../app/public/fonts/Myfont.ttf') format('truetype');
+  font-family: 'Handbold';
+  src: url('./fonts/Handbold.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
 }
@@ -66,13 +68,13 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 #page-signature, #page-contact, #page-copyright { z-index: 1; pointer-events: none }
 #page-contact a { pointer-events: auto }
 #page-signature { position: absolute; top: 4.1%; left: 10.6%; line-height: 1.2; mix-blend-mode: multiply; user-select: none; margin: 0; font-weight: normal }
-.firma-nome { display: block; font-family: 'Myfont', cursive; font-size: clamp(20px, calc(var(--sw) * .026), 32px); color: #F2333D }
-.firma-sito { display: block; font-family: 'Myfont', cursive; font-size: clamp(16px, calc(var(--sw) * .0195), 24px); color: #404040 }
+.firma-nome { display: block; font-family: 'Handbold', cursive; font-size: clamp(20px, calc(var(--sw) * .026), 32px); color: #F2333D }
+.firma-sito { display: block; font-family: 'Handbold', cursive; font-size: clamp(16px, calc(var(--sw) * .0195), 24px); color: #404040 }
 #page-contact { position: absolute; top: 4.1%; right: 12%; text-align: right; mix-blend-mode: multiply }
 /* P2.7: l'email pesa meno della firma (era 32px come il nome) */
 #page-contact a { font-family: 'Myfont2', system-ui, sans-serif; font-size: clamp(16px, calc(var(--sw) * .0195), 24px); color: #6155F5; text-decoration: none }
-/* busta al posto dell'indirizzo: solo nella colonna */
-.mail-icona { display: none; width: 36px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round }
+/* busta disegnata da Giulia (icone/mail.png) al posto dell'indirizzo: solo nella colonna */
+.mail-icona { display: none; width: 40px; height: auto }
 #page-copyright { position: absolute; top: 88.6%; left: 50%; transform: translate(-50%, -50%); white-space: nowrap; margin: 0;
   mix-blend-mode: multiply; font-family: 'Myfont2', system-ui, sans-serif; font-size: clamp(13px, calc(var(--sw) * .0146), 18px); color: #404040; opacity: .9 }
 
@@ -83,20 +85,25 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 /* il testo sfuma; il media no: lo nasconde e lo mostra il JS (render), nello stesso fotogramma in
    cui la sua copia SVG in volo arriva o parte */
 #read-panel.swapping > :not(#read-img, .read-video) { opacity: 0 }
-/* immagine/video in lettura: la larghezza la imposta setPanel; a colori pieni, niente multiply */
-#read-img, .read-video { position: absolute; left: 35%; top: 22%; width: 25.875%; display: block }
+/* immagine/video in lettura: al centro del riquadro, in orizzontale e in verticale. Posizione e
+   larghezza le imposta dimensionaMedia (PANEL in postit-responsive.js); a colori pieni, niente multiply */
+#read-img, .read-video { position: absolute; left: 37.083%; top: 35.1%; width: 25.833%; display: block }
 .read-video { object-fit: cover }
-/* colonna titolo -> meta -> post-it: il post-it parte sempre sotto l'ultima riga del meta */
-#read-head { position: absolute; left: 63.3%; top: 11.5%; width: 32%; display: flex; flex-direction: column; align-items: flex-start; pointer-events: none }
+/* colonna titolo -> meta -> post-it: il post-it parte sempre sotto l'ultima riga del meta. Alta quanto
+   il riquadro e centrata in verticale: il blocco di testo sta sullo stesso asse della foto e del
+   cerchio in focus, qualunque sia la sua altezza. Niente transform per centrarla: farebbe della
+   colonna un gruppo isolato e titolo e meta in multiply non vedrebbero più la carta. */
+#read-head { position: absolute; left: 66%; top: 0; height: 100%; width: 29%; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; pointer-events: none }
 #read-title { margin: 0 0 0 4.375%; mix-blend-mode: multiply; font-size: clamp(28px, calc(var(--sw) * .034), 42px); text-wrap: balance }
-#read-meta { margin: 0 0 12px 4.375%; font-size: clamp(16px, calc(var(--sw) * .0195), 24px); font-family: 'Myfont2', system-ui, sans-serif; mix-blend-mode: multiply; opacity: .9 }
+#read-meta { margin: 0 0 12px 4.375%; font-size: clamp(16px, calc(var(--sw) * .0195), 24px); font-family: 'Myfont2', system-ui, sans-serif; mix-blend-mode: multiply; opacity: .9; text-wrap: balance }
 
-/* post-it scansionato (579x740). P1.2: aspect-ratio fa già crescere il riquadro quando il testo
-   non ci sta; è lo sfondo che deve seguirlo (100% 100%, non più contain: prima restava fermo e il
-   testo "usciva" dal foglietto). Alle proporzioni naturali è identico. Il padding segue il riquadro
-   della scena, non più la finestra (era 5vw). Tutto sulla classe, non sull'id: le copie a fasce
-   dell'animazione clonano l'elemento senza id. */
-.postit { width: 62.5%; font-size: 16px; line-height: 1.55; box-sizing: border-box; aspect-ratio: 579/740;
+/* post-it scansionato (579x740). Lo sfondo segue il riquadro (100% 100%). Grandezza minima
+   (revisione del 30/09, P2.21): l'altezza segue il testo, ma il foglietto non scende sotto il
+   quadrato (aspect-ratio 1: con testi brevi la scansione si schiaccia al massimo del 22%, prima
+   restava alta 1,28 volte la larghezza e mezza vuota) né sotto 230px di larghezza, dove il testo
+   andava a capo ogni due parole. Il padding segue il riquadro della scena. Tutto sulla classe, non
+   sull'id: le copie a fasce dell'animazione clonano l'elemento senza id. */
+.postit { width: 69%; min-width: 230px; font-size: 16px; line-height: 1.55; box-sizing: border-box; aspect-ratio: 1;
   background: url('./postit.png') 0 0 / 100% 100% no-repeat;
   padding: clamp(1.2rem, calc(var(--sw) * .034), 2.4rem);
   filter: drop-shadow(2px 3px 3px rgba(64,64,64,.25)) drop-shadow(5px 10px 14px rgba(64,64,64,.15)) }
@@ -106,13 +113,61 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 .postit-testo { transform: rotate(2.3deg); transform-origin: center }
 .postit-testo p { margin: 0; text-wrap: pretty }
 .postit-testo p + p { margin-top: .6em }
-/* P2.6: link social nel viola dell'email, con una sottolineatura ondulata come un segno a penna
-   (il tratteggio resta il segno del focus sull'email) */
-.postit-testo a { color: #6155F5; text-decoration: underline wavy; text-decoration-thickness: 1.5px; text-underline-offset: 4px }
+/* P2.6: link (social di About, link dei progetti) nel viola dell'email, senza sottolineatura: stanno
+   su una riga loro, in fondo al testo. La riga dritta compare solo al passaggio del mouse. */
+.postit-testo a { color: #6155F5; text-decoration: none }
+.postit-testo .link-gruppo { white-space: nowrap } /* link + freccia + "·": si va a capo solo tra i gruppi */
+@media (hover: hover) {
+  .postit-testo a[href]:hover { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px }
+}
+/* frecce disegnate a mano (revisione del 30/09): ↗ dopo i link che escono dal sito, ← su "back to
+   the map". Tratto nel colore del testo; ruotano col post-it */
+.freccia { display: inline-block; width: .82em; height: .82em; margin-left: .22em; vertical-align: -.06em;
+  overflow: visible; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round }
+
+/* uscita visibile dal livello 2 (P1.20), in fondo alla lettura: scritta a mano, viola come i link */
+#read-back { margin: 16px 0 0 4.375%; padding: 6px 0; border: 0; background: none; cursor: pointer;
+  display: inline-flex; align-items: center; gap: .3em; color: #6155F5; mix-blend-mode: multiply;
+  font-family: 'Myfont2', system-ui, sans-serif; font-size: clamp(16px, calc(var(--sw) * .016), 20px) }
+#read-back .freccia { margin: 0; width: 1em; height: 1em }
+/* sottolineatura disegnata a mano (revisione dell'01/10), al posto di quella dritta: in hover il
+   tratto si disegna da sinistra a destra e all'uscita si ritira. Sul touch non c'è, come prima */
+#read-back .testo-back { position: relative; display: inline-block }
+.sottolineatura { position: absolute; left: -3%; width: 106%; bottom: -6px; height: 9px; overflow: visible;
+  fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
+.sottolineatura path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .38s cubic-bezier(.25, 1, .5, 1) }
+@media (hover: hover) {
+  #read-back:hover .sottolineatura path { stroke-dashoffset: 0 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sottolineatura path { transition: none }
+}
+
+/* zoom sul media in lettura (revisione del 30/09): velo color carta sopra tutto, il media ingrandito
+   (.media-zoom, spostato dal JS con un transform) sopra il velo, cornice e × disegnate a mano.
+   Stessa pila di #stage-wrap (isolation): velo 20, media 21 */
+#read-img, .read-video { cursor: zoom-in }
+#zoom { position: fixed; inset: 0; z-index: 20; cursor: zoom-out; touch-action: none }
+#zoom[hidden] { display: none }
+#zoom-velo { position: absolute; inset: 0; background: rgba(246, 242, 233, .94); opacity: 0 }
+#zoom-segni { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none }
+#zoom-chiudi { position: absolute; width: 44px; height: 44px; padding: 9px; border: 0; background: none;
+  color: #404040; cursor: pointer; opacity: 0 }
+#zoom-chiudi svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor;
+  stroke-width: 2.4; stroke-linecap: round }
+.media-zoom { z-index: 21; cursor: zoom-out; touch-action: none; transform-origin: 0 0 }
+
+/* pausa (P2.8): icone disegnate da Giulia, sotto il copyright e centrata (revisione dell'01/10: prima
+   sul desktop stava in basso a destra). Il copyright ha il centro al 88,6% del riquadro e ~10px di
+   mezza altezza; nella colonna sta nel piè di pagina (sotto) */
+#pausa { position: absolute; left: 50%; top: calc(88.6% + 12px); transform: translateX(-50%); z-index: 2;
+  width: 44px; height: 44px; padding: 8px; border: 0; background: none; cursor: pointer; mix-blend-mode: multiply }
+#pausa[hidden] { display: none }
+#pausa img { display: block; width: 100%; height: 100% }
 
 /* titolo, meta, foto e post-it fermano il clic: senza, passava all'SVG sotto e una thumb dietro
    la foto partiva con uno scambio invisibile. Mentre il pannello è nascosto non bloccano nulla. */
-#read-title, #read-meta, #read-img, .read-video, #read-body { pointer-events: auto }
+#read-title, #read-meta, #read-img, .read-video, #read-body, #read-back { pointer-events: auto }
 #read-panel.swapping > *, #read-panel.swapping #read-head > * { pointer-events: none }
 
 /* focus da tastiera visibile, nel viola della mail. Il clic col mouse non lascia l'anello di Chrome. */
@@ -120,11 +175,15 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 #stage circle:focus-visible { outline: none; stroke: #6155F5; stroke-width: 3; stroke-dasharray: 6 5 }
 #stage-foto image:focus-visible, #read-panel a:focus-visible { outline: 2px solid #6155F5; outline-offset: 4px }
 #page-contact a:focus-visible { outline: none; text-decoration: underline dashed #6155F5; text-decoration-thickness: 2px; text-underline-offset: 6px }
+/* comandi nuovi (uscita, media ingrandibile, zoom, pausa): contorno tratteggiato viola, come la mappa */
+#read-back:focus-visible, #read-img:focus-visible, .read-video:focus-visible, #zoom-chiudi:focus-visible,
+#pausa:focus-visible { outline: 2px dashed #6155F5; outline-offset: 4px }
 
 /* sul touch i link si toccano bene: il padding verticale allarga l'area oltre i 44px senza
    spostare le righe (su un elemento in linea non conta per l'impaginazione) */
 @media (pointer: coarse) {
   .postit-testo a, #page-contact a { padding-block: 15px }
+  #read-back { padding-block: 12px }
 }
 
 /* ============================================================================================
@@ -159,27 +218,35 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 
   #page-copyright { position: static; transform: none; white-space: normal; text-align: center;
     padding: 16px 16px max(16px, env(safe-area-inset-bottom)) }
+  /* pausa in basso al centro, nel piè di pagina sotto il copyright. Non fissa: sopra la lettura
+     copriva i link del post-it (a 402x874 "LinkedIn" al primo sguardo). Ai livelli 0 e 1 la pagina
+     non scorre e sta comunque in fondo alla finestra; il piè di pagina la conta nella sua altezza */
+  #page-copyright { padding-bottom: 4px }
+  #pausa { position: static; display: block; transform: none; margin: 0 auto max(8px, env(safe-area-inset-bottom));
+    width: 48px; height: 48px; padding: 10px }
+  /* il media ingrandito resta nel flusso: basta posizionarlo per lo z-index */
+  .media-zoom { position: relative }
 
-  /* livello 2 in colonna (mockup "iPhone 17 - 1"). La scena disegna il cerchio in focus a sinistra
-     (centro a 125,190 unità) con thumb e satelliti che gli galleggiano attorno; il pannello parte
-     all'altezza del cerchio (170 unità) e a griglia mette la foto a destra, larga 290 unità, e il
-     titolo in basso a sinistra, sotto il satellite About. La prima riga è alta almeno 310 unità:
-     il titolo, anche su due righe, resta sotto il satellite. Sotto, a tutta larghezza, meta e post-it. */
+  /* livello 2 in colonna, tutto sull'asse centrale: nodi, foto, testo, post-it. La scena disegna in
+     alto la fascia dei nodi (cerchio in focus al centro, thumb e satelliti che gli galleggiano
+     attorno: FOCUS_COLONNA, POSTI_COLONNA in postit-responsive.js), alta 350
+     unità; il pannello parte lì sotto e mette in fila foto/video, titolo, meta e post-it. La foto è
+     larga quanto la colonna meno 30 unità per lato (MEDIA_COLONNA_W = 480). */
   #read-panel { position: relative; height: auto; box-sizing: border-box;
-    margin-top: calc(var(--u) * 170); padding: 0 calc(var(--u) * 20) 8px;
-    display: grid; grid-template-columns: 1fr calc(var(--u) * 290); column-gap: calc(var(--u) * 10);
-    grid-template-rows: minmax(calc(var(--u) * 310), auto) }
-  #read-img, .read-video { position: static; grid-column: 2; grid-row: 1; justify-self: center; align-self: start }
-  /* la colonna titolo -> meta -> post-it si scioglie nella griglia: i figli sfumano da soli */
+    margin-top: calc(var(--u) * 350); padding: 0 calc(var(--u) * 30) 8px;
+    display: flex; flex-direction: column; align-items: center }
+  #read-img, .read-video { position: static }
+  /* la colonna titolo -> meta -> post-it si scioglie in quella del pannello: i figli sfumano da soli */
   #read-head { display: contents }
   #read-head > * { transition: opacity var(--read-fade, .25s) }
   #read-panel.swapping #read-head > * { opacity: 0 }
-  #read-title { grid-column: 1; grid-row: 1; align-self: end; margin: 0; line-height: 1.05;
+  #read-title { margin: calc(var(--u) * 30) 0 0; line-height: 1.05; text-align: center;
     font-size: min(calc(var(--u) * 48), 44px) }
-  #read-meta { grid-column: 1 / -1; margin: 8px 0 14px }
-  /* il post-it grande, appoggiato a sinistra, alto quanto serve */
-  .postit { width: min(80%, 340px); padding: 2.1rem }
-  #read-body { grid-column: 1 / -1; justify-self: start }
+  #read-meta { margin: 6px 0 18px; text-align: center }
+  /* il post-it al centro sotto il testo: più stretto di prima (era min(80%, 340px)) così, con
+     l'altezza minima quadrata, il testo lo riempie */
+  .postit { width: min(72%, 300px); padding: 2.1rem }
+  #read-back { margin: 18px 0 0 }
 }
 </style>
 <body>
@@ -189,7 +256,7 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 <!-- intestazione prima della scena: l'email arriva per prima anche col Tab -->
 <header id="page-top">
 <p id="page-signature"><span class="firma-nome">Giulia Galizzi</span><span class="firma-sito">(Juga Space)</span></p>
-<div id="page-contact"><a href="mailto:jugacreator@gmail.com" aria-label="Scrivi una email a jugacreator@gmail.com"><span class="mail-testo">jugacreator@gmail.com</span><svg class="mail-icona" viewBox="0 0 36 28" aria-hidden="true" focusable="false"><rect x="2" y="2" width="32" height="24" rx="4"/><path d="M4.5 5.5 18 16l13.5-10.5"/></svg></a></div>
+<div id="page-contact"><a href="mailto:jugacreator@gmail.com" aria-label="Email jugacreator@gmail.com"><span class="mail-testo">jugacreator@gmail.com</span><img class="mail-icona" src="./icone/mail.png" alt="" width="132" height="104"></a></div>
 </header>
 <main id="scene">
 <svg id="stage" viewBox="0 0 1200 780" preserveAspectRatio="xMinYMin meet"></svg>
@@ -201,10 +268,20 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 <h2 id="read-title"></h2>
 <div id="read-meta"></div>
 <div id="read-body" class="postit"></div>
+<!-- uscita visibile dal livello 2: la freccia è disegnata a mano, come quelle dei link -->
+<button id="read-back" type="button"><svg class="freccia" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.2 12.6C15.6 12.1 10.4 12.9 4.8 12.3M10.3 6.4C8.4 8.3 6.6 10.2 4.5 12.3C6.4 14.2 8.3 16.1 10.6 17.9"/></svg><span class="testo-back">back to the map<svg class="sottolineatura" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="1" d="M1.5 6.2C12.5 4.4 22.8 7.6 35.6 5.6C47.9 3.7 58.2 6.9 70.4 5.4C80.6 4.1 90.1 6.3 98.6 4.2"/></svg></span></button>
 </div>
 </div>
 </main>
-<footer><p id="page-copyright">©JugaCreator 2026 All rights reserved</p></footer>
+<footer><p id="page-copyright">©JugaCreator 2026 All rights reserved</p>
+<!-- pausa di tutto il movimento continuo; il JS la mostra se "riduci movimento" non è attivo -->
+<button id="pausa" type="button" aria-label="Pause animations" hidden><img src="./icone/pausa.png" alt="" width="96" height="96"></button></footer>
+</div>
+<!-- zoom sul media in lettura: velo, cornice a mano e × (il media ingrandito è quello della lettura) -->
+<div id="zoom" role="dialog" aria-modal="true" hidden>
+<div id="zoom-velo"></div>
+<svg id="zoom-segni" aria-hidden="true" focusable="false"></svg>
+<button id="zoom-chiudi" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.2 5.6C9.1 9.3 13.6 14.1 18.7 18.9M18.4 5.1C14.6 9.2 10.1 13.8 5.4 18.6"/></svg></button>
 </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>
