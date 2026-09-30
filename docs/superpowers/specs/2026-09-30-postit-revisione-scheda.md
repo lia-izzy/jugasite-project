@@ -27,7 +27,8 @@ Scelte confermate da Giulia prima dello sviluppo:
 - **CTA a mano (livelli 0 e 1).** Una nota scritta a matita (Myfont2, inchiostro `#404040`, in multiply) con una freccia disegnata con rough.js che vibra come gli altri tratti.
   - Livello 0: "open me", con la freccia verso il logo.
   - Livello 1: "open a circle", con la freccia verso la categoria in alto (VJ), che la segue mentre galleggia.
-  - Compare dopo 2,5 s se nessuno ha ancora interagito: prima il testo in dissolvenza, poi la freccia che si disegna. Sparisce alla prima interazione (clic, trascinamento, hover o focus da tastiera su un cerchio) e al livello 1 non torna più.
+  - Compare dopo 2,5 s se nessuno ha ancora interagito: prima il testo in dissolvenza, poi la freccia che si disegna. Sparisce alla prima interazione (clic, trascinamento o focus da tastiera su un cerchio) e al livello 1 non torna più.
+  - L'hover non la chiude: dopo il clic sul logo il puntatore resta fermo sopra About, e l'invito se ne andava prima di comparire (visto in prova).
   - Per il lettore di schermo è nascosta (`aria-hidden`): i cerchi hanno già il loro nome.
   - Con "riduci movimento" o con la pausa compare senza animazione.
 
@@ -35,7 +36,7 @@ Scelte confermate da Giulia prima dello sviluppo:
 
 - **About attivo.** Quando About è il cerchio in focus diventa corallo (`#FF434A`, come le categorie aperte) con "About" in nero `#1a1a1a` e il "−" in alto a destra. Il logo sfuma con l'apertura e torna alla chiusura. Da satellite, al livello 2 di una categoria, About tiene il logo.
 - **Satelliti navigabili (P3.14).**
-  - Con About in focus: via le tratteggiate verso le categorie; le categorie diventano satelliti con l'iniziale ("VJ", "I", "S") e si toccano. Sul desktop girano attorno ad About come oggi; nella colonna galleggiano ai posti delle thumb (in alto a sinistra, in alto a destra, in basso a destra), grandi 0,45 invece che semi.
+  - Con About in focus: via le tratteggiate verso le categorie; le categorie diventano satelliti con l'iniziale ("VJ", "I", "S") e si toccano. Sul desktop girano attorno ad About come oggi, grandi 0,4 (erano 0,28: ~32px con l'iniziale illeggibile, ora ~46px a 1440); nella colonna galleggiano ai posti delle thumb (in alto a sinistra, in alto a destra, in basso a destra), grandi 0,45 invece che semi.
   - Con una categoria in focus: il satellite About porta ad About.
   - Il tocco chiude la lettura e la riapre sulla nuova categoria con le animazioni che ci sono già: il post-it si stacca, la foto torna al suo cerchio, e a chiusura quasi finita (~1 s) si apre la nuova categoria.
   - Area di tocco di almeno 44px nella colonna; col Tab i satelliti si raggiungono ("Open VJ"); in hover sul desktop si accendono di corallo come al livello 1.
@@ -43,7 +44,8 @@ Scelte confermate da Giulia prima dello sviluppo:
   - In fondo alla lettura una riga scritta a mano, "← back to the map", viola come i link, con la freccia disegnata. Sul desktop sotto il post-it, nella colonna dopo il post-it.
   - Il gesto indietro del browser chiude la lettura invece di uscire dal sito: `pushState` all'ingresso nel livello 2, `popstate` chiude. Il cerchio, Esc e "back to the map" tolgono la stessa voce (`history.back()`), così la cronologia non si sporca. Il passaggio da un satellite sostituisce la voce invece di aggiungerne una.
   - Toccare la pagina fuori dai contenuti non chiude la lettura (vedi §1).
-- **Freccia a mano dopo i link (P2.22, in parte).** Dopo "View project" e dopo i social di About, una freccia ↗ disegnata a mano (SVG in linea, tratto irregolare, colore del link), ruotata col testo del post-it. Finché l'indirizzo del progetto non c'è, "View project" non ha `href` (P3.24): prima un tocco riportava in cima alla pagina e aggiungeva una voce alla cronologia. I social dichiarano "(opens in a new tab)" nell'`aria-label` (P3.18).
+- **Freccia a mano dopo i link (P2.22, in parte).** Dopo "View project" e dopo i social di About, una freccia ↗ disegnata a mano (SVG in linea, tratto irregolare, colore del link), ruotata col testo del post-it. Link, freccia e "·" che segue stanno in un gruppo che non va a capo: la freccia da sola apriva un punto di a capo e il "·" finiva a inizio riga (P3.26, visto a 1024×640). Finché l'indirizzo del progetto non c'è, "View project" non ha `href` (P3.24): prima un tocco riportava in cima alla pagina e aggiungeva una voce alla cronologia. I social dichiarano "(opens in a new tab)" nell'`aria-label` (P3.18).
+- **Meta:** `text-wrap: balance`, come il titolo: in inglese "Collaborative project" lasciava "project" da solo sulla seconda riga (P3.26).
 - **Grandezza minima del post-it (P2.21).** L'altezza segue il testo, ma il foglietto non scende mai sotto il quadrato (`aspect-ratio: 1` come minimo; la scansione si schiaccia al massimo del 22%) né sotto 230px di larghezza. Nella colonna il foglietto passa da `min(80%, 340px)` a `min(72%, 300px)`, così è pieno.
 - **Zoom sul media in lettura.**
   - Tocco o clic sul video (o sull'immagine) in lettura: il media vola al centro della finestra, grande quanto ci sta (margini di 16-48px), sopra un velo color carta che copre il resto. La cornice a mano vibra come le altre.
@@ -64,7 +66,7 @@ Scelte confermate da Giulia prima dello sviluppo:
 - **Mail.** Indirizzo scritto in alto a destra come oggi; nella colonna l'icona `mail.png` di Giulia al posto della busta disegnata, area di tocco 44px.
 - **Pausa (P2.8).**
   - Pulsante con le icone di Giulia (`play.png`, `pausa.png`, ritagliate e ridotte).
-  - Posizione: sul desktop in basso a destra sulla riga del copyright, allineato al bordo destro dell'email; nella colonna in basso al centro, fisso, su un bollino color carta perché resti leggibile sopra foto e post-it. Il piè di pagina si alza per non finirci sotto.
+  - Posizione: sul desktop in basso a destra, sulla riga del copyright, allineato al bordo destro dell'email. Nella colonna in basso al centro, nel piè di pagina sotto il copyright. In prova la versione fissa sopra i contenuti copriva i link del post-it: a 402×874, aprendo About, "LinkedIn" restava sotto il pulsante. Ai livelli 0 e 1 la pagina non scorre, quindi il pulsante resta comunque in fondo alla finestra; al livello 2 sta in fondo alla lettura.
   - Ferma tutto il movimento continuo: orbite, galleggiamento, tremolio dei tratti, etichette, logo animato, tratto vivo, lampeggio, video. Le transizioni che partono da un clic restano animate.
   - La scelta resta memorizzata nel browser. Con "riduci movimento" il pulsante non compare: non c'è niente da fermare.
   - Tecnica: un orologio "ambiente" che si ferma in pausa e riparte senza salti; le transizioni usano il tempo reale.
