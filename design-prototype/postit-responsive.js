@@ -82,44 +82,22 @@ function paginaVB(){ // rettangolo della pagina nel viewBox
 }
 // --- colonna, livello 2 --------------------------------------------------------------------------
 // Tutto sull'asse centrale, dall'alto: la fascia dei nodi, la foto in lettura, titolo e meta, il
-// post-it. Nella fascia, alta 350 unità (il pannello HTML parte lì sotto: margin-top di #read-panel
-// nel CSS), il cerchio in focus sta al centro, più grande che sul desktop, con le thumb ai lati e
-// About satellite in basso a sinistra; sotto il cerchio resta libero il passaggio della tratteggiata
-// verso la foto. Niente orbita: ognuno galleggia attorno al suo posto (galleggioColonna), e le
-// tratteggiate dal cerchio lo seguono.
-const FOCUS_COLONNA = { x: 270, y: 172 };
+// post-it. Nella fascia (FASCIA_COLONNA unità; il pannello HTML parte lì sotto: margin-top di
+// #read-panel nel CSS, vanno cambiati insieme) il cerchio in focus sta al centro, più grande che sul
+// desktop. Attorno gli gira la stessa orbita del desktop (revisione dell'01/10: prima ognuno
+// galleggiava fermo al suo posto): About satellite coi suoi semi e le thumb, equidistanti, alla
+// stessa velocità (angoloSatellite, angoloThumb), su un raggio più largo di quello del desktop
+// perché qui cerchio e thumb sono più grandi.
 const FOCUS_SCALE_COLONNA = 1.2;   // raggio 60 unità, ~45px a 402px di larghezza
-// posti delle thumb visibili, per quante sono (quella in lettura non ne ha uno): prima in alto a
-// sinistra, poi a destra; con tre la terza scende in basso a destra, di fronte ad About.
-const POSTI_COLONNA = {
-  1: [{ x: 440, y: 150 }],
-  2: [{ x: 98, y: 102 }, { x: 442, y: 178 }],
-  3: [{ x: 95, y: 100 }, { x: 445, y: 96 }, { x: 436, y: 268 }]
-};
-// About, coi semi: in basso a sinistra del cerchio. Un filo più su di prima (era 276): About e i semi
-// sono più grandi, e il seme più basso non deve arrivare sulla cornice della foto (350 unità).
-const HUB_SAT_COLONNA = { x: 122, y: 262 };
-const THUMB_COLONNA = 110;         // ~82px a 402px, ben sopra i 44px del tocco
-const GALLEGGIO_COLONNA = 10;      // ampiezza dell'oscillazione attorno al posto, in unità
+const THUMB_COLONNA = 96;          // ~72px a 402px, sopra i 44px del tocco (era 110 a posti fissi)
+// raggio dell'orbita: la thumb più vicina al cerchio, di sbieco (mezza diagonale 96/√2 = 68), resta
+// a 12 unità dal suo bordo (60 + 68 + 12). About coi semi ingombra meno di una thumb (62).
+const SAT_R_COLONNA = 140;
+// fascia dei nodi: l'orbita più le thumb (140 + 68 = 208 sopra e sotto il centro), più un margine
+const FASCIA_COLONNA = 440;
+const FOCUS_COLONNA = { x: 270, y: FASCIA_COLONNA / 2 };
 const MEDIA_COLONNA_W = 480;       // larghezza utile del pannello nel viewBox (CSS: 540 - 2 * 30 unità)
 const MEDIA_MAX_H_COLONNA = 440;   // i verticali (BLE BLE) e i quadrati si fermano qui, al centro
-// scostamento dal posto j: due sinusoidi per asse a periodi non multipli (~8-13 s), fase diversa
-// per ogni posto, così nessuno si muove all'unisono. Fermo con "riduci movimento".
-function galleggioColonna(p, j, now){
-  if(REDUCED) return p;
-  const t = amb(now) / 1000, f = j * 2.1 + 0.7, A = GALLEGGIO_COLONNA;
-  return { x: p.x + A * (0.6*Math.sin(t*0.55 + f) + 0.4*Math.sin(t*0.83 + f*1.7)),
-           y: p.y + A * (0.6*Math.sin(t*0.47 + f*1.3) + 0.4*Math.sin(t*0.71 + f*0.6)) };
-}
-// posto della thumb i del cerchio n: n.ordine dice quale immagine sta in quale posto (lo aggiorna
-// startSwap: l'uscente prende il posto di chi entra in lettura); quella in lettura usa il posto da cui
-// è partita, o il centro del cerchio se ci è entrata dall'orbita del livello 1
-function postoThumb(n, i, now){
-  const posti = POSTI_COLONNA[n.ordine.length] || [];
-  let k = n.ordine.indexOf(i);
-  if(k < 0) k = n.postoLettura;
-  return k < posti.length ? galleggioColonna(posti[k], k, now) : { x: n.x, y: n.y };
-}
 
 function centroFocus(F){
   if(colonna) return FOCUS_COLONNA;
@@ -142,7 +120,7 @@ function angoloThumb(n, i, now){
   if(n === hubNode) return Math.PI / 2;
   return angoloSatellite(now) + (i + 1) * (2*Math.PI / (n.projectSlots.length + 1));
 }
-const raggioArco = () => SAT_R; // le thumb stanno sull'orbita del satellite
+const raggioArco = () => colonna ? SAT_R_COLONNA : SAT_R; // le thumb stanno sull'orbita del satellite
 // Lato delle thumb. (1) L'anello ruota: due vicine sono prima o poi in diagonale, e due
 // rettangoli dritti non si toccano solo se distano un lato + THUMB_SPAZIO in orizzontale o
 // in verticale; nel caso peggiore (45°) è la distanza tra i posti / √2. (2) Il focusNode è
@@ -150,10 +128,11 @@ const raggioArco = () => SAT_R; // le thumb stanno sull'orbita del satellite
 // dall'anello più di lui, altrimenti esce dalla pagina a sinistra e tocca la firma in alto.
 const THUMB_SPAZIO = 12;
 function thumbSize(n){
-  if(colonna) return THUMB_COLONNA;
-  if(n === hubNode) return THUMB_SIZE;
+  if(n === hubNode) return colonna ? THUMB_COLONNA : THUMB_SIZE;
   const passo = 2*Math.PI / (n.projectSlots.length + 1);
-  const traVicine = 2 * SAT_R * Math.sin(passo / 2) / Math.SQRT2 - THUMB_SPAZIO;
+  const traVicine = 2 * raggioArco() * Math.sin(passo / 2) / Math.SQRT2 - THUMB_SPAZIO;
+  // nella colonna il cerchio sta al centro: niente bordo pagina a cui badare, solo le vicine
+  if(colonna) return Math.min(THUMB_COLONNA, traVicine);
   const dentroPagina = 2 * ingombroHubSat();
   return Math.min(THUMB_SIZE, traVicine, dentroPagina);
 }
@@ -368,7 +347,8 @@ function layoutCategoryNodes(){
   // al livello 0 c'è solo il logo: sta al centro della scena, e scende al suo posto nel
   // triangolo mentre la costellazione si apre (enterLevel1)
   hubNode.baseX = CENTER.x; hubNode.baseY = level === 0 ? H/2 : CENTER.y;
-  if(hubNode.x === undefined){ hubNode.x = CENTER.x; hubNode.y = CENTER.y; }
+  // parte già al suo posto: da CENTER (nella colonna più in basso) la molla lo trascinava su
+  if(hubNode.x === undefined){ hubNode.x = hubNode.baseX; hubNode.y = hubNode.baseY; }
   categoryNodes.forEach((n, i) => {
     const ang = -Math.PI/2 + i * (2*Math.PI / N);
     n.baseX = CENTER.x + rx * Math.cos(ang);
@@ -500,11 +480,13 @@ function aspettoAbout(){
   hubNode.hoverT = hubNode.hovering && level === 1 ? 1 : 0;
   // About in focus è "attivo" come le categorie aperte (revisione del 30/09): corallo, "About" in
   // nero e il "−". Lo è da subito, al clic: l'hover lo mostrava già attivo, e se l'aspetto seguiva
-  // l'apertura (focusT) per un istante tornava il logo giallo (revisione dell'01/10). Il logo torna
-  // alla chiusura, o quando un passaggio diretto (cambiaFocus) lo porta via dal centro. Da satellite
-  // di una categoria About tiene il logo.
+  // l'apertura (focusT) per un istante tornava il logo giallo (revisione dell'01/10). Alla chiusura
+  // resta attivo per tutto il ritorno e torna logo solo all'arrivo, quando focusNode si svuota: come
+  // una categoria, che resta corallo finché non è al suo posto (seconda revisione dell'01/10: prima
+  // "About" sfumava nel logo durante il ritorno). Il logo torna anche quando un passaggio diretto
+  // (cambiaFocus) lo porta via dal centro. Da satellite di una categoria About tiene il logo.
   let attivo = 0;
-  if(focusNode === hubNode) attivo = focusDir === 1 ? 1 : focusT;
+  if(focusNode === hubNode) attivo = 1;
   else if(cambio && cambio.vecchio === hubNode) attivo = 1 - focusT;
   logoOpacity = 1 - Math.max(hubNode.hoverT, attivo);
   aboutLabelOpacity = Math.max(hubNode.hoverT, attivo);
@@ -536,7 +518,7 @@ function updateFocus(now){
   // split-screen: il cerchio va a sinistra, vicino al bordo della pagina (nella colonna in alto)
   const C = centroFocus(F);
   lerpTo(F, C.x, C.y, colonna ? FOCUS_SCALE_COLONNA : FOCUS_SCALE);
-  const ring = PROJECT_RING_R + (SAT_R - PROJECT_RING_R) * focusT; // orbita di About satellite
+  const ring = PROJECT_RING_R + (raggioArco() - PROJECT_RING_R) * focusT; // orbita di About satellite
   const giro = angoloSatellite(now);
   if(F === hubNode){
     // About in focus: le categorie gli girano vicine alla circonferenza, come i semi attorno al logo
@@ -549,9 +531,8 @@ function updateFocus(now){
       lerpTo(o, F.x + r * Math.cos(a), F.y + r * Math.sin(a), scalaSatAbout());
     });
   } else {
-    // About rimpicciolisce e gira attorno a F a giro completo (nella colonna galleggia sotto)
-    if(colonna){ const c = galleggioColonna(HUB_SAT_COLONNA, 3, now); lerpTo(hubNode, c.x, c.y, scalaHubSat()); }
-    else lerpTo(hubNode, F.x + ring * Math.cos(giro), F.y + ring * Math.sin(giro), scalaHubSat());
+    // About rimpicciolisce e gira attorno a F a giro completo, sul desktop come nella colonna
+    lerpTo(hubNode, F.x + ring * Math.cos(giro), F.y + ring * Math.sin(giro), scalaHubSat());
     // le altre categorie tornano semi: cerchi piccoli che girano attorno ad About (SEED_SPIN)
     // mentre About gira attorno a F. Si toccano anche loro.
     const seedR = R * scalaSeme();
@@ -581,10 +562,20 @@ function floatOffset(n, t){
   return [ox, oy];
 }
 
+// Livello 0 (revisione dell'01/10): il logo oscilla sempre. Col galleggiamento di About (±16 unità,
+// periodi di 24-35 s) all'apertura si vedeva solo l'assestamento della molla, poi il logo pareva
+// fermarsi proprio mentre arrivava "open me". Qui gira su un'ellisse: la velocità non scende mai a
+// zero (al minimo vale ω·LOGO_OSC_Y). La seconda armonica, piccola, toglie la regolarità del giro.
+const LOGO_OSC_X = 13, LOGO_OSC_Y = 9, LOGO_OSC_W = (2*Math.PI) / 6.5; // unità, rad/s
+function oscillazioneLogo(t){
+  const a = t * LOGO_OSC_W, b = t * LOGO_OSC_W * 2.3 + 1.1;
+  return [LOGO_OSC_X * (Math.sin(a) + 0.15 * Math.sin(b)), LOGO_OSC_Y * (Math.cos(a) + 0.15 * Math.cos(b))];
+}
+
 function physics(now){
   const t = amb(now) / 1000; // ancore fluttuanti: in pausa si fermano, le molle no (il trascinamento resta)
   NODES.forEach(n => {
-    const [fx, fy] = floatOffset(n, t);
+    const [fx, fy] = level === 0 && n === hubNode ? oscillazioneLogo(t) : floatOffset(n, t);
     n.tx = n.baseX + fx; n.ty = n.baseY + fy;
     n.fx = 0; n.fy = 0;
   });
@@ -774,6 +765,22 @@ function freccia(d){
   s.appendChild(p);
   return s;
 }
+// Sottolineatura a mano dei link del post-it (revisione dell'01/10): lo stesso tratto di "back to the
+// map" (nell'HTML), che si disegna in hover. Lo stile è in .sottolineatura.
+const SOTTOLINEATURA = 'M1.5 6.2C12.5 4.4 22.8 7.6 35.6 5.6C47.9 3.7 58.2 6.9 70.4 5.4C80.6 4.1 90.1 6.3 98.6 4.2';
+function sottolineatura(){
+  const s = document.createElementNS(svgNS, 'svg');
+  s.setAttribute('viewBox', '0 0 100 10');
+  s.setAttribute('preserveAspectRatio', 'none');
+  s.setAttribute('class', 'sottolineatura');
+  s.setAttribute('aria-hidden', 'true');
+  s.setAttribute('focusable', 'false');
+  const p = document.createElementNS(svgNS, 'path');
+  p.setAttribute('pathLength', '1');
+  p.setAttribute('d', SOTTOLINEATURA);
+  s.appendChild(p);
+  return s;
+}
 function dimensionaMedia(){
   if(!fileInLettura) return;
   const ratio = IMG_RATIO[fileInLettura], el = readMedia();
@@ -815,7 +822,12 @@ function setPanel(n, i){
       const gruppo = document.createElement('span');
       gruppo.className = 'link-gruppo';
       const a = document.createElement('a');
-      a.append(label, freccia(FRECCIA_FUORI));
+      // la sottolineatura a mano sta sotto l'etichetta, non sotto la freccia
+      const testoLink = document.createElement('span');
+      testoLink.className = 'testo-link';
+      testoLink.append(label);
+      if(url) testoLink.appendChild(sottolineatura());
+      a.append(testoLink, freccia(FRECCIA_FUORI));
       // un link senza indirizzo non avrebbe href: si vedrebbe ma non si attiverebbe
       if(url){
         a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
@@ -936,8 +948,6 @@ function cambiaFocus(n){
   readPanel.classList.add('swapping'); // titolo e meta escono; il media lo nasconde render()
   focusNode = n; focusDir = 1; focusStart = now;
   n.daCentro = true;                   // le thumb del nuovo cerchio gli escono dal centro
-  n.ordine = n.images.map((_, i) => i).filter(i => i !== 0);
-  n.postoLettura = n.ordine.length;
   setPanel(n, 0);
   intro = { start: now, daCentro: n, rect1: rectToVB(readMedia().getBoundingClientRect()) };
   segnaLettura(n); // sostituisce la voce della lettura: indietro torna alla mappa
@@ -1002,19 +1012,32 @@ function alternaLettura(){
 // Finito il movimento le fasce spariscono e torna il vero #read-body.
 const POSTIT_BANDS = 8;       // fasce della catena
 const POSTIT_CURL_DEG = 2.6;  // incremento di curvatura per giunto (fondo più arricciato)
-const POSTIT_MS = 480;        // durata del movimento di ogni giunto
-const POSTIT_STAGGER_MS = 55; // ritardo tra un giunto e il successivo, dall'alto in basso
-const POSTIT_DROP_PX = 14;    // piccola discesa d'insieme mentre si posa
+const POSTIT_MS = 420;        // durata dell'appiattimento di ogni giunto
+const POSTIT_STAGGER_MS = 45; // ritardo tra un giunto e il successivo, dall'alto in basso
 const POSTIT_EASE = 'cubic-bezier(.25,1,.5,1)'; // ease-out-quart, nessun rimbalzo
-// uscita: il gesto inverso, si stacca il foglietto prendendolo dal fondo. Il bordo
-// libero si solleva per primo, la curva risale verso l'alto, il bordo adesivo cede per
-// ultimo e il foglio sale e sparisce di colpo, senza dissolvenza. Tempi ~75% dell'entrata
-// (un'uscita deve essere più svelta), accelerazione in uscita (ease-in-quart).
-const POSTIT_PEEL_DEG = 3.6;      // curvatura per giunto a fine distacco (più dell'entrata: è tirato)
-const POSTIT_OUT_MS = 360;        // durata del movimento di ogni giunto
-const POSTIT_OUT_STAGGER_MS = 40; // ritardo tra un giunto e il precedente, dal basso in alto
-const POSTIT_LIFT_PX = 18;        // salita d'insieme mentre si stacca
-const POSTIT_OUT_EASE = 'cubic-bezier(.5,0,.75,0)';
+// Come un post-it vero, uguale per tutti i progetti e in tutti i passaggi (apertura, scambio tra
+// thumb, passaggio tra cerchi, chiusura), senza dissolvenze né cambi di grandezza (revisione
+// dell'01/10: prima entrava da trasparente e usciva sfumando, e la caduta fissa in px pesava diversa
+// sui post-it corti e su quelli lunghi). Entra in linea retta da fuori della finestra, in alto a
+// destra, ancora arricciato; arrivato, si appiattisce dall'alto in basso, come premuto da una mano.
+// Esce col gesto inverso: si stacca dal fondo, poi è tirato via in linea retta, nella stessa
+// direzione da cui era arrivato, finché non esce dalla finestra.
+const POSTIT_VOLO_MS = 520;           // arrivo da fuori, rallentando
+const POSTIT_PREME_DOPO = 0.6;        // l'appiattimento parte quando il volo è a questo punto
+const POSTIT_VOLO_EASE = 'cubic-bezier(.33, 1, .68, 1)';   // easeOutCubic, come i passaggi dei nodi
+const POSTIT_PEEL_DEG = 3.6;          // curvatura per giunto a fine distacco (più dell'entrata: è tirato)
+const POSTIT_OUT_MS = 300;            // durata del sollevamento di ogni giunto
+const POSTIT_OUT_STAGGER_MS = 35;     // ritardo tra un giunto e il precedente, dal basso in alto
+const POSTIT_VIA_DOPO = 150;          // il foglio parte quando il fondo si è già sollevato
+const POSTIT_VIA_MS = 460;            // tirato via, accelerando
+const POSTIT_OUT_EASE = 'cubic-bezier(.5,0,.75,0)';        // ease-in-quart
+const POSTIT_VIA_EASE = 'cubic-bezier(.32, 0, .67, 0)';    // easeInCubic, speculare all'arrivo
+const POSTIT_PENDENZA = 0.22;         // spostamento laterale per ogni px di salita (verso destra)
+// di quanto spostare il foglio perché esca del tutto dalla finestra, in alto a destra
+function fuoriFinestra(el){
+  const r = el.getBoundingClientRect(), dy = -(r.bottom + 40);
+  return `translate(${-dy * POSTIT_PENDENZA}px, ${dy}px)`;
+}
 const POSTIT_SHADOW = 'drop-shadow(2px 3px 3px rgba(64,64,64,.25)) drop-shadow(5px 10px 14px rgba(64,64,64,.15))';
 let postitAnim = null, postitOut = null;
 // toglie le fasce di animazioni in corso (entrata e uscita) e rimette visibile il vero #read-body
@@ -1039,8 +1062,9 @@ function costruisciFasce(contenitore){
   let parent = wrap;
   for(let i = 0; i < POSTIT_BANDS; i++){
     const band = document.createElement('div');
+    // will-change: ogni fascia ha il suo strato sulla scheda grafica, che la ruota senza ridipingerla
     band.style.cssText = `position:absolute;left:0;top:${i ? bandH : 0}px;width:${w}px;height:${bandH}px;` +
-      'transform-style:preserve-3d;transform-origin:top center';
+      'transform-style:preserve-3d;transform-origin:top center;will-change:transform';
     // ritaglia la sola fascia i del foglio; alta 1px in più, così si sovrappone alla
     // successiva e non restano cuciture sottili tra le fasce quando ruotano
     const clip = document.createElement('div');
@@ -1072,13 +1096,12 @@ function staccaPostit(){
   // .swapping), nella scena che lo contiene, misurato rispetto a lei; il
   // colore del testo, che prima ereditava dal pannello, va ripreso a mano.
   wrap.classList.add('postit-uscita');
-  wrap.style.filter = POSTIT_SHADOW;
+  wrap.style.filter = POSTIT_SHADOW; // fissa: animare il filtro lo ridipinge a ogni fotogramma
   wrap.style.color = getComputedStyle(readPanel).color;
   readPanel.parentNode.appendChild(wrap);
   readBody.style.visibility = 'hidden';
   postitOut = wrap;
   const n = POSTIT_BANDS - 1;
-  const totale = (n - 1) * POSTIT_OUT_STAGGER_MS + POSTIT_OUT_MS;
   joints.forEach((band, j) => {
     if(j === 0) return; // bordo adesivo: cede per ultimo, con la salita d'insieme
     band.animate([{ transform: 'rotateX(0deg)' },
@@ -1086,10 +1109,8 @@ function staccaPostit(){
                  { duration: POSTIT_OUT_MS, delay: (n - j) * POSTIT_OUT_STAGGER_MS,
                    easing: POSTIT_OUT_EASE, fill: 'forwards' });
   });
-  wrap.animate([{ transform: 'translateY(0)', filter: POSTIT_SHADOW },
-                { transform: `translateY(${-POSTIT_LIFT_PX}px)`,
-                  filter: 'drop-shadow(4px 14px 10px rgba(64,64,64,.12)) drop-shadow(10px 28px 30px rgba(64,64,64,.06))' }],
-               { duration: totale, easing: POSTIT_OUT_EASE, fill: 'forwards' })
+  wrap.animate([{ transform: 'translate(0, 0)' }, { transform: fuoriFinestra(wrap) }],
+               { duration: POSTIT_VIA_MS, delay: POSTIT_VIA_DOPO, easing: POSTIT_VIA_EASE, fill: 'forwards' })
     .finished.then(() => { if(postitOut === wrap){ wrap.remove(); postitOut = null; } });
 }
 function stickPostit(){
@@ -1098,28 +1119,29 @@ function stickPostit(){
   const f = costruisciFasce(readPanel);
   if(!f) return;
   const { wrap, joints } = f;
+  // l'ombra c'è per tutta l'entrata e segue la curva del foglio: prima mancava e arrivava solo
+  // alla fine, quando le fasce lasciavano il posto al post-it vero
+  wrap.style.filter = POSTIT_SHADOW;
   readPanel.appendChild(wrap);
   readBody.style.visibility = 'hidden';
   postitAnim = wrap;
 
-  wrap.animate([{ opacity: 0, transform: `translateY(${-POSTIT_DROP_PX}px)` },
-                { opacity: 1, offset: .25 },
-                { opacity: 1, transform: 'translateY(0)' }],
-               { duration: POSTIT_MS, easing: POSTIT_EASE, fill: 'backwards' });
+  // arriva da fuori in linea retta, arricciato; l'appiattimento parte verso la fine del volo
+  wrap.animate([{ transform: fuoriFinestra(wrap) }, { transform: 'translate(0, 0)' }],
+               { duration: POSTIT_VOLO_MS, easing: POSTIT_VOLO_EASE, fill: 'backwards' });
+  const preme = POSTIT_VOLO_MS * POSTIT_PREME_DOPO;
   let last = null;
   joints.forEach((band, j) => {
     if(j === 0) return; // bordo adesivo: fermo
     last = band.animate([{ transform: `rotateX(${POSTIT_CURL_DEG * j}deg)` }, // positivo: verso chi guarda
                          { transform: 'rotateX(0deg)' }],
-                        { duration: POSTIT_MS, delay: j * POSTIT_STAGGER_MS, easing: POSTIT_EASE, fill: 'backwards' });
+                        { duration: POSTIT_MS, delay: preme + j * POSTIT_STAGGER_MS, easing: POSTIT_EASE, fill: 'backwards' });
   });
   last.finished.then(() => {
     if(postitAnim !== wrap) return; // superata da un ingresso successivo
+    // fasce e post-it vero sono identici, ombra compresa: il cambio non si vede
     wrap.remove(); postitAnim = null;
     readBody.style.visibility = '';
-    // appena posato l'ombra "arriva" invece di comparire di colpo
-    readBody.animate([{ filter: 'drop-shadow(0 0 0 rgba(64,64,64,0)) drop-shadow(0 0 0 rgba(64,64,64,0))' }, {}],
-                     { duration: 220, easing: POSTIT_EASE });
   });
 }
 function applyTextFade(){ readPanel.style.setProperty('--read-fade', (TEXT_FADE_MS / 1000).toFixed(2) + 's'); }
@@ -1156,9 +1178,6 @@ function rectToVB(r){
 }
 function startSwap(n, i){
   const from = readIdx; // chi era in lettura, prima che setPanel cambi indice
-  // colonna: l'uscente prende il posto della thumb che entra in lettura (postoThumb)
-  const k = n.ordine.indexOf(i);
-  if(k >= 0){ n.ordine[k] = from; n.postoLettura = k; }
   const outRect = rectToVB(readMedia().getBoundingClientRect()); // immagine in lettura, ora
   staccaPostit(); // prima di setPanel: si stacca il post-it col testo del progetto uscente
   readPanel.classList.add('swapping'); // testo HTML sfuma via; il media lo nasconde render()
@@ -1267,27 +1286,12 @@ function projectSlotAngle(n, s, now){
 // Posto di una thumb come se n fosse in focus, con un peso 0..1 (0 = al centro del cerchio): le thumb
 // escono dal centro del nuovo cerchio in focus e rientrano in quello vecchio (cambiaFocus)
 function puntoThumb(n, i, now, peso){
-  if(colonna){
-    const c = postoThumb(n, i, now);
-    const ex = c.x - n.x, ey = c.y - n.y, ed = Math.hypot(ex, ey) || 1;
-    return { dx: ex / ed, dy: ey / ed, sx: n.x + ex * peso, sy: n.y + ey * peso };
-  }
   const a = angoloThumb(n, i, now), r = raggioArco(n) * peso;
   return { dx: Math.cos(a), dy: Math.sin(a), sx: n.x + r * Math.cos(a), sy: n.y + r * Math.sin(a) };
 }
 function projectSlotPoints(n, now, ring = PROJECT_RING_R){
   // passaggio diretto: le thumb del nuovo cerchio in focus escono dal suo centro (con focusT)
   if(n === focusNode && n.daCentro) return n.projectSlots.map((s, i) => ({ ...s, ...puntoThumb(n, i, now, focusT) }));
-  // colonna, livello 2: le thumb scivolano dall'orbita del livello 1 al loro posto attorno al
-  // cerchio (con focusT); dx/dy restano la direzione dal cerchio, come sull'orbita
-  if(colonna && n === focusNode) return n.projectSlots.map((s, i) => {
-    const a = s.baseA + (REDUCED ? 0 : (amb(now) / 1000) * ORBIT_SPEED);
-    const ox = n.x + PROJECT_RING_R * Math.cos(a), oy = n.y + PROJECT_RING_R * Math.sin(a);
-    const c = postoThumb(n, i, now);
-    const sx = ox + (c.x - ox) * focusT, sy = oy + (c.y - oy) * focusT;
-    const ex = sx - n.x, ey = sy - n.y, ed = Math.hypot(ex, ey) || 1;
-    return { ...s, dx: ex / ed, dy: ey / ed, sx, sy };
-  });
   return n.projectSlots.map(s => {
     const a = projectSlotAngle(n, s, now);
     const dx = Math.cos(a), dy = Math.sin(a);
@@ -1701,7 +1705,6 @@ NODES.forEach(n => {
   });
   hit.addEventListener('pointerdown', e => {
     if(level !== 1) return; // al livello 0: nessun drag, solo il click d'ingresso
-    chiudiCta(1);
     if(e.pointerType === 'mouse' && e.button !== 0) return;
     const p = toSvg(e);
     dragNode = n;
@@ -1728,7 +1731,7 @@ NODES.forEach(n => {
   });
   hit.addEventListener('focus', () => {
     if(level === 1 || satelliteToccabile(n)){ n.hovering = true; sync(n); }
-    if(level === 1) chiudiCta(1);
+    if(level === 1) chiudiCta('apri', 'trascina'); // da tastiera non si trascina: via tutte e due
   });
   hit.addEventListener('blur', () => { n.hovering = false; sync(n); });
   hitLayer.appendChild(hit);
@@ -1787,8 +1790,9 @@ function enterLevel1(){
   growStart = performance.now();
   scribbleClose(); // il tratto vivo del bordo fa un'unica passata, chiude il cerchio, poi subentra il boil rough
   // l'invito del livello 0 se ne va; quello del livello 1 aspetta che la costellazione sia aperta
-  chiudiCta(0);
-  programmaCta(1, GROW_MS + CTA_ATTESA);
+  chiudiCta('logo');
+  programmaCta('apri', GROW_MS + CTA_ATTESA);
+  programmaCta('trascina', GROW_MS + CTA_ATTESA + CTA_DRAG_DOPO);
   if(REDUCED){
     growStart -= GROW_MS + 100; // salto allo stato finale
     updateLevel0(performance.now());
@@ -1802,10 +1806,7 @@ function enterLevel2(n){
   pending = null;
   focusNode = n; focusDir = 1; focusStart = performance.now();
   segnaLettura(n); // una voce nella cronologia: il gesto indietro chiude la lettura
-  chiudiCta(1);
-  // colonna: le altre thumb nei posti attorno al cerchio, in ordine; la prima non ne ha uno
-  n.ordine = n.images.map((_, i) => i).filter(i => i !== 0);
-  n.postoLettura = n.ordine.length;
+  chiudiCta('apri', 'trascina');
   aggiornaTastiera();
   rifocalizza = false; // uno scambio da tastiera rimasto a metà non sposta il focus qui
   // rect di partenza: il projectDot in lettura dov'è adesso, sull'anello del livello 1
@@ -1892,7 +1893,7 @@ window.addEventListener('pointermove', e => {
   const p = toSvg(e);
   dragInfo.curX = p.x + dragInfo.offX;
   dragInfo.curY = p.y + dragInfo.offY;
-  if(Math.hypot(p.x - dragInfo.sx, p.y - dragInfo.sy) > 6) dragInfo.moved = true;
+  if(Math.hypot(p.x - dragInfo.sx, p.y - dragInfo.sy) > 6){ dragInfo.moved = true; chiudiCta('trascina'); }
 });
 window.addEventListener('pointerup', () => {
   if(!dragNode) return;
@@ -2022,42 +2023,64 @@ new p5(p => {
 
 // --- invito a mano (CTA), livelli 0 e 1 (revisione del 30/09) ---------------------------------------
 // Una nota a matita con una freccia disegnata, come sugli appunti: al livello 0 "open me" verso il
-// logo, al livello 1 "open a circle" verso la categoria in alto, che la freccia segue mentre galleggia.
-// Compare dopo CTA_ATTESA senza interazioni: prima il testo, poi la freccia che si disegna. Sparisce
-// alla prima interazione e non torna più. Inchiostro in multiply come il resto della scena; nascosta al
-// lettore di schermo, perché i cerchi hanno già un nome. Senza animazione con "riduci movimento" o in pausa.
+// logo; al livello 1 "open" verso la categoria in alto e, poco dopo, "drag" verso quella in basso a
+// sinistra (revisione dell'01/10: era solo "open a circle"), con la freccia che segue il cerchio mentre
+// galleggia. Compaiono dopo CTA_ATTESA senza interazioni: prima il testo, poi la freccia che si
+// disegna. Ognuna sparisce quando si fa quello che dice (aprire, trascinare) e non torna più; il
+// livello 2 e la tastiera le chiudono tutte. Inchiostro in multiply come il resto della scena;
+// nascoste al lettore di schermo, perché i cerchi hanno già un nome. Senza animazione con "riduci
+// movimento" o in pausa.
 const CTA_ATTESA = 2500, CTA_TESTO_MS = 350, CTA_FRECCIA_MS = 650, CTA_VIA_MS = 250;
+const CTA_DRAG_DOPO = 900; // "drag" arriva dopo "open": due note insieme si leggerebbero come una
+const CTA_TESTI = { logo: 'open me', apri: 'open', trascina: 'drag' };
+const CTA_LIVELLO = { logo: 0, apri: 1, trascina: 1 };
+const CTA_SEME = { logo: 0, apri: 0, trascina: 10 }; // ogni nota il suo tratto, fisso
 const CTA_CORPO = 26, CTA_CORPO_COLONNA = 28; // corpo del testo, in unità della scena
 const ctaLayer = mkLayer();
 ctaLayer.setAttribute('aria-hidden', 'true');
-const ctaTesto = document.createElementNS(svgNS, 'text');
-let cta = null;                          // { livello, t0, via }: quella visibile adesso
-const ctaFatta = { 0: false, 1: false }; // già vista o superata: non torna
-let ctaTimer = null;
-function programmaCta(livello, attesa){
-  clearTimeout(ctaTimer);
-  if(ctaFatta[livello]) return;
-  ctaTimer = setTimeout(() => {
-    if(level !== livello || focusNode || ctaFatta[livello]) return;
-    cta = { livello, t0: performance.now(), via: 0 };
+const ctaVisibili = {};                                   // chiave -> { t0, via }
+const ctaFatta = { logo: false, apri: false, trascina: false }; // già vista o superata: non torna
+const ctaTimer = {};
+function programmaCta(chiave, attesa){
+  clearTimeout(ctaTimer[chiave]);
+  if(ctaFatta[chiave]) return;
+  ctaTimer[chiave] = setTimeout(() => {
+    if(level !== CTA_LIVELLO[chiave] || focusNode || ctaFatta[chiave]) return;
+    ctaVisibili[chiave] = { t0: performance.now(), via: 0 };
     if(REDUCED) render(performance.now());
   }, attesa);
 }
-function chiudiCta(livello){
-  if(ctaFatta[livello]) return;
-  ctaFatta[livello] = true;
-  clearTimeout(ctaTimer);
-  if(cta && cta.livello === livello && !cta.via) cta.via = performance.now();
-  if(REDUCED && cta){ cta = null; render(performance.now()); }
+function chiudiCta(...chiavi){
+  chiavi.forEach(chiave => {
+    if(ctaFatta[chiave]) return;
+    ctaFatta[chiave] = true;
+    clearTimeout(ctaTimer[chiave]);
+    const c = ctaVisibili[chiave];
+    if(c && !c.via) c.via = performance.now();
+    if(REDUCED) delete ctaVisibili[chiave];
+  });
+  if(REDUCED) render(performance.now());
 }
 // punto di controllo di una curva s -> e piegata di "piega" unità sulla perpendicolare
 function piegaCurva(s, e, piega){
   const dx = e.x - s.x, dy = e.y - s.y, d = Math.hypot(dx, dy) || 1;
   return { x: (s.x + e.x) / 2 - dy / d * piega, y: (s.y + e.y) / 2 + dx / d * piega };
 }
-// dove sta la nota (testo) e da dove a dove va la freccia (s -> e), per livello e impaginazione
-function geometriaCta(livello){
-  if(livello === 0){
+// dove sta la nota (testo) e da dove a dove va la freccia (s -> e), per invito e impaginazione
+function geometriaCta(chiave){
+  if(chiave === 'trascina'){
+    const n = categoryNodes[2], vr = R * n.scale; // la categoria in basso a sinistra
+    if(colonna){ // sotto il cerchio, oltre l'orbita dei projectDot
+      const y = n.y + vr + 96;
+      return { x: n.x + 6, y, ancora: 'middle', rot: -3,
+               s: { x: n.x - 10, y: y - 26 }, e: { x: n.x - 4, y: n.y + vr + 34 }, piega: 16 };
+    }
+    const a = 2.3; // in basso a sinistra del cerchio, fuori dall'orbita dei projectDot
+    return { x: n.x - vr - 66, y: n.y + vr + 82, ancora: 'end', rot: 4,
+             s: { x: n.x - vr - 60, y: n.y + vr + 60 },
+             e: { x: n.x + (vr + 36) * Math.cos(a), y: n.y + (vr + 36) * Math.sin(a) }, piega: -20 };
+  }
+  if(chiave === 'logo'){
     const n = hubNode, vr = R * n.scale; // la punta resta fuori dall'anello dei semi (vr + 28)
     if(colonna){ // sotto il logo, al centro
       const y = n.y + vr + 118;
@@ -2085,19 +2108,23 @@ function tracciaParziale(g, parte){
 }
 function disegnaCta(now){
   ctaLayer.replaceChildren();
-  if(!cta) return;
-  if(cta.livello !== level || focusNode){ cta = null; return; }
+  Object.keys(ctaVisibili).forEach(chiave => disegnaUnaCta(chiave, now));
+}
+function disegnaUnaCta(chiave, now){
+  const cta = ctaVisibili[chiave];
+  if(CTA_LIVELLO[chiave] !== level || focusNode){ delete ctaVisibili[chiave]; return; }
   const anima = !REDUCED && !pausa;
   const e = now - cta.t0;
   let op = anima ? clamp(e / CTA_TESTO_MS, 0, 1) : 1;
   const traccia = anima ? easeOutCubic(clamp((e - CTA_TESTO_MS * 0.6) / CTA_FRECCIA_MS, 0, 1)) : 1;
   if(cta.via){
     const v = anima ? clamp((now - cta.via) / CTA_VIA_MS, 0, 1) : 1;
-    if(v >= 1){ cta = null; return; }
+    if(v >= 1){ delete ctaVisibili[chiave]; return; }
     op *= 1 - v;
   }
-  const g = geometriaCta(cta.livello);
-  ctaTesto.textContent = cta.livello === 0 ? 'open me' : 'open a circle';
+  const g = geometriaCta(chiave);
+  const ctaTesto = document.createElementNS(svgNS, 'text');
+  ctaTesto.textContent = CTA_TESTI[chiave];
   ctaTesto.setAttribute('x', g.x);
   ctaTesto.setAttribute('y', g.y);
   ctaTesto.setAttribute('text-anchor', g.ancora);
@@ -2115,7 +2142,8 @@ function disegnaCta(now){
     punti.push([u*u*g.s.x + 2*u*t*c.x + t*t*g.e.x, u*u*g.s.y + 2*u*t*c.y + t*t*g.e.y]);
   }
   const tratto = { stroke:'#404040', strokeWidth:2, roughness:1.1, bowing:1, disableMultiStroke:true };
-  const asta = rc.curve(punti, { ...tratto, seed: boilSeed + 401 });
+  const seme = boilSeed + 401 + CTA_SEME[chiave];
+  const asta = rc.curve(punti, { ...tratto, seed: seme });
   asta.style.opacity = op;
   ctaLayer.appendChild(asta);
   tracciaParziale(asta, clamp(traccia / 0.8, 0, 1));
@@ -2124,7 +2152,7 @@ function disegnaCta(now){
   const ang = Math.atan2(g.e.y - c.y, g.e.x - c.x), L = colonna ? 16 : 13;
   [-0.5, 0.5].forEach((d, k) => {
     const a = ang + Math.PI + d;
-    const ln = rc.line(g.e.x, g.e.y, g.e.x + L * Math.cos(a), g.e.y + L * Math.sin(a), { ...tratto, seed: boilSeed + 402 + k });
+    const ln = rc.line(g.e.x, g.e.y, g.e.x + L * Math.cos(a), g.e.y + L * Math.sin(a), { ...tratto, seed: seme + 1 + k });
     ln.style.opacity = op;
     ctaLayer.appendChild(ln);
     tracciaParziale(ln, punta);
@@ -2133,7 +2161,8 @@ function disegnaCta(now){
 
 // --- zoom sul media in lettura (revisione del 30/09) ------------------------------------------------
 // Tocco o clic sul video (o sull'immagine) in lettura: il media vola al centro della finestra, grande
-// quanto ci sta, sopra un velo color carta che copre il resto (#zoom). Si muove il media stesso con un
+// quanto ci sta, sopra un velo che copre il resto (#zoom): il quaderno dello sfondo, senza la scena
+// (revisione dell'01/10, prima era color carta quasi bianco). Si muove il media stesso con un
 // transform: resta al suo posto nel flusso (sotto il velo non salta niente) e il video non si ferma.
 // Stessa curva e durata dello scambio tra thumb. La cornice a mano la disegna disegnaZoom sopra il velo
 // e vibra con gli altri tratti; parte dalla misura della cornice in lettura, così il passaggio non si
@@ -2145,38 +2174,171 @@ const zoomEl = document.getElementById('zoom');
 const zoomVelo = document.getElementById('zoom-velo');
 const zoomSegni = document.getElementById('zoom-segni');
 const zoomChiudi = document.getElementById('zoom-chiudi');
+const stageWrap = document.getElementById('stage-wrap');
 const rcZoom = rough.svg(zoomSegni);
 let zoom = null; // { el, fine, anim, t0, chiusura }
-// rettangolo d'arrivo in px: grande quanto ci sta, centrato, con lo spazio per la × sopra
-function rettangoloZoom(el){
+// rettangolo d'arrivo in px (revisioni dell'01/10). Il media si solleva dal foglio come una foto e
+// passa sopra a titolo, meta, post-it, uscita, firma, mail, copyright e pausa, che restano ferme. Non
+// copre la costellazione, che si rimpicciolisce accanto: sul desktop resta lontano dai lati
+// (ZOOM_LATI), nella colonna la costellazione sta sopra e si sposta su se serve.
+const ZOOM_LATI = 0.2; // margine laterale sul desktop, in frazione della larghezza della finestra
+function spazioZoom(){
   const vw = innerWidth, vh = innerHeight;
-  const g = clamp(Math.min(vw, vh) * 0.04, 12, 48), sopra = 48;
+  const g = clamp(Math.min(vw, vh) * 0.04, 12, 48), sopra = 48; // sopra: lo spazio per la ×
+  const lato = colonna ? g : Math.max(g, vw * ZOOM_LATI);
+  return { left: lato, right: vw - lato, top: g + sopra, bottom: vh - g };
+}
+function rettangoloZoom(el){
+  const sp = spazioZoom();
   const ratio = IMG_RATIO[fileInLettura] || el.offsetWidth / el.offsetHeight;
-  let w = Math.min(vw - 2*g, (vh - 2*g - sopra) * ratio);
+  let w = Math.min(sp.right - sp.left, Math.max(0, sp.bottom - sp.top) * ratio);
   const nat = el.videoWidth || el.naturalWidth || 0;
   if(nat) w = Math.min(w, nat * 1.75); // oltre, i video a 720px si sgranano troppo
+  w = Math.max(w, el.getBoundingClientRect().width); // non rimpicciolisce mai
   const h = w / ratio;
-  return { x: (vw - w) / 2, y: (vh - h + sopra) / 2, w };
+  return { x: (sp.left + sp.right - w) / 2, y: (sp.top + sp.bottom - h) / 2, w };
 }
 // transform che porta il media dal suo posto al rettangolo d'arrivo (misurato senza transform)
 function trasformaZoom(el){
   const r0 = el.getBoundingClientRect(), r1 = rettangoloZoom(el);
   return `translate(${r1.x - r0.left}px, ${r1.y - r0.top}px) scale(${r1.w / r0.width})`;
 }
+// Mentre la foto si solleva, il cerchio in focus coi suoi satelliti e le thumb si rimpiccioliscono a
+// SCALA_ATTORNO, come i satelliteNode, attorno al proprio centro; se la foto li coprirebbe scivolano
+// in linea retta quanto basta per restarle accanto, dentro la finestra. Tutto il resto resta fermo e
+// la foto ci passa sopra. La costellazione è un gruppo solo: i due SVG (inchiostro e foto delle thumb
+// uno sull'altra, cerchi e tratteggiate legati) scalano attorno allo stesso punto. translate, scale e
+// transform-origin sono le proprietà singole. Alla chiusura torna per la stessa strada. Con "riduci
+// movimento" non si muove niente.
+const SCALA_ATTORNO = 0.62;
+const ATTORNO = [{ sel: ['#stage', '#stage-foto'], scala: true }];
+const SCOSTA_MARGINE = 12; // spazio libero oltre la cornice dello zoom e dai bordi della finestra, in px
+const unisci = (a, b) => !a ? b : !b ? a : { left: Math.min(a.left, b.left), top: Math.min(a.top, b.top),
+                                            right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) };
+// rettangolo di quello che c'è disegnato in un SVG (i livelli vuoti non contano), o dell'elemento
+function ingombro(e){
+  const box = b => ({ left: b.left, top: b.top, right: b.right, bottom: b.bottom });
+  if(e.tagName.toLowerCase() !== 'svg') return box(e.getBoundingClientRect());
+  let r = null;
+  [...e.children].forEach(c => {
+    const b = c.getBoundingClientRect();
+    if(b.width >= 1 || b.height >= 1) r = unisci(r, box(b));
+  });
+  return r;
+}
+// tutto il giro dell'orbita attorno al cerchio in focus, in px: thumb e About satellite (coi semi)
+// girano, e un ingombro preso in un istante non basta, a zoom aperto sfioravano la cornice
+function ingombroOrbita(){
+  if(!focusNode) return null;
+  const k = svg.getBoundingClientRect().width / W, b = svg.getBoundingClientRect();
+  const sporge = Math.max(thumbSize(focusNode) * Math.SQRT1_2, ingombroHubSat());
+  const raggio = (focusNode === hubNode ? raggioSatAbout(focusNode.scale) + R * scalaSatAbout()
+                                        : raggioArco() + sporge) * k;
+  const cx = b.left + focusNode.x * k, cy = b.top + focusNode.y * k;
+  return { left: cx - raggio, right: cx + raggio, top: cy - raggio, bottom: cy + raggio };
+}
+// dove portare il rettangolo r (già rimpicciolito) perché non tocchi lo zoom z: lungo la sua
+// direzione dal centro m dello zoom, quanto basta, poi riportato dentro la finestra se ne uscirebbe.
+// Restituisce lo spostamento del centro.
+function scostamento(r, m, z){
+  const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+  let dx = cx - m.x, dy = cy - m.y;
+  const d = Math.hypot(dx, dy);
+  if(d < 1){ dx = 0; dy = -1; } else { dx /= d; dy /= d; }
+  // fuori basta esserlo su un asse: lo spostamento più corto tra i due
+  const sx = dx > 0.01 ? (z.right - r.left) / dx : dx < -0.01 ? (r.right - z.left) / -dx : Infinity;
+  const sy = dy > 0.01 ? (z.bottom - r.top) / dy : dy < -0.01 ? (r.bottom - z.top) / -dy : Infinity;
+  const k = Math.max(0, Math.min(sx, sy));
+  const px = dx * k, py = dy * k;
+  // poi dentro la finestra, se ci sta: ma mai di nuovo sopra lo zoom. Un gruppo più grande dello
+  // spazio che resta (nella colonna il testo sotto il media) esce in parte dal bordo, come già prima
+  const M = SCOSTA_MARGINE, vw = innerWidth, vh = innerHeight;
+  let tx = px, ty = py;
+  if(r.left + tx < M) tx = M - r.left; else if(r.right + tx > vw - M) tx = vw - M - r.right;
+  if(r.top + ty < M) ty = M - r.top; else if(r.bottom + ty > vh - M) ty = vh - M - r.bottom;
+  const tocca = (x, y) => r.left + x < z.right && r.right + x > z.left && r.top + y < z.bottom && r.bottom + y > z.top;
+  if(tocca(tx, ty)){
+    if(!tocca(px, ty)) tx = px;      // basta lasciare libero l'asse orizzontale
+    else if(!tocca(tx, py)) ty = py; // o quello verticale
+    else { tx = px; ty = py; }       // o nessuno dei due
+  }
+  return { x: tx, y: ty };
+}
+// calcola gli spostamenti (all'apertura, a media ancora al suo posto): uno per gruppo, sul rettangolo
+// che li contiene tutti, dato a ciascun membro. Chi è fuori dalla finestra resta dov'è.
+function misuraScosta(z){
+  const m = { x: (z.left + z.right) / 2, y: (z.top + z.bottom) / 2 };
+  const lista = [];
+  ATTORNO.forEach(({ sel, scala }) => {
+    const membri = sel.map(q => document.querySelector(q)).filter(e => e && e.offsetParent !== null);
+    let r = membri.reduce((acc, e) => unisci(acc, ingombro(e)), null);
+    if(membri.includes(svg)) r = unisci(r, ingombroOrbita()); // l'orbita continua a girare
+    if(!r || r.bottom < 0 || r.top > innerHeight) return;
+    const c = { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 };
+    // al massimo SCALA_ATTORNO, ma piccola quanto serve per stare nello spazio libero dalla parte in
+    // cui si trova (sul desktop il margine laterale, nella colonna la fascia sopra o sotto la foto)
+    const M = SCOSTA_MARGINE;
+    const spazioX = c.x < m.x ? z.left - 2 * M : innerWidth - z.right - 2 * M;
+    const spazioY = c.y < m.y ? z.top - 2 * M : innerHeight - z.bottom - 2 * M;
+    const sta = Math.max(spazioX / (r.right - r.left), spazioY / (r.bottom - r.top));
+    const s = scala ? clamp(Math.min(SCALA_ATTORNO, sta), 0.35, SCALA_ATTORNO) : 1;
+    const rs = { left: c.x - (c.x - r.left) * s, right: c.x + (r.right - c.x) * s,
+                 top: c.y - (c.y - r.top) * s, bottom: c.y + (r.bottom - c.y) * s };
+    const t = scostamento(rs, m, z);
+    if(s === 1 && Math.abs(t.x) + Math.abs(t.y) < 0.5) return;
+    // il centro del gruppo è l'origine comune: ognuno scala attorno allo stesso punto
+    membri.forEach(e => {
+      const b = e.getBoundingClientRect();
+      lista.push({ e, t, s, origine: `${c.x - b.left}px ${c.y - b.top}px` });
+    });
+  });
+  return lista;
+}
+// all'apertura la curva dei passaggi di livello dei nodi (easeOutCubic): chi si scosta parte deciso e
+// resta sempre davanti al bordo del media che cresce. Alla chiusura la curva speculare: torna dopo
+// che il media si è ritirato, mai sopra di lui
+const SCOSTA_VIA = 'cubic-bezier(.33, 1, .68, 1)', SCOSTA_TORNA = 'cubic-bezier(.32, 0, .67, 0)';
+function animaScosta(lista, chiusura){
+  if(REDUCED) return [];
+  return lista.map(({ e, t, s, origine }) => {
+    e.style.transformOrigin = origine;
+    const via = { translate: `${t.x}px ${t.y}px`, scale: `${s}` }, qui = { translate: '0px 0px', scale: '1' };
+    return e.animate(chiusura ? [via, qui] : [qui, via],
+                     { duration: ZOOM_MS, easing: chiusura ? SCOSTA_TORNA : SCOSTA_VIA, fill: chiusura ? 'none' : 'forwards' });
+  });
+}
+function finisciScosta(lista){ lista.forEach(({ e }) => { e.style.transformOrigin = ''; }); }
+// ombra della foto sollevata, per la scala s a cui arriva; a terra nessuna ombra (stesse due voci,
+// così il passaggio tra le due si interpola)
+const OMBRA_A_TERRA = '0 0 0 rgba(64,64,64,0), 0 0 0 rgba(64,64,64,0)';
+const ombraFoto = s => `0 ${20 / s}px ${46 / s}px rgba(64,64,64,.30), 0 ${5 / s}px ${12 / s}px rgba(64,64,64,.20)`;
 function apriZoom(daStoria){
   if(zoom || level !== 2 || focusDir !== 1 || occupato()) return;
   const el = readMedia();
   if(el.getBoundingClientRect().width < 4) return;
-  const fine = trasformaZoom(el);
-  zoom = { el, fine, t0: performance.now(), chiusura: false };
+  zoom = { el, t0: performance.now(), chiusura: false };
+  // con zoom già impostato la cornice e la tratteggiata della lettura spariscono. Prima di misurare:
+  // il ridisegno può spostare il media, e una trasformazione presa prima lo portava fuori posto
+  render(performance.now());
+  zoom.fine = trasformaZoom(el);
+  // ingombro finale: il media ingrandito con la sua cornice, la × sopra e un margine
+  const r1 = rettangoloZoom(el), h1 = r1.w / (IMG_RATIO[fileInLettura] || el.offsetWidth / el.offsetHeight);
+  const g = ZOOM_PAD + SCOSTA_MARGINE;
+  const ingombroZoom = { left: r1.x - g, right: r1.x + r1.w + g, top: r1.y - g - 46, bottom: r1.y + h1 + g };
+  // la foto si solleva: l'ombra cresce col volo (valori divisi per la scala d'arrivo, così a fine
+  // corsa ha la misura voluta sullo schermo)
+  zoom.ombra = ombraFoto(r1.w / el.getBoundingClientRect().width);
+  const fine = zoom.fine;
+  zoom.scosta = misuraScosta(ingombroZoom); // misurati prima che il media cambi classe
+  zoom.attorno = animaScosta(zoom.scosta, false);
+  stageWrap.classList.add('zoom-aperto');
   el.classList.add('media-zoom');
   zoomEl.hidden = false;
   zoomEl.setAttribute('aria-label', `${READ_CONTENT[fileInLettura].title}, enlarged`);
   const dur = REDUCED ? 0 : ZOOM_MS;
-  zoom.anim = el.animate([{ transform: 'none' }, { transform: fine }],
+  zoom.anim = el.animate([{ transform: 'none', boxShadow: OMBRA_A_TERRA }, { transform: fine, boxShadow: zoom.ombra }],
                          { duration: dur, easing: ZOOM_EASE, fill: 'forwards' });
-  zoomVelo.animate([{ opacity: 0 }, { opacity: 1 }],
-                   { duration: REDUCED ? 120 : ZOOM_MS * 0.6, easing: 'ease-out', fill: 'forwards' });
+  // il velo (il quaderno) resta trasparente: raccoglie solo il tocco che chiude
   zoomChiudi.animate([{ opacity: 0 }, { opacity: 1 }],
                      { duration: 200, delay: REDUCED ? 0 : ZOOM_MS - 120, fill: 'both' });
   if(!daStoria) history.pushState({ ...(history.state || {}), zoom: true }, '');
@@ -2192,11 +2354,17 @@ function chiudiZoom(daStoria){
   if(!daStoria && history.state && history.state.zoom) history.back();
   const dur = REDUCED ? 0 : ZOOM_MS;
   z.anim.cancel();
-  const via = z.el.animate([{ transform: z.fine }, { transform: 'none' }], { duration: dur, easing: ZOOM_EASE });
-  zoomVelo.animate([{ opacity: 1 }, { opacity: 0 }],
-                   { duration: REDUCED ? 120 : ZOOM_MS * 0.6, delay: REDUCED ? 0 : ZOOM_MS * 0.4, easing: 'ease-in', fill: 'forwards' });
+  const via = z.el.animate([{ transform: z.fine, boxShadow: z.ombra }, { transform: 'none', boxShadow: OMBRA_A_TERRA }],
+                           { duration: dur, easing: ZOOM_EASE });
   zoomChiudi.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'forwards' });
+  // la costellazione torna grande per la stessa strada, insieme al media
+  z.attorno.forEach(a => a.cancel());
+  z.attorno = animaScosta(z.scosta, true);
   via.finished.then(() => {
+    z.attorno.forEach(a => a.cancel());
+    finisciScosta(z.scosta);
+    paginaCache = null; // un resize a zoom aperto l'avrebbe misurata sulla scena ingrandita
+    stageWrap.classList.remove('zoom-aperto');
     z.el.classList.remove('media-zoom');
     zoomEl.hidden = true;
     [zoomVelo, zoomChiudi].forEach(e => e.getAnimations().forEach(a => a.cancel()));
@@ -2210,8 +2378,10 @@ function chiudiZoom(daStoria){
 function riallineaZoom(){
   zoom.anim.cancel(); // si misura senza transform
   zoom.fine = trasformaZoom(zoom.el);
-  zoom.anim = zoom.el.animate([{ transform: zoom.fine }, { transform: zoom.fine }], { duration: 0, fill: 'forwards' });
-  zoom.t0 = performance.now() - ZOOM_MS; // cornice già alla misura piena
+  zoom.ombra = ombraFoto(rettangoloZoom(zoom.el).w / zoom.el.getBoundingClientRect().width);
+  zoom.anim = zoom.el.animate([{ transform: zoom.fine, boxShadow: zoom.ombra }, { transform: zoom.fine, boxShadow: zoom.ombra }],
+                              { duration: 0, fill: 'forwards' });
+  zoom.t0 = performance.now() - ZOOM_MS - 1000; // cornice già alla misura piena, × già disegnata
 }
 function alternaZoom(){ if(zoom) chiudiZoom(); else apriZoom(); }
 function tastoMedia(e){
@@ -2226,7 +2396,9 @@ function disegnaZoom(now){
   const r = zoom.el.getBoundingClientRect(); // col transform in corso
   const e = REDUCED ? 1 : clamp((now - zoom.t0) / ZOOM_MS, 0, 1);
   const p = zoom.chiusura ? 1 - easeInOutCubic(e) : easeInOutCubic(e);
-  const k = svg.getBoundingClientRect().width / W; // px per unità della scena
+  // px per unità della scena: clientWidth e non il rettangolo, che durante lo zoom si ingrandisce
+  // col ritiro della scena (ritiraAttorno)
+  const k = (svg.clientWidth || svg.getBoundingClientRect().width) / W;
   const pad = PAD_LETTURA * k + (ZOOM_PAD - PAD_LETTURA * k) * p;
   const cornice = rcZoom.rectangle(r.left - pad, r.top - pad, r.width + 2*pad, r.height + 2*pad, {
     stroke:'#404040', strokeWidth: 1.5 * k + (2 - 1.5 * k) * p, roughness:1.6, bowing:1.5,
@@ -2234,8 +2406,35 @@ function disegnaZoom(now){
   });
   zoomSegni.replaceChildren(cornice);
   // la × sopra l'angolo in alto a destra della cornice, sempre dentro la finestra (col suo contorno di focus)
-  zoomChiudi.style.left = Math.min(r.right + pad - 40, innerWidth - 52) + 'px';
-  zoomChiudi.style.top = Math.max(8, r.top - pad - 46) + 'px';
+  const xl = Math.min(r.right + pad - 40, innerWidth - 52), xt = Math.max(8, r.top - pad - 46);
+  zoomChiudi.style.left = xl + 'px';
+  zoomChiudi.style.top = xt + 'px';
+  disegnaX(xl + 22, xt + 22, now);
+}
+// × disegnata a mano (revisione dell'01/10, prima era un SVG fisso nel pulsante): due tratti a matita
+// ripassati (doppio tratto di rough), che vibrano con la cornice (boilSeed). Il primo scende quasi
+// dritto con un attacco piegato; il secondo è più lungo, s'incurva verso l'esterno, incrocia fuori
+// centro e chiude con un piccolo ricciolo, come una × fatta di fretta. All'apertura si tracciano uno
+// dopo l'altro quando il media sta arrivando, come la freccia dell'invito; alla chiusura sfumano.
+// Punti in px attorno al centro del pulsante.
+const X_TRATTI = [[[-13, -11], [-11, -11.5], [-7, -7], [-1, -0.5], [5, 6], [10, 11.5], [12, 14]],
+                  [[11, -14], [9, -10], [5, -4.5], [-1, 2.5], [-6, 8.5], [-11, 13], [-13.5, 13.5], [-12, 11.5]]];
+const X_INIZIO = ZOOM_MS * 0.75, X_TRATTO_MS = 190, X_VIA_MS = 120;
+function disegnaX(cx, cy, now){
+  const e = now - zoom.t0;
+  const op = zoom.chiusura ? (REDUCED ? 0 : 1 - clamp(e / X_VIA_MS, 0, 1)) : 1;
+  if(op <= 0) return;
+  const parti = zoom.chiusura || REDUCED ? [1, 1]
+    : [0, 1].map(j => clamp((e - X_INIZIO - j * X_TRATTO_MS * 1.15) / X_TRATTO_MS, 0, 1));
+  X_TRATTI.forEach((punti, j) => {
+    if(parti[j] <= 0) return;
+    const g = rcZoom.curve(punti.map(([x, y]) => [cx + x, cy + y]), {
+      stroke:'#404040', strokeWidth: 1.9, roughness: 1.3, bowing: 1.2, seed: boilSeed + 11 + j
+    });
+    g.style.opacity = op;
+    zoomSegni.appendChild(g);
+    tracciaParziale(g, easeOutCubic(parti[j]));
+  });
 }
 readImg.addEventListener('click', alternaZoom);
 readImg.addEventListener('keydown', tastoMedia);
@@ -2320,5 +2519,5 @@ updateLevel0(performance.now()); // primo paint già coi mini-satelliti sull'ane
 render(performance.now());
 jitterLabels();
 if(pausaSalvata) impostaPausa(true);
-programmaCta(0, CTA_ATTESA);
+programmaCta('logo', CTA_ATTESA);
 if(!REDUCED) requestAnimationFrame(frame);
