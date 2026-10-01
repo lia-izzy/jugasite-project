@@ -77,7 +77,9 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 #page-contact a { font-family: 'Myfont2', system-ui, sans-serif; font-size: clamp(16px, calc(var(--sw) * .0195), 24px); color: #6155F5; text-decoration: none }
 /* busta disegnata da Giulia (icone/mail.png) al posto dell'indirizzo: solo nella colonna */
 .mail-icona { display: none; width: 40px; height: auto }
-#page-copyright { position: absolute; top: 88.6%; left: 50%; transform: translate(-50%, -50%); white-space: nowrap; margin: 0;
+/* copyright più in basso sul desktop (terza revisione dell'01/10: era all'88,6%, sull'asse delle
+   foto di postit-prova): al 94% del riquadro resta sul foglio, ~35px sopra il bordo della pagina */
+#page-copyright { position: absolute; top: 94%; left: 50%; transform: translate(-50%, -50%); white-space: nowrap; margin: 0;
   mix-blend-mode: multiply; font-family: 'Myfont2', system-ui, sans-serif; font-size: clamp(13px, calc(var(--sw) * .0146), 18px); color: #404040; opacity: .9 }
 
 /* --- pannello di lettura (livello 2), impaginazione "scena": strato a tutto riquadro che non
@@ -153,7 +155,8 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 
 /* zoom sul media in lettura (revisione del 30/09): il media ingrandito (.media-zoom, spostato dal JS
    con un transform) si solleva come una foto, con l'ombra che cresce, e passa sopra al resto della
-   pagina; la costellazione si rimpicciolisce accanto (spazioZoom, misuraScosta in postit-responsive.js).
+   pagina, costellazione compresa, che intanto si stringe a catena al suo posto (spazioZoom, catenaZoom
+   in postit-responsive.js).
    Cornice e × disegnate a mano. Il velo è il quaderno dello sfondo (regola condivisa con
    #stage-bg, sopra): resta trasparente e raccoglie il tocco che chiude; copre la scena solo con
    "riduci movimento", quando niente si sposta. Cornice e × sono inchiostro in multiply sul foglio,
@@ -162,9 +165,9 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 #zoom { position: fixed; inset: 0; z-index: 20; cursor: zoom-out; touch-action: none }
 #zoom[hidden] { display: none }
 #zoom-velo { opacity: 0 }
-/* mentre la costellazione si sposta (animaScosta) verso i bordi, la pagina non deve allungarsi:
-   comparirebbe la barra di scorrimento e tutto si sposterebbe di lato. Il media ingrandito sta nella
-   finestra, quindi dentro #stage-wrap; velo e × sono fissi e il ritaglio non li tocca */
+/* a zoom aperto la pagina non deve allungarsi: comparirebbe la barra di scorrimento e tutto si
+   sposterebbe di lato. Il media ingrandito sta nella finestra, quindi dentro #stage-wrap; velo e ×
+   sono fissi e il ritaglio non li tocca */
 #stage-wrap.zoom-aperto { overflow: clip }
 #zoom-segni { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none;
   mix-blend-mode: multiply }
@@ -174,16 +177,19 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
   cursor: pointer; opacity: 0 }
 .media-zoom { z-index: 21; cursor: zoom-out; touch-action: none; transform-origin: 0 0 }
 
-/* pausa (P2.8): icone disegnate da Giulia. Sul desktop (seconda revisione dell'01/10) sta a destra,
-   sulla riga del copyright (centro al 88,6% del riquadro) e sotto la colonna del post-it: il
-   foglietto parte al 66% ed è largo il 69% del 29%, quindi ha il centro al 76%. Nella colonna sta
-   nel piè di pagina, sotto il copyright */
-#pausa { position: absolute; left: 76%; top: 88.6%; transform: translate(-50%, -50%); z-index: 2;
-  width: 44px; height: 44px; padding: 5px; border: 0; background: none; cursor: pointer; mix-blend-mode: multiply }
+/* pausa (P2.8): icone disegnate da Giulia, con sotto la parola ("pause" / "play", la cambia
+   impostaPausa). Sul desktop (terza revisione dell'01/10) sta al centro, sopra il copyright, sul suo
+   stesso asse: il fondo del pulsante è 18px sopra il centro del copyright (94% del riquadro), cioè
+   ~6px sopra le sue lettere. Nella colonna sta nel piè di pagina, sopra il copyright */
+#pausa { position: absolute; left: 50%; bottom: calc(6% + 18px); transform: translateX(-50%); z-index: 2;
+  display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 44px; padding: 4px 6px 2px;
+  border: 0; background: none; cursor: pointer; mix-blend-mode: multiply; color: #404040 }
 #pausa[hidden] { display: none }
 /* icone di Giulia dell'01/10: cerchio a mano attorno al simbolo, più larghe che alte (192x168,
-   come play.png): contain le tiene in proporzione dentro il pulsante quadrato */
-#pausa img { display: block; width: 100%; height: 100%; object-fit: contain }
+   come play.png): contain le tiene in proporzione */
+#pausa img { display: block; width: 36px; height: 36px; object-fit: contain }
+/* la parola sotto l'icona: più piccola del copyright, nel suo stesso inchiostro */
+.pausa-testo { font-family: 'Myfont2', system-ui, sans-serif; font-size: 14px; line-height: 1.1 }
 
 /* titolo, meta, foto e post-it fermano il clic: senza, passava all'SVG sotto e una thumb dietro
    la foto partiva con uno scambio invisibile. Mentre il pannello è nascosto non bloccano nulla. */
@@ -244,8 +250,9 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
   footer { display: flex; flex-direction: column; align-items: center; padding-top: 8px }
   #page-copyright { position: static; transform: none; white-space: normal; text-align: center;
     padding: 2px 16px max(16px, env(safe-area-inset-bottom)) }
-  #pausa { position: static; display: block; transform: none; order: -1; margin: 0;
-    width: 48px; height: 48px; padding: 6px }
+  /* 16px in più tra la parola e il copyright (terza revisione dell'01/10): staccata, ma ancora sua */
+  #pausa { position: static; transform: none; order: -1; margin: 0 0 16px; padding: 6px 8px 2px }
+  #pausa img { width: 38px; height: 38px }
   /* il media ingrandito resta nel flusso: basta posizionarlo per lo z-index */
   .media-zoom { position: relative }
 
@@ -298,7 +305,7 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 </main>
 <footer><p id="page-copyright">©JugaCreator 2026 All rights reserved</p>
 <!-- pausa di tutto il movimento continuo; il JS la mostra se "riduci movimento" non è attivo -->
-<button id="pausa" type="button" aria-label="Pause animations" hidden><img src="./icone/pausa.png" alt="" width="192" height="168"></button></footer>
+<button id="pausa" type="button" aria-label="Pause animations" hidden><img src="./icone/pausa.png" alt="" width="192" height="168"><span class="pausa-testo" aria-hidden="true">pause</span></button></footer>
 </div>
 <!-- zoom sul media in lettura: velo, cornice a mano e × (il media ingrandito è quello della lettura) -->
 <div id="zoom" role="dialog" aria-modal="true" hidden>

@@ -65,17 +65,24 @@ const SCAN_W = 3506, SCAN_H = 2550, PAG_X = 555, PAG_Y = 300;
 const PAG_W = 2480, PAG_H = 1715, PAG_FIT = 0.96;
 let paginaCache = null;
 addEventListener('resize', () => { paginaCache = null; });
-function paginaVB(){ // rettangolo della pagina nel viewBox
-  if(paginaCache) return paginaCache;
+// rettangolo della pagina sullo schermo, in px, anche dove esce dalla finestra. Nella colonna lo
+// sfondo usa la regola di #stage-bg dentro la media query: la pagina copre sempre la finestra.
+function paginaPx(){
   const vw = innerWidth, vh = innerHeight;
-  const s = Math.max(vw / SCAN_W, vh / SCAN_H,                    // copre la finestra
+  const s = colonna ? Math.max(1.4137 * vw, 2.0443 * vh) / SCAN_W  // CSS: --s: max(141.37vw, 204.43vh)
+          : Math.max(vw / SCAN_W, vh / SCAN_H,                    // copre la finestra
                      PAG_FIT * Math.min(vw / PAG_W, vh / PAG_H)); // px schermo per px della scansione
   const cx = PAG_X + PAG_W/2, cy = PAG_Y + PAG_H/2;               // centro della pagina nella scansione
   const ix = clamp(vw/2 - cx * s, vw - SCAN_W * s, 0);            // angolo dell'immagine sullo schermo
   const iy = clamp(vh/2 - cy * s, vh - SCAN_H * s, 0);
+  return { x: ix + PAG_X * s, y: iy + PAG_Y * s, w: PAG_W * s, h: PAG_H * s };
+}
+function paginaVB(){ // rettangolo della pagina nel viewBox
+  if(paginaCache) return paginaCache;
+  const vw = innerWidth, vh = innerHeight, p = paginaPx();
   // se la finestra taglia la pagina conta solo la parte visibile
-  const x0 = Math.max(ix + PAG_X * s, 0), y0 = Math.max(iy + PAG_Y * s, 0);
-  const x1 = Math.min(ix + (PAG_X + PAG_W) * s, vw), y1 = Math.min(iy + (PAG_Y + PAG_H) * s, vh);
+  const x0 = Math.max(p.x, 0), y0 = Math.max(p.y, 0);
+  const x1 = Math.min(p.x + p.w, vw), y1 = Math.min(p.y + p.h, vh);
   const r = svg.getBoundingClientRect(), k = W / r.width;
   paginaCache = { x: (x0 - r.left) * k, y: (y0 - r.top) * k, w: (x1 - x0) * k, h: (y1 - y0) * k };
   return paginaCache;
@@ -120,21 +127,27 @@ function angoloThumb(n, i, now){
   if(n === hubNode) return Math.PI / 2;
   return angoloSatellite(now) + (i + 1) * (2*Math.PI / (n.projectSlots.length + 1));
 }
-const raggioArco = () => colonna ? SAT_R_COLONNA : SAT_R; // le thumb stanno sull'orbita del satellite
-// Lato delle thumb. (1) L'anello ruota: due vicine sono prima o poi in diagonale, e due
-// rettangoli dritti non si toccano solo se distano un lato + THUMB_SPAZIO in orizzontale o
-// in verticale; nel caso peggiore (45°) è la distanza tra i posti / √2. (2) Il focusNode è
-// posizionato sull'ingombro del satellite (centroFocus): una thumb non deve sporgere
+// le thumb stanno sull'orbita del satellite; con lo zoom aperto l'orbita si stringe (catena, zc.a)
+const raggioArcoBase = () => colonna ? SAT_R_COLONNA : SAT_R;
+const raggioArco = () => raggioArcoBase() + (raggioArcoZoom() - raggioArcoBase()) * zc.a;
+// Lato delle thumb sull'orbita di raggio r. (1) L'anello ruota: due vicine sono prima o poi in
+// diagonale, e due rettangoli dritti non si toccano solo se distano un lato + THUMB_SPAZIO in
+// orizzontale o in verticale; nel caso peggiore (45°) è la distanza tra i posti / √2. (2) Il
+// focusNode è posizionato sull'ingombro del satellite (centroFocus): una thumb non deve sporgere
 // dall'anello più di lui, altrimenti esce dalla pagina a sinistra e tocca la firma in alto.
 const THUMB_SPAZIO = 12;
-function thumbSize(n){
+function latoThumb(n, r){
   if(n === hubNode) return colonna ? THUMB_COLONNA : THUMB_SIZE;
   const passo = 2*Math.PI / (n.projectSlots.length + 1);
-  const traVicine = 2 * raggioArco() * Math.sin(passo / 2) / Math.SQRT2 - THUMB_SPAZIO;
+  const traVicine = 2 * r * Math.sin(passo / 2) / Math.SQRT2 - THUMB_SPAZIO;
   // nella colonna il cerchio sta al centro: niente bordo pagina a cui badare, solo le vicine
   if(colonna) return Math.min(THUMB_COLONNA, traVicine);
   const dentroPagina = 2 * ingombroHubSat();
   return Math.min(THUMB_SIZE, traVicine, dentroPagina);
+}
+function thumbSize(n){
+  const base = latoThumb(n, raggioArcoBase());
+  return zc.t > 0 ? base + (thumbZoom(n) - base) * zc.t : base;
 }
 // passaggio morbido da un angolo all'altro lungo l'arco più breve
 function mescolaAngolo(a, b, t){
@@ -161,6 +174,28 @@ const scalaSatAbout = () => colonna ? SAT_SCALE_ABOUT_COLONNA : SAT_SCALE_ABOUT;
 const ingombroHubSat = () => R * scalaHubSat() + 2 * R * scalaSeme() + gapSeme();
 // raggio dell'orbita delle categorie attorno ad About in focus, per la scala che About ha adesso
 const raggioSatAbout = scalaF => R * scalaF + SAT_GAP_ABOUT + R * scalaSatAbout();
+// --- la costellazione durante lo zoom sul media (revisione dell'01/10) ------------------------------
+// Mentre il media si solleva, la costellazione si stringe a catena invece di rimpicciolirsi tutta
+// insieme: prima il cerchio in focus scende alla grandezza che About ha da satellite, poi le sue
+// thumb lo seguono nella stessa proporzione, infine About coi semi (o le categorie attorno ad About in
+// focus) diventa di poco più piccolo e si avvicina. Le tratteggiate spariscono. Alla chiusura la
+// stessa strada all'indietro. La costellazione non si sposta: se il media è grande le passa sopra,
+// come una foto posata sul foglio. zc = avanzamento di ogni anello (0 = lettura, 1 = zoom aperto):
+// lo calcola catenaZoom, più in basso.
+const ZOOM_RID = 0.8;      // About satellite, semi e categorie attorno ad About: "di poco più piccoli"
+const ZOOM_VICINO = 10;    // spazio tra il bordo del cerchio in focus e l'ingombro di About coi semi
+const ZC_ZERO = { f: 0, t: 0, a: 0 };
+let zc = ZC_ZERO;
+const scalaFocus = () => colonna ? FOCUS_SCALE_COLONNA : FOCUS_SCALE;
+// grandezze d'arrivo (zc = 1): il focus come About satellite, About, semi e loro distanza ridotti insieme
+const ingombroHubSatZoom = () => ingombroHubSat() * ZOOM_RID;
+const raggioArcoZoom = () => R * scalaHubSat() + ZOOM_VICINO + ingombroHubSatZoom();
+function thumbZoom(n){
+  const rz = raggioArcoZoom();
+  return Math.min(latoThumb(n, raggioArcoBase()) * scalaHubSat() / scalaFocus(), // come il focus
+                  latoThumb(n, rz),                                                  // tra vicine
+                  (rz - R * scalaHubSat() - THUMB_SPAZIO) * Math.SQRT2);             // lontano dal focus
+}
 const SEED_SPIN = 1.1;         // rad/s: orbita dei semi attorno ad About satellite (indipendente da ORBIT_SPEED)
 const BLINK_MS = 260;  // mezzo periodo del lampeggio a due colori dell'icona in hover
 const ICON_BLINK = '#EDFF00'; // secondo colore del lampeggio (giallo del logo, moodboard)
@@ -515,33 +550,37 @@ function updateFocus(now){
     o.scale = s0 + (sc - s0) * focusT;
     o.vx = 0; o.vy = 0;
   };
-  // split-screen: il cerchio va a sinistra, vicino al bordo della pagina (nella colonna in alto)
+  // split-screen: il cerchio va a sinistra, vicino al bordo della pagina (nella colonna in alto).
+  // Con lo zoom aperto la costellazione si stringe a catena, al suo posto
+  zc = catenaZoom(now);
   const C = centroFocus(F);
-  lerpTo(F, C.x, C.y, colonna ? FOCUS_SCALE_COLONNA : FOCUS_SCALE);
+  lerpTo(F, C.x, C.y, scalaFocus() + (scalaHubSat() - scalaFocus()) * zc.f);
   const ring = PROJECT_RING_R + (raggioArco() - PROJECT_RING_R) * focusT; // orbita di About satellite
   const giro = angoloSatellite(now);
+  const rid = 1 + (ZOOM_RID - 1) * zc.a; // ultimo anello della catena: About e le altre categorie
   if(F === hubNode){
     // About in focus: le categorie gli girano vicine alla circonferenza, come i semi attorno al logo
     // al livello 0 (stessi angoli, stesso giro), sul desktop come nella colonna. Niente tratteggiate;
     // si toccano e portano al loro livello 2 (revisione dell'01/10).
-    const r = raggioSatAbout(F.scale);
+    const sc = scalaSatAbout() * rid;
+    const r = R * F.scale + SAT_GAP_ABOUT * rid + R * sc; // raggioSatAbout, con la catena
     const spin = REDUCED ? 0 : (amb(now) / 1000) * ORBIT_SPEED;
     categoryNodes.forEach((o, j) => {
       const a = -Math.PI/2 + j * (2*Math.PI / categoryNodes.length) + spin;
-      lerpTo(o, F.x + r * Math.cos(a), F.y + r * Math.sin(a), scalaSatAbout());
+      lerpTo(o, F.x + r * Math.cos(a), F.y + r * Math.sin(a), sc);
     });
   } else {
     // About rimpicciolisce e gira attorno a F a giro completo, sul desktop come nella colonna
-    lerpTo(hubNode, F.x + ring * Math.cos(giro), F.y + ring * Math.sin(giro), scalaHubSat());
+    lerpTo(hubNode, F.x + ring * Math.cos(giro), F.y + ring * Math.sin(giro), scalaHubSat() * rid);
     // le altre categorie tornano semi: cerchi piccoli che girano attorno ad About (SEED_SPIN)
     // mentre About gira attorno a F. Si toccano anche loro.
-    const seedR = R * scalaSeme();
-    const seedRing = R * hubNode.scale + seedR + gapSeme();
+    const seedR = R * scalaSeme() * rid;
+    const seedRing = R * hubNode.scale + seedR + gapSeme() * rid;
     const seeds = categoryNodes.filter(o => o !== F);
     const seedSpin = REDUCED ? 0 : (amb(now) / 1000) * SEED_SPIN;
     seeds.forEach((o, j) => {
       const a = -Math.PI/2 + j * (2*Math.PI / seeds.length) + seedSpin;
-      lerpTo(o, hubNode.x + seedRing * Math.cos(a), hubNode.y + seedRing * Math.sin(a), scalaSeme());
+      lerpTo(o, hubNode.x + seedRing * Math.cos(a), hubNode.y + seedRing * Math.sin(a), scalaSeme() * rid);
     });
   }
   // passaggio diretto finito: la disposizione di partenza non serve più (finisciCambio)
@@ -1401,7 +1440,7 @@ function drawBoil(now){
     // niente preview sui cerchi rimpiccioliti né sul logo del livello 0; al livello 1
     // anche About ha il suo projectDot (il ritratto) in orbita come le categorie. Il nuovo cerchio
     // di un passaggio diretto le mostra da subito: gli escono dal centro mentre cresce.
-    const showProjects = !ritiro && (n !== hubNode || level !== 0) && (vr >= R*0.5 || (isFocus && n.daCentro));
+    const showProjects = !ritiro && (n !== hubNode || level !== 0) && (vr >= R*0.5 || (isFocus && (n.daCentro || zc.f > 0)));
     if(!ritiro) n.projectEls.forEach(el => { el.style.display = showProjects ? '' : 'none'; });
     if(showProjects){
       const op = clamp(n.morphT, 0, 1);
@@ -1446,9 +1485,11 @@ function drawBoil(now){
                    : dotSize + (thumbSize(n) - dotSize) * focusT;
         const k = size / full;
         const pw = im.w * k, ph = im.h * k;
-        // tratteggiata dal bordo di F al bordo interno dell'immagine (solo livello 2)
-        if(isFocus && focusT > 0.02)
-          tratteggiata(n, { x: p.sx - pw/2, y: p.sy - ph/2, w: pw, h: ph }, 0, n.seedBase + i*29 + 5, focusT);
+        // tratteggiata dal bordo di F al bordo interno dell'immagine (solo livello 2); con lo zoom
+        // aperto si spegne mentre la thumb si stringe (catena, zc.t)
+        const opTratto = focusT * (1 - zc.t);
+        if(isFocus && opTratto > 0.02)
+          tratteggiata(n, { x: p.sx - pw/2, y: p.sy - ph/2, w: pw, h: ph }, 0, n.seedBase + i*29 + 5, opTratto);
         const el = n.projectEls[i];
         el.setAttribute('x', p.sx - pw/2); el.setAttribute('y', p.sy - ph/2);
         el.setAttribute('width', pw); el.setAttribute('height', ph);
@@ -1513,8 +1554,9 @@ function drawBoil(now){
                             : clamp(n.morphT, 0, 1) * (isSeed ? 1 - focusT : 1) * cambioNome;
       scura = state !== 'idle';
       // About ha il "−" solo in focus (attivo) e, nel passaggio diretto, finché lascia il centro
+      // il cerchio in focus stretto dallo zoom (catena, zc.f) è grande come un satellite: niente "−"
       icona = (n !== hubNode || n === focusNode || (ritiro && focusT < 0.5)) && !isSat
-              && !(cambio && n === focusNode && focusT < 0.5);
+              && !(cambio && n === focusNode && focusT < 0.5) && !(isFocus && zc.f > 0.5);
     }
     // Satellite o seme toccabile in hover (o col focus da tastiera): il nome per intero accanto al
     // cerchio, a matita, invece che dentro (revisione dell'01/10)
@@ -1599,7 +1641,8 @@ function updateL1Links(now){
     // Con About in focus le tratteggiate verso le categorie (ora satelliti navigabili) spariscono,
     // sul desktop come nella colonna (revisione del 30/09)
     const fade = focusNode && (focusNode === hubNode || b !== focusNode);
-    let op = clamp(b.morphT, 0, 1) * (fade ? 1 - focusT : 1);
+    // con lo zoom aperto anche quella verso il cerchio in focus sparisce, mentre About si avvicina (zc.a)
+    let op = clamp(b.morphT, 0, 1) * (fade ? 1 - focusT : 1) * (1 - zc.a);
     // passaggio diretto: si vede solo la tratteggiata verso la categoria in focus. Passa da com'era
     // col vecchio cerchio a come sarà col nuovo, con lo stesso avanzamento dei cerchi
     if(cambio){
@@ -2178,15 +2221,18 @@ const stageWrap = document.getElementById('stage-wrap');
 const rcZoom = rough.svg(zoomSegni);
 let zoom = null; // { el, fine, anim, t0, chiusura }
 // rettangolo d'arrivo in px (revisioni dell'01/10). Il media si solleva dal foglio come una foto e
-// passa sopra a titolo, meta, post-it, uscita, firma, mail, copyright e pausa, che restano ferme. Non
-// copre la costellazione, che si rimpicciolisce accanto: sul desktop resta lontano dai lati
-// (ZOOM_LATI), nella colonna la costellazione sta sopra e si sposta su se serve.
-const ZOOM_LATI = 0.2; // margine laterale sul desktop, in frazione della larghezza della finestra
+// passa sopra a tutto il resto, che resta fermo: titolo, meta, post-it, uscita, firma, mail, copyright,
+// pausa e anche la costellazione stretta a catena, se il media è abbastanza grande da arrivarci.
+// Grandezza massima: il media resta dentro la pagina color crema dello sfondo, a ZOOM_PAGINA dai suoi
+// bordi, e sta al centro della pagina. Sopra e sotto lascia lo stesso spazio (ZOOM_SOPRA), così
+// resta al centro e la × ci sta sopra, dentro la pagina anche lei. Nella colonna la pagina copre la
+// finestra e decidono i margini della finestra.
+const ZOOM_PAGINA = 30, ZOOM_SOPRA = 48;
 function spazioZoom(){
-  const vw = innerWidth, vh = innerHeight;
-  const g = clamp(Math.min(vw, vh) * 0.04, 12, 48), sopra = 48; // sopra: lo spazio per la ×
-  const lato = colonna ? g : Math.max(g, vw * ZOOM_LATI);
-  return { left: lato, right: vw - lato, top: g + sopra, bottom: vh - g };
+  const vw = innerWidth, vh = innerHeight, p = paginaPx();
+  const g = clamp(Math.min(vw, vh) * 0.04, 12, 48);
+  return { left: Math.max(g, p.x + ZOOM_PAGINA), right: Math.min(vw - g, p.x + p.w - ZOOM_PAGINA),
+           top: Math.max(g, p.y + ZOOM_PAGINA) + ZOOM_SOPRA, bottom: Math.min(vh - g, p.y + p.h - ZOOM_PAGINA) - ZOOM_SOPRA };
 }
 function rettangoloZoom(el){
   const sp = spazioZoom();
@@ -2203,111 +2249,19 @@ function trasformaZoom(el){
   const r0 = el.getBoundingClientRect(), r1 = rettangoloZoom(el);
   return `translate(${r1.x - r0.left}px, ${r1.y - r0.top}px) scale(${r1.w / r0.width})`;
 }
-// Mentre la foto si solleva, il cerchio in focus coi suoi satelliti e le thumb si rimpiccioliscono a
-// SCALA_ATTORNO, come i satelliteNode, attorno al proprio centro; se la foto li coprirebbe scivolano
-// in linea retta quanto basta per restarle accanto, dentro la finestra. Tutto il resto resta fermo e
-// la foto ci passa sopra. La costellazione è un gruppo solo: i due SVG (inchiostro e foto delle thumb
-// uno sull'altra, cerchi e tratteggiate legati) scalano attorno allo stesso punto. translate, scale e
-// transform-origin sono le proprietà singole. Alla chiusura torna per la stessa strada. Con "riduci
-// movimento" non si muove niente.
-const SCALA_ATTORNO = 0.62;
-const ATTORNO = [{ sel: ['#stage', '#stage-foto'], scala: true }];
-const SCOSTA_MARGINE = 12; // spazio libero oltre la cornice dello zoom e dai bordi della finestra, in px
-const unisci = (a, b) => !a ? b : !b ? a : { left: Math.min(a.left, b.left), top: Math.min(a.top, b.top),
-                                            right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) };
-// rettangolo di quello che c'è disegnato in un SVG (i livelli vuoti non contano), o dell'elemento
-function ingombro(e){
-  const box = b => ({ left: b.left, top: b.top, right: b.right, bottom: b.bottom });
-  if(e.tagName.toLowerCase() !== 'svg') return box(e.getBoundingClientRect());
-  let r = null;
-  [...e.children].forEach(c => {
-    const b = c.getBoundingClientRect();
-    if(b.width >= 1 || b.height >= 1) r = unisci(r, box(b));
-  });
-  return r;
+// Avanzamento della catena (vedi ZOOM_RID), con la curva dei passaggi di livello dei nodi
+// (easeOutCubic). Tre anelli sfalsati di CATENA_PASSO (cerchio in focus, thumb, About coi semi),
+// ognuno lungo ZOOM_MS - 2 passi: la catena finisce col media. Alla chiusura il tempo scorre
+// all'indietro dal punto raggiunto: gli anelli tornano in ordine inverso, con la curva speculare, e se
+// lo zoom si chiude a metà apertura si riparte da lì, senza salti. Con "riduci movimento" niente catena.
+const CATENA_PASSO = 90; // ms tra un anello della catena e il successivo
+function catenaZoom(now){
+  if(!zoom || REDUCED) return ZC_ZERO;
+  const e = zoom.chiusura ? Math.max(0, zoom.catenaDa - (now - zoom.t0)) : Math.min(now - zoom.t0, ZOOM_MS);
+  const dur = ZOOM_MS - 2 * CATENA_PASSO;
+  const anello = j => easeOutCubic(clamp((e - j * CATENA_PASSO) / dur, 0, 1));
+  return { f: anello(0), t: anello(1), a: anello(2) };
 }
-// tutto il giro dell'orbita attorno al cerchio in focus, in px: thumb e About satellite (coi semi)
-// girano, e un ingombro preso in un istante non basta, a zoom aperto sfioravano la cornice
-function ingombroOrbita(){
-  if(!focusNode) return null;
-  const k = svg.getBoundingClientRect().width / W, b = svg.getBoundingClientRect();
-  const sporge = Math.max(thumbSize(focusNode) * Math.SQRT1_2, ingombroHubSat());
-  const raggio = (focusNode === hubNode ? raggioSatAbout(focusNode.scale) + R * scalaSatAbout()
-                                        : raggioArco() + sporge) * k;
-  const cx = b.left + focusNode.x * k, cy = b.top + focusNode.y * k;
-  return { left: cx - raggio, right: cx + raggio, top: cy - raggio, bottom: cy + raggio };
-}
-// dove portare il rettangolo r (già rimpicciolito) perché non tocchi lo zoom z: lungo la sua
-// direzione dal centro m dello zoom, quanto basta, poi riportato dentro la finestra se ne uscirebbe.
-// Restituisce lo spostamento del centro.
-function scostamento(r, m, z){
-  const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
-  let dx = cx - m.x, dy = cy - m.y;
-  const d = Math.hypot(dx, dy);
-  if(d < 1){ dx = 0; dy = -1; } else { dx /= d; dy /= d; }
-  // fuori basta esserlo su un asse: lo spostamento più corto tra i due
-  const sx = dx > 0.01 ? (z.right - r.left) / dx : dx < -0.01 ? (r.right - z.left) / -dx : Infinity;
-  const sy = dy > 0.01 ? (z.bottom - r.top) / dy : dy < -0.01 ? (r.bottom - z.top) / -dy : Infinity;
-  const k = Math.max(0, Math.min(sx, sy));
-  const px = dx * k, py = dy * k;
-  // poi dentro la finestra, se ci sta: ma mai di nuovo sopra lo zoom. Un gruppo più grande dello
-  // spazio che resta (nella colonna il testo sotto il media) esce in parte dal bordo, come già prima
-  const M = SCOSTA_MARGINE, vw = innerWidth, vh = innerHeight;
-  let tx = px, ty = py;
-  if(r.left + tx < M) tx = M - r.left; else if(r.right + tx > vw - M) tx = vw - M - r.right;
-  if(r.top + ty < M) ty = M - r.top; else if(r.bottom + ty > vh - M) ty = vh - M - r.bottom;
-  const tocca = (x, y) => r.left + x < z.right && r.right + x > z.left && r.top + y < z.bottom && r.bottom + y > z.top;
-  if(tocca(tx, ty)){
-    if(!tocca(px, ty)) tx = px;      // basta lasciare libero l'asse orizzontale
-    else if(!tocca(tx, py)) ty = py; // o quello verticale
-    else { tx = px; ty = py; }       // o nessuno dei due
-  }
-  return { x: tx, y: ty };
-}
-// calcola gli spostamenti (all'apertura, a media ancora al suo posto): uno per gruppo, sul rettangolo
-// che li contiene tutti, dato a ciascun membro. Chi è fuori dalla finestra resta dov'è.
-function misuraScosta(z){
-  const m = { x: (z.left + z.right) / 2, y: (z.top + z.bottom) / 2 };
-  const lista = [];
-  ATTORNO.forEach(({ sel, scala }) => {
-    const membri = sel.map(q => document.querySelector(q)).filter(e => e && e.offsetParent !== null);
-    let r = membri.reduce((acc, e) => unisci(acc, ingombro(e)), null);
-    if(membri.includes(svg)) r = unisci(r, ingombroOrbita()); // l'orbita continua a girare
-    if(!r || r.bottom < 0 || r.top > innerHeight) return;
-    const c = { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 };
-    // al massimo SCALA_ATTORNO, ma piccola quanto serve per stare nello spazio libero dalla parte in
-    // cui si trova (sul desktop il margine laterale, nella colonna la fascia sopra o sotto la foto)
-    const M = SCOSTA_MARGINE;
-    const spazioX = c.x < m.x ? z.left - 2 * M : innerWidth - z.right - 2 * M;
-    const spazioY = c.y < m.y ? z.top - 2 * M : innerHeight - z.bottom - 2 * M;
-    const sta = Math.max(spazioX / (r.right - r.left), spazioY / (r.bottom - r.top));
-    const s = scala ? clamp(Math.min(SCALA_ATTORNO, sta), 0.35, SCALA_ATTORNO) : 1;
-    const rs = { left: c.x - (c.x - r.left) * s, right: c.x + (r.right - c.x) * s,
-                 top: c.y - (c.y - r.top) * s, bottom: c.y + (r.bottom - c.y) * s };
-    const t = scostamento(rs, m, z);
-    if(s === 1 && Math.abs(t.x) + Math.abs(t.y) < 0.5) return;
-    // il centro del gruppo è l'origine comune: ognuno scala attorno allo stesso punto
-    membri.forEach(e => {
-      const b = e.getBoundingClientRect();
-      lista.push({ e, t, s, origine: `${c.x - b.left}px ${c.y - b.top}px` });
-    });
-  });
-  return lista;
-}
-// all'apertura la curva dei passaggi di livello dei nodi (easeOutCubic): chi si scosta parte deciso e
-// resta sempre davanti al bordo del media che cresce. Alla chiusura la curva speculare: torna dopo
-// che il media si è ritirato, mai sopra di lui
-const SCOSTA_VIA = 'cubic-bezier(.33, 1, .68, 1)', SCOSTA_TORNA = 'cubic-bezier(.32, 0, .67, 0)';
-function animaScosta(lista, chiusura){
-  if(REDUCED) return [];
-  return lista.map(({ e, t, s, origine }) => {
-    e.style.transformOrigin = origine;
-    const via = { translate: `${t.x}px ${t.y}px`, scale: `${s}` }, qui = { translate: '0px 0px', scale: '1' };
-    return e.animate(chiusura ? [via, qui] : [qui, via],
-                     { duration: ZOOM_MS, easing: chiusura ? SCOSTA_TORNA : SCOSTA_VIA, fill: chiusura ? 'none' : 'forwards' });
-  });
-}
-function finisciScosta(lista){ lista.forEach(({ e }) => { e.style.transformOrigin = ''; }); }
 // ombra della foto sollevata, per la scala s a cui arriva; a terra nessuna ombra (stesse due voci,
 // così il passaggio tra le due si interpola)
 const OMBRA_A_TERRA = '0 0 0 rgba(64,64,64,0), 0 0 0 rgba(64,64,64,0)';
@@ -2321,16 +2275,10 @@ function apriZoom(daStoria){
   // il ridisegno può spostare il media, e una trasformazione presa prima lo portava fuori posto
   render(performance.now());
   zoom.fine = trasformaZoom(el);
-  // ingombro finale: il media ingrandito con la sua cornice, la × sopra e un margine
-  const r1 = rettangoloZoom(el), h1 = r1.w / (IMG_RATIO[fileInLettura] || el.offsetWidth / el.offsetHeight);
-  const g = ZOOM_PAD + SCOSTA_MARGINE;
-  const ingombroZoom = { left: r1.x - g, right: r1.x + r1.w + g, top: r1.y - g - 46, bottom: r1.y + h1 + g };
   // la foto si solleva: l'ombra cresce col volo (valori divisi per la scala d'arrivo, così a fine
   // corsa ha la misura voluta sullo schermo)
-  zoom.ombra = ombraFoto(r1.w / el.getBoundingClientRect().width);
+  zoom.ombra = ombraFoto(rettangoloZoom(el).w / el.getBoundingClientRect().width);
   const fine = zoom.fine;
-  zoom.scosta = misuraScosta(ingombroZoom); // misurati prima che il media cambi classe
-  zoom.attorno = animaScosta(zoom.scosta, false);
   stageWrap.classList.add('zoom-aperto');
   el.classList.add('media-zoom');
   zoomEl.hidden = false;
@@ -2348,6 +2296,8 @@ function apriZoom(daStoria){
 function chiudiZoom(daStoria){
   if(!zoom || zoom.chiusura) return;
   const z = zoom;
+  // la catena torna indietro da dove è arrivata (catenaZoom)
+  z.catenaDa = Math.min(performance.now() - z.t0, ZOOM_MS);
   z.chiusura = true;
   z.t0 = performance.now();
   // dall'interfaccia si toglie anche la voce dello zoom: il popstate lo trova già in chiusura
@@ -2357,12 +2307,9 @@ function chiudiZoom(daStoria){
   const via = z.el.animate([{ transform: z.fine, boxShadow: z.ombra }, { transform: 'none', boxShadow: OMBRA_A_TERRA }],
                            { duration: dur, easing: ZOOM_EASE });
   zoomChiudi.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'forwards' });
-  // la costellazione torna grande per la stessa strada, insieme al media
-  z.attorno.forEach(a => a.cancel());
-  z.attorno = animaScosta(z.scosta, true);
+  // la costellazione torna com'era per la stessa strada, insieme al media (catenaZoom)
   via.finished.then(() => {
-    z.attorno.forEach(a => a.cancel());
-    finisciScosta(z.scosta);
+    zc = ZC_ZERO;
     paginaCache = null; // un resize a zoom aperto l'avrebbe misurata sulla scena ingrandita
     stageWrap.classList.remove('zoom-aperto');
     z.el.classList.remove('media-zoom');
@@ -2396,8 +2343,7 @@ function disegnaZoom(now){
   const r = zoom.el.getBoundingClientRect(); // col transform in corso
   const e = REDUCED ? 1 : clamp((now - zoom.t0) / ZOOM_MS, 0, 1);
   const p = zoom.chiusura ? 1 - easeInOutCubic(e) : easeInOutCubic(e);
-  // px per unità della scena: clientWidth e non il rettangolo, che durante lo zoom si ingrandisce
-  // col ritiro della scena (ritiraAttorno)
+  // px per unità della scena
   const k = (svg.clientWidth || svg.getBoundingClientRect().width) / W;
   const pad = PAD_LETTURA * k + (ZOOM_PAD - PAD_LETTURA * k) * p;
   const cornice = rcZoom.rectangle(r.left - pad, r.top - pad, r.width + 2*pad, r.height + 2*pad, {
@@ -2472,6 +2418,7 @@ document.getElementById('read-back').addEventListener('click', chiudiLettura);
 // fermare e il pulsante resta nascosto.
 const pausaBtn = document.getElementById('pausa');
 const pausaIcona = pausaBtn.querySelector('img');
+const pausaTesto = pausaBtn.querySelector('.pausa-testo');
 function impostaPausa(v){
   if(v === pausa) return;
   const now = performance.now();
@@ -2479,6 +2426,7 @@ function impostaPausa(v){
   if(v) pausaDa = now;
   else { pausaTot += now - pausaDa; pausaDa = null; }
   pausaIcona.src = v ? './icone/play.png' : './icone/pausa.png';
+  pausaTesto.textContent = v ? 'play' : 'pause'; // la parola sotto l'icona dice cosa fa il pulsante
   pausaBtn.setAttribute('aria-label', v ? 'Play animations' : 'Pause animations');
   try { localStorage.setItem('juga-pausa', v ? '1' : '0'); } catch(e) {}
   render(now);
