@@ -3,7 +3,7 @@
 Stato corrente dei lavori — non un diario. Si aggiorna a fine attività, non a ogni commit; lo storico si legge da `git log -p -- STATUS.md`, non da qui.
 Piano di riferimento: `docs/superpowers/specs/2026-07-25-setup-progetto-design.md` (§11, ordine dei lavori).
 
-**Ultimo aggiornamento:** 2026-10-01 · commit `4d7c566` su `feat/postit-responsive` (non ancora unito a `main`)
+**Ultimo aggiornamento:** 2026-10-01 · commit `9d555a1` su `feat/postit-responsive` (non ancora unito a `main`)
 
 ---
 
@@ -37,19 +37,21 @@ Un file solo: `app/src/main.js`, ora portato dal prototipo `roughjs_v14_file1_gr
 - Il flusso non è ancora unidirezionale: `drawBoil` legge lo stato, calcola i tempi *e* disegna. Si separa con l'attività 4.
 - **Firma, contatto email e copyright fissi su tutti e tre i livelli** (`#page-signature`, `#page-contact`, `#page-copyright` in `index.html`, dentro `#stage-wrap`, ancorati al viewport, `mix-blend-mode:multiply`): nome 32px, "(Juga Space)" 24px, email 32px, copyright 18px, fissati da Giulia.
 - **Palette del moodboard applicata**: nodi idle `#6155F5`, hover/selezionato `#FF434A`, giallo del logo `#EDFF00`, inchiostro `#404040` (tratti rough, firma, copyright, testo del pannello), email `#6155F5`. Le etichette su hover/selezionato restano `#1a1a1a`: su corallo `#404040` scenderebbe a 3:1. Il tratto vivo attorno al logo è 3.5 (i cerchi rough pesano di più a parità di valore, per il doppio tratto di rough.js).
-- **Prototipo post-it: `design-prototype/postit-responsive.*`, approvato da Giulia** (branch `feat/postit-responsive`, non ancora unito a `main`; `app/` non toccata). È la versione di riferimento; `postit-prova.*` resta il "prima" da confrontare e non si sviluppa più. Da riportare in `app/`: i miglioramenti di fluidità, coda dei clic e cronologia valgono anche per il sito vero. Spec: `2026-09-29-postit-responsive.md` (le due impaginazioni) e `2026-09-30-postit-revisione-scheda.md` (revisioni del 30/09 e dell'01/10). Stato:
+- **Prototipo post-it: `design-prototype/postit-responsive.*`, approvato da Giulia** (branch `feat/postit-responsive`, non ancora unito a `main`; `app/` non toccata). È la versione di riferimento; `postit-prova.*` resta il "prima" da confrontare e non si sviluppa più. Da riportare in `app/`: i miglioramenti di fluidità, coda dei clic e cronologia valgono anche per il sito vero. Spec: `2026-09-29-postit-responsive.md` (le due impaginazioni) e `2026-09-30-postit-revisione-scheda.md` (revisioni del 30/09 e dell'01/10); le ultime revisioni dell'01/10 (zoom, post-it, inviti, icone) sono prove rapide senza spec, descritte nel commit `9d555a1`. Revisione in vista di `app/`: `2026-10-01-revisione-postit-responsive-per-app.md`. Stato:
   - **Due impaginazioni, un punto di rottura** (`(orientation: portrait), (max-width: 899px)`, nel CSS e in `MQ_COLONNA`: vanno cambiati insieme). "Scena" sul desktop: riquadro 1200×780, foto in lettura al centro. "Colonna" su telefono, tablet in verticale e zoom forte: intestazione, scena larga al massimo 600px, livello 2 in colonna che scorre.
   - **Sito in inglese.** Categorie VJ (Game Over, Dancers Map, VTwo), Image (planetRock, Dune, Flower), Sign (BLE BLE, Double Impression, Short Stories, Blood Eye), About (Giulia). **VTwo, Flower, Double Impression, Short Stories e Blood Eye hanno ancora meta e testo provvisori**, da sostituire coi contenuti veri di Giulia. "View project ↗" col post Instagram per BLE BLE, VTwo, Game Over, planetRock, Dancers Map e Flower; gli altri non hanno link. About: Instagram e LinkedIn.
-  - **Font e icone.** Handbold per firma, etichette e titoli (`design-prototype/fonts/Handbold.ttf`: copia con lo spazio corretto, nel file di Giulia era largo 10/1000), Myfont2 per i testi. Icone di Giulia per la mail sul telefono e per la pausa in `design-prototype/icone/`.
-  - **Livelli 0 e 1.** Categorie a 230 unità da About (nella colonna braccio in alto a 250). Invito a mano dopo 2,5 s senza interazioni: "open me" verso il logo, "open a circle" verso VJ.
-  - **Livello 2.** About in focus è attivo (corallo, "About" in nero). Tutti gli altri cerchi si toccano e portano al loro livello 2 con un passaggio diretto (`cambiaFocus`: un solo movimento, con la curva dei passaggi di livello). Si esce col cerchio, con "← back to the map", con Esc o col gesto indietro (cronologia: voci `{ lettura }` e `{ lettura, zoom }`). Post-it alto quanto il testo, ma mai sotto il quadrato né sotto 230px di larghezza. Zoom sul media in lettura.
-  - **Pausa** del movimento continuo sotto il copyright (orologio `amb()`; la scelta resta nel browser). Con "riduci movimento" non compare.
+  - **Font e icone.** Handbold per firma, etichette e titoli (`design-prototype/fonts/Handbold.ttf`: copia con lo spazio corretto, nel file di Giulia era largo 10/1000), Myfont2 per i testi. Icone di Giulia (versioni dell'01/10, ritagliate e ridotte a ~15 KB) per la mail sul telefono, la pausa e il play in `design-prototype/icone/`. Post-it: scansione nuova `postit-2.png` (560 KB; `postit.png` resta per `postit-prova`).
+  - **Livelli 0 e 1.** Al livello 0 il logo oscilla sempre, su un'ellisse (`oscillazioneLogo`). Categorie a 230 unità da About (nella colonna braccio in alto a 250). Inviti a mano dopo 2,5 s senza interazioni: "open me" verso il logo; al livello 1 "open" verso VJ e, poco dopo, "drag" verso Sign. Ognuno sparisce quando si fa quello che dice; il livello 2 e la tastiera li chiudono tutti.
+  - **Livello 2.** About in focus è attivo (corallo, "About" in nero) e resta così per tutta l'uscita, come le categorie. Tutti gli altri cerchi si toccano e portano al loro livello 2 con un passaggio diretto (`cambiaFocus`: un solo movimento, con la curva dei passaggi di livello). Anche nella colonna About satellite e thumb girano attorno al cerchio in focus, come sul desktop (orbita 140 unità, fascia dei nodi 440: `FASCIA_COLONNA` e il `margin-top` di `#read-panel` vanno cambiati insieme). Si esce col cerchio, con "← back to the map", con Esc o col gesto indietro (cronologia: voci `{ lettura }` e `{ lettura, zoom }`). Link del post-it con la sottolineatura a mano in hover, come "back to the map".
+  - **Post-it** alto quanto il testo, ma mai sotto il quadrato né sotto 230px di larghezza. Come un post-it vero, uguale in tutti i progetti e passaggi, senza dissolvenze: entra in linea retta da fuori finestra (in alto a destra) e si appiattisce posandosi; esce staccandosi dal fondo e tirato via nella stessa direzione.
+  - **Zoom sul media in lettura.** La foto si solleva come una foto vera, con l'ombra che cresce, e passa sopra a testo, firma, mail, copyright e pausa, che restano fermi. La costellazione si rimpicciolisce accanto (62% al massimo, quanto basta per stare nel margine) senza finire sotto la foto. Sul desktop la foto lascia liberi i lati (`ZOOM_LATI`, 20%). Su telefono le foto orizzontali crescono pochissimo (sono già larghe quanto la colonna). × disegnata a mano, che vibra con la cornice.
+  - **Pausa** del movimento continuo (orologio `amb()`): sul desktop a destra, sulla riga del copyright; su telefono sopra il copyright. La scelta resta nel browser (`localStorage`). Con "riduci movimento" non compare.
   - **Video, foto e sfondo** come in `postit-prova`: loop muti di 5 s in `design-prototype/video/` (~10 MB), foto a colori pieni su `#stage-foto`, `paginaVB()` gemella del CSS di `#stage-bg` (vanno cambiati insieme).
   - **Scheda delle criticità** (`2026-09-30-postit-responsive-criticita.md`, con gli stati al 30/09).
     - Risolti dopo le revisioni: P1.20, P2.8, P2.21, P3.11, P3.14, P3.18, P3.24.
     - Chiuso per scelta di Giulia: P3.25 (l'indirizzo resta scritto in alto a destra, busta sul telefono).
     - In parte:
-      - P2.22: c'è la freccia accanto ai link; il contrasto del viola sul post-it, 4,16:1, resta da decidere.
+      - P2.22: c'è la freccia accanto ai link; il contrasto del viola sul post-it nuovo è sceso a 3,45:1 e resta da decidere.
       - P2.23: il triangolo è meno allungato, ma in orizzontale la costellazione scorre ancora.
       - P3.26 e P3.27.
     - Aperti: P2.9, P2.10, P3.12, P3.13, P3.15, P3.16, P3.19.
@@ -89,7 +91,10 @@ Chiudere l'attività 1:
 
 Poi si prosegue con l'attività 2 (peso): lo smoke test Playwright che ne verificherà l'invarianza visiva esiste già (vedi "Decisioni in vigore"), quindi non è più un blocco.
 
-Prototipo post-it: approvato su `feat/postit-responsive`. Resta da unire a `main` e da portare in `app/`.
+Prototipo post-it: approvato su `feat/postit-responsive`. Resta da unire a `main` e da portare in `app/`. Prima di portarlo, secondo la revisione `2026-10-01-revisione-postit-responsive-per-app.md`, vanno decise tre cose:
+- la pausa ricordata tra le visite (oggi chi l'ha premuta ritrova il sito fermo);
+- lo zoom su telefono;
+- da dove entra il post-it nella colonna, dove sta quasi sempre sotto la piega.
 
 ## Le attività, in ordine
 
