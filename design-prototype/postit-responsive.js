@@ -199,6 +199,9 @@ function thumbZoom(n){
 const SEED_SPIN = 1.1;         // rad/s: orbita dei semi attorno ad About satellite (indipendente da ORBIT_SPEED)
 const BLINK_MS = 260;  // mezzo periodo del lampeggio a due colori dell'icona in hover
 const ICON_BLINK = '#EDFF00'; // secondo colore del lampeggio (giallo del logo, moodboard)
+// il "−" del cerchio in focus dice "chiudi": comincia a lampeggiare da solo, senza hover, dopo
+// questi ms dall'arrivo al livello 2 (cerchio posato)
+const MENO_ATTESA = 3000;
 // immagine in lettura nel viewBox: centrata al centro del riquadro, sull'asse del copyright, larga
 // PANEL.w. Sullo stesso asse orizzontale stanno il cerchio in focus (centroFocus) e la colonna di
 // testo (#read-head, centrata in verticale dal CSS).
@@ -1577,12 +1580,17 @@ function drawBoil(now){
     if(n.labelEl.textContent !== testo) n.labelEl.textContent = testo;
     n.labelEl.style.opacity = txtOp;
     // icona +/− in alto a destra dentro il cerchio (non su About, non sui satelliti:
-    // non ci starebbe). In hover lampeggia alternando due colori.
+    // non ci starebbe). In hover lampeggia alternando due colori. Il "−" del cerchio in focus
+    // lampeggia da solo, MENO_ATTESA dopo che si è posato: indica dove si chiude il livello 2.
+    // Fermo mentre si esce, nel passaggio diretto e con lo zoom.
     if(txtOp > 0.02 && level !== 0 && icona){
       const s = vr * 0.16, ix = n.x + vr * 0.48, iy = n.y - vr * 0.48;
       const segs = [[ix - s, iy, ix + s, iy]];
       if(!nodeOpen(n)) segs.push([ix, iy - s, ix, iy + s]);
-      const blinkOn = state === 'hover' && !REDUCED && !pausa && Math.floor(now / BLINK_MS) % 2 === 1;
+      const invitoChiudi = n === focusNode && focusDir === 1 && !cambio && !zoom
+                           && now - focusStart > GROW_MS + MENO_ATTESA;
+      const blinkOn = (state === 'hover' || invitoChiudi) && !REDUCED && !pausa
+                      && Math.floor(now / BLINK_MS) % 2 === 1;
       const col = blinkOn ? ICON_BLINK : (scura ? '#1a1a1a' : '#ffffff');
       segs.forEach(([x1, y1, x2, y2], k) => {
         const ic = rc.line(x1, y1, x2, y2, {
