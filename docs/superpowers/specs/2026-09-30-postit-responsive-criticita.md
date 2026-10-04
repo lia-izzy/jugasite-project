@@ -2,10 +2,12 @@
 
 **Data:** 2026-09-30 · **Versione esaminata:** `feat/postit-responsive` @ `4a4d481` più le modifiche del 30/09 non ancora committate (foto al centro, colonna del livello 2, link dei progetti): `design-prototype/postit-responsive.html` + `postit-responsive.js`
 **Sostituisce:** `2026-09-29-postit-prova-criticita.md`, l'audit di `postit-prova` su `main` @ `323e3dc`. Si recupera con `git show 4313242:docs/superpowers/specs/2026-09-29-postit-prova-criticita.md`. I punti 1–19 tengono il loro numero, perché la spec `2026-09-29-postit-responsive.md` li cita; i punti nuovi partono da 20.
-**Origine:** 29/09, audit WCAG 2.1 AA e critica di design su `postit-prova` (Chrome, sette misure di finestra). 30/09, critica di design su `postit-responsive` (Chrome DevTools MCP, sette misure, tre livelli, contrasti misurati sulla scansione del post-it).
+**Origine:** 29/09, audit WCAG 2.1 AA e critica di design su `postit-prova` (Chrome, sette misure di finestra). 30/09, critica di design su `postit-responsive` (Chrome DevTools MCP, sette misure, tre livelli, contrasti misurati sulla scansione del post-it). 04/10, critica del percorso su `postit-responsive` @ `09cb9d3` più il lampeggio automatico del "−" non ancora committato (Chrome DevTools MCP, 1440×900 e 390×844 touch, tre livelli): punti 28–36. Le righe citate in quei punti si riferiscono a questa versione.
 **Destinatario:** un agente in un'altra sessione (`impeccable`, `analista`, `sviluppatore`) che deve correggere il prototipo, oppure Giulia. È il punto di partenza, non la spec: la spec dell'attività va scritta a parte e confermata da Giulia prima di scrivere codice.
 
-Legenda: ✅ risolto · ◐ in parte · ⬜ aperto · 🆕 nuovo del 30/09
+Legenda: ✅ risolto · ◐ in parte · ⬜ aperto · 🆕 nuovo del 30/09 · 🧭 nuovo del 04/10 (ambiguità del percorso)
+
+Gli stati nelle tabelle sono quelli del 30/09: quelli aggiornati dopo le revisioni stanno in `STATUS.md`.
 
 ---
 
@@ -75,6 +77,20 @@ I numeri di riga si riferiscono alla versione esaminata.
 
 *Proposta:* `history.pushState` all'ingresso nel livello 2 e `popstate` → `chiediChiusura()` (`postit-responsive.js:815`). Uno stato solo per tutta la lettura: gli scambi tra thumb non ne aggiungono. La chiusura col cerchio o con Esc toglie quello stato (`history.back()`), altrimenti la cronologia si sporca. In fondo alla colonna una riga scritta a mano, per esempio "↑ torna alla mappa · scrivimi".
 
+**28. 🧭 Al livello 2 le altre categorie sono puntini senza nome.** Da quando i cerchi del livello 2 si toccano (P3.14), le altre categorie sono la via verso il resto del sito, ma non si riconoscono.
+- Diventano semi attorno ad About satellite, senza etichetta (`postit-responsive.js:1557`, `isSeed ? 1 - focusT`). Il nome compare solo in hover col mouse ("nome fuori", `:1566`).
+- Su touch l'hover non esiste: a 390×844 le etichette di VJ e Sign restano a opacità 0, e si sceglie a caso tra due puntini blu uguali.
+- La gerarchia si capovolge: al livello 1 le categorie stanno alla pari di About, al livello 2 diventano sue lune. Chi guarda non sa dove siano finite.
+
+*Proposta, da decidere con Giulia:* su touch (o sempre, nella colonna) il nome a matita accanto al seme, come fa oggi l'hover. In alternativa, le altre categorie diventano satelliti del cerchio in focus, con la loro iniziale, invece che semi di About.
+
+**29. 🧭 Il logo ha un significato diverso a ogni livello** (allarga P3.12).
+- Livello 0: vuol dire "entra".
+- Livello 1: è About, ma senza scritta e senza "+", a differenza delle altre categorie (l'icona esclude `hubNode`, `:1561`).
+- Livello 2: è About satellite. Un logo si legge per convenzione "torna alla home", cioè alla mappa; invece apre la lettura di About.
+
+*Proposta:* "About" scritto a matita accanto al logo ai livelli 1 e 2, e il "+" sul cerchio al livello 1 come sulle categorie.
+
 ### 🟡 P2 — Proporzioni, contrasto e coerenza
 
 **21. 🆕 Il post-it è troppo grande per il suo testo** (il problema opposto di P1.2). `aspect-ratio: 579/740` (`postit-responsive.html:103`) lo tiene alto almeno 1,28 volte la sua larghezza, mentre il testo resta a 16px.
@@ -105,6 +121,22 @@ I numeri di riga si riferiscono alla versione esaminata.
 
 **10. ⬜ I cambi di livello e gli scambi di progetto non vengono annunciati.** Dopo "Apri Suono" il focus resta sul cerchio, che diventa "Chiudi Suono e torna alla mappa", e chi non vede non sa che è comparso il testo. Serve una regione `aria-live="polite"` nascosta a vista ("Suono: Game Over") oppure il focus sull'`h2` (`tabindex="-1"`). WCAG 4.1.3.
 
+### 🟡 P2 — Ambiguità del percorso
+
+**30. 🧭 I `projectDot` del livello 1 sembrano anteprime cliccabili, ma non lo sono** (allarga P3.13). Sono foto in miniatura che girano attorno alle categorie; al livello 1 non ricevono il clic (`pointer-events: none`, cliccabili solo in focus: `postit-responsive.js:1502`) e il tocco va a vuoto. *Proposta, da decidere con Giulia:* o si toccano e aprono il livello 2 con quel progetto già in lettura, o diventano puntini senza immagine.
+
+**31. 🧭 Livello 1: il cursore dice "trascina", il clic apre.**
+- Tutti i cerchi hanno il cursore `grab` (`:597`, `:1832`), anche se l'azione principale è aprirli.
+- L'invito "drag" (`CTA_TESTI`, `:2086`) si legge come un'istruzione da seguire per andare avanti, ma trascinare non porta da nessuna parte: è un gioco.
+
+*Proposta:* cursore `pointer` a riposo e `grabbing` solo durante il trascinamento. L'invito dichiara che è un gioco, per esempio "drag me around".
+
+**32. 🧭 Thumb e foto in lettura si somigliano, ma fanno cose diverse.**
+- Hanno la stessa resa (foto con cornice a mano). La thumb cambia progetto, la foto grande si ingrandisce.
+- Il progetto in lettura esce dall'orbita: non si vede che fa parte di un gruppo, né quale dei progetti si sta leggendo. Esempio: Image ha tre progetti, in orbita se ne vedono due.
+
+*Proposta:* tenere in orbita anche la thumb del progetto in lettura, segnata (cornice corallo o cerchietto a mano), non cliccabile.
+
 ### 🟢 P3 — Rifiniture
 
 **11. ⬜ Livello 0 senza invito all'azione.** Sul touch non ci sono hover né cursore, e nulla dice che il logo si tocca. Ora che il telefono ha un'impaginazione sua, pesa quanto un P2. *Proposta:* un invito discreto nello stile della pagina, una scritta a mano o una freccia a matita che compare dopo 2–3 s.
@@ -133,6 +165,14 @@ I numeri di riga si riferiscono alla versione esaminata.
 - A 1024×640 i social di About vanno su due righe e la seconda comincia con "· YouTube": serve uno spazio non separabile prima del "·" in `setPanel` (`postit-responsive.js:751`).
 
 **27. 🆕 Stati di focus misti.** Cerchi ed email hanno un segno tratteggiato, thumb e link del post-it un contorno pieno (`postit-responsive.html:128`). *Proposta:* tutto tratteggiato viola, perché la tratteggiata è già il segno della mappa.
+
+**33. 🧭 Su touch niente dice che la foto in lettura si ingrandisce.** L'unico indizio è il cursore `zoom-in` (`postit-responsive.html:164`), che c'è solo col mouse. *Proposta:* la prima volta una piccola lente o "tap to enlarge" a matita vicino alla foto, che poi non torna.
+
+**34. 🧭 Livello 0: la freccia di "open me" può finire su un seme.** La punta arriva sul bordo del logo, proprio dove passano i semi in orbita (visto a 1440×900), e i semi al livello 0 non si toccano. *Proposta:* punta della freccia dentro il cerchio del logo, oltre l'anello dei semi (`geometriaCta`, `:2121`).
+
+**35. 🧭 "back to the map" usa una parola che il sito non usa altrove.** Il livello 1 non è mai chiamato "map". Sul telefono la scritta sta in fondo alla colonna, sotto la piega: in cima resta il "−" del cerchio in focus, che ora lampeggia da solo dopo 3 s (prova non ancora committata). Va bene così; al massimo un "map" sottile vicino al cerchio in focus.
+
+**36. 🧭 In hover i semi diventano corallo come il cerchio in focus.** Hover e selezionato hanno lo stesso colore (`COLORS`, `:298`): per un attimo sembrano selezionati in due. *Proposta:* per l'hover dei semi solo il nome a matita, senza cambio di colore, oppure un corallo più chiaro.
 
 ## 6. Cosa funziona e non va rotto
 
@@ -165,6 +205,7 @@ Provare **tutti e tre i livelli**, con About (il testo più lungo, coi link), pl
 - **Solo tastiera:** percorso 0 → 1 → 2 → scambio → Esc; il focus è sempre visibile e ha sempre lo stesso segno.
 - **Riduci movimento:** tutto fermo, in entrambe le impaginazioni.
 - **Console:** zero errori, zero richieste fallite; i link segnaposto non spostano la pagina.
+- **Percorso su touch, senza hover (punti 28–36):** al livello 2 si riconosce ogni cerchio prima di toccarlo; About ha un nome a ogni livello; ogni oggetto che sembra toccabile reagisce al tocco.
 
 ## 8. A chi affidare cosa
 
@@ -176,4 +217,5 @@ Provare **tutti e tre i livelli**, con About (il testo più lungo, coi link), pl
 | Livello 1 in orizzontale (P2.23) | `impeccable` (adapt), con la decisione di Giulia prima della spec |
 | Pausa, `aria-hidden`, `aria-live`, `<h1>`, `alt`, nuova scheda, link segnaposto (P2.8–10, P3.15, P3.16, P3.18, P3.24) | `impeccable` (audit / harden), verifica con la skill `chrome-devtools-mcp:a11y-debugging` |
 | Invito al livello 0, etichetta di About, `projectDot`, satelliti, busta o indirizzo (P3.11–14, P3.25) | `impeccable` (clarify / onboard): sono scelte di design, da proporre a Giulia prima di farle |
+| Ambiguità del percorso (P1.28, P1.29, P2.30–32, P3.33–36) | `impeccable` (clarify / critique): nomi, icone e cosa si tocca sono scelte di Giulia, da proporre prima della spec |
 | Screenshot di verifica alle misure del §7 | Chrome DevTools MCP sul prototipo servito, oppure l'agente `collaudatore` sulla build dell'app |

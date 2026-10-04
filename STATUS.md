@@ -56,6 +56,7 @@ Un file solo: `app/src/main.js`, ora portato dal prototipo `roughjs_v14_file1_gr
       - P2.23: il triangolo è meno allungato, ma in orizzontale la costellazione scorre ancora.
       - P3.26 e P3.27.
     - Aperti: P2.9, P2.10, P3.12, P3.13, P3.15, P3.16, P3.19.
+    - Ambiguità del percorso, aggiunte il 04/10: P1.28 (al livello 2 le altre categorie sono puntini senza nome, su touch non si riconoscono), P1.29 (il logo cambia significato a ogni livello), P2.30–32, P3.33–36.
 
 ## Decisioni in vigore
 
