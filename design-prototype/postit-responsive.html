@@ -9,17 +9,17 @@
      livello 2 come colonna che scorre. Il punto di rottura è lo stesso in CSS e in postit-responsive.js
      (MQ_COLONNA): vanno cambiati insieme. -->
 <style>
-/* Handbold di Giulia al posto del Myfont (revisione del 30/09): firma, etichette, titolo in lettura.
-   Copia con lo spazio corretto (era largo 10/1000 e le parole si attaccavano). */
+/* font di Giulia (revisione del 04/10): Headline per firma, etichette e titolo in lettura (era
+   Handbold), Paragraph per tutto il resto del testo (era il Myfont2 dell'app). Copie in ./fonts/ */
 @font-face {
-  font-family: 'Handbold';
-  src: url('./fonts/Handbold.ttf') format('truetype');
+  font-family: 'Headline';
+  src: url('./fonts/Headline-Regular.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
 }
 @font-face {
-  font-family: 'Myfont2';
-  src: url('../app/public/fonts/Myfont2.ttf') format('truetype');
+  font-family: 'Paragraph';
+  src: url('./fonts/Paragraph-Regular.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
 }
@@ -70,17 +70,17 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 #page-signature, #page-contact, #page-copyright { z-index: 1; pointer-events: none }
 #page-contact a { pointer-events: auto }
 #page-signature { position: absolute; top: 4.1%; left: 10.6%; line-height: 1.2; mix-blend-mode: multiply; user-select: none; margin: 0; font-weight: normal }
-.firma-nome { display: block; font-family: 'Handbold', cursive; font-size: clamp(20px, calc(var(--sw) * .026), 32px); color: #F2333D }
-.firma-sito { display: block; font-family: 'Handbold', cursive; font-size: clamp(16px, calc(var(--sw) * .0195), 24px); color: #404040 }
+.firma-nome { display: block; font-family: 'Headline', cursive; font-size: clamp(20px, calc(var(--sw) * .026), 32px); color: #F2333D }
+.firma-sito { display: block; font-family: 'Headline', cursive; font-size: clamp(16px, calc(var(--sw) * .0195), 24px); color: #404040 }
 #page-contact { position: absolute; top: 4.1%; right: 12%; text-align: right; mix-blend-mode: multiply }
 /* P2.7: l'email pesa meno della firma (era 32px come il nome) */
-#page-contact a { font-family: 'Myfont2', system-ui, sans-serif; font-size: clamp(16px, calc(var(--sw) * .0195), 24px); color: #6155F5; text-decoration: none }
+#page-contact a { font-family: 'Paragraph', system-ui, sans-serif; font-size: clamp(16px, calc(var(--sw) * .0195), 24px); color: #6155F5; text-decoration: none }
 /* busta disegnata da Giulia (icone/mail.png) al posto dell'indirizzo: solo nella colonna */
 .mail-icona { display: none; width: 40px; height: auto }
 /* copyright più in basso sul desktop (terza revisione dell'01/10: era all'88,6%, sull'asse delle
    foto di postit-prova): al 94% del riquadro resta sul foglio, ~35px sopra il bordo della pagina */
 #page-copyright { position: absolute; top: 94%; left: 50%; transform: translate(-50%, -50%); white-space: nowrap; margin: 0;
-  mix-blend-mode: multiply; font-family: 'Myfont2', system-ui, sans-serif; font-size: clamp(13px, calc(var(--sw) * .0146), 18px); color: #404040; opacity: .9 }
+  mix-blend-mode: multiply; font-family: 'Paragraph', system-ui, sans-serif; font-size: clamp(13px, calc(var(--sw) * .0146), 18px); color: #404040; opacity: .9 }
 
 /* --- pannello di lettura (livello 2), impaginazione "scena": strato a tutto riquadro che non
    intercetta i clic, figli in % del riquadro (coordinate dal mockup 1440x1024 con x/1.2, (y-44)/1.2) */
@@ -99,7 +99,7 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
    colonna un gruppo isolato e titolo e meta in multiply non vedrebbero più la carta. */
 #read-head { position: absolute; left: 66%; top: 0; height: 100%; width: 29%; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; pointer-events: none }
 #read-title { margin: 0 0 0 4.375%; mix-blend-mode: multiply; font-size: clamp(28px, calc(var(--sw) * .034), 42px); text-wrap: balance }
-#read-meta { margin: 0 0 12px 4.375%; font-size: clamp(16px, calc(var(--sw) * .0195), 24px); font-family: 'Myfont2', system-ui, sans-serif; mix-blend-mode: multiply; opacity: .9; text-wrap: balance }
+#read-meta { margin: 0 0 12px 4.375%; font-size: clamp(16px, calc(var(--sw) * .0195), 24px); font-family: 'Paragraph', system-ui, sans-serif; mix-blend-mode: multiply; opacity: .9; text-wrap: balance }
 
 /* post-it scansionato (postit-2.png, 492x628: la scansione di Giulia dell'01/10, più calda della
    prima, stesse proporzioni e stessa inclinazione). Lo sfondo segue il riquadro (100% 100%). Grandezza minima
@@ -112,7 +112,7 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
   background: url('./postit-2.png') 0 0 / 100% 100% no-repeat;
   padding: clamp(1.2rem, calc(var(--sw) * .034), 2.4rem);
   filter: drop-shadow(2px 3px 3px rgba(64,64,64,.25)) drop-shadow(5px 10px 14px rgba(64,64,64,.15)) }
-.postit p { font-family: 'Myfont2', system-ui, sans-serif }
+.postit p { font-family: 'Paragraph', system-ui, sans-serif }
 /* nella scansione il foglietto è ruotato di ~2.3° in senso orario: il testo ruota dello stesso
    angolo, attorno al centro del blocco, per restare parallelo ai bordi del foglio */
 .postit-testo { transform: rotate(2.3deg); transform-origin: center }
@@ -138,7 +138,7 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 /* uscita visibile dal livello 2 (P1.20), in fondo alla lettura: scritta a mano, viola come i link */
 #read-back { margin: 16px 0 0 4.375%; padding: 6px 0; border: 0; background: none; cursor: pointer;
   display: inline-flex; align-items: center; gap: .3em; color: #6155F5; mix-blend-mode: multiply;
-  font-family: 'Myfont2', system-ui, sans-serif; font-size: clamp(16px, calc(var(--sw) * .016), 20px) }
+  font-family: 'Paragraph', system-ui, sans-serif; font-size: clamp(16px, calc(var(--sw) * .016), 20px) }
 #read-back .freccia { margin: 0; width: 1em; height: 1em }
 /* sottolineatura disegnata a mano (revisione dell'01/10), al posto di quella dritta: in hover il
    tratto si disegna da sinistra a destra e all'uscita si ritira. Sul touch non c'è, come prima */
@@ -189,7 +189,7 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
    come play.png): contain le tiene in proporzione */
 #pausa img { display: block; width: 36px; height: 36px; object-fit: contain }
 /* la parola sotto l'icona: più piccola del copyright, nel suo stesso inchiostro */
-.pausa-testo { font-family: 'Myfont2', system-ui, sans-serif; font-size: 14px; line-height: 1.1 }
+.pausa-testo { font-family: 'Paragraph', system-ui, sans-serif; font-size: 14px; line-height: 1.1 }
 
 /* titolo, meta, foto e post-it fermano il clic: senza, passava all'SVG sotto e una thumb dietro
    la foto partiva con uno scambio invisibile. Mentre il pannello è nascosto non bloccano nulla. */
@@ -299,7 +299,7 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 <div id="read-meta"></div>
 <div id="read-body" class="postit"></div>
 <!-- uscita visibile dal livello 2: la freccia è disegnata a mano, come quelle dei link -->
-<button id="read-back" type="button"><svg class="freccia" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.2 12.6C15.6 12.1 10.4 12.9 4.8 12.3M10.3 6.4C8.4 8.3 6.6 10.2 4.5 12.3C6.4 14.2 8.3 16.1 10.6 17.9"/></svg><span class="testo-back">back to the map<svg class="sottolineatura" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="1" d="M1.5 6.2C12.5 4.4 22.8 7.6 35.6 5.6C47.9 3.7 58.2 6.9 70.4 5.4C80.6 4.1 90.1 6.3 98.6 4.2"/></svg></span></button>
+<button id="read-back" type="button"><svg class="freccia" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.2 12.6C15.6 12.1 10.4 12.9 4.8 12.3M10.3 6.4C8.4 8.3 6.6 10.2 4.5 12.3C6.4 14.2 8.3 16.1 10.6 17.9"/></svg><span class="testo-back">go back<svg class="sottolineatura" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="1" d="M1.5 6.2C12.5 4.4 22.8 7.6 35.6 5.6C47.9 3.7 58.2 6.9 70.4 5.4C80.6 4.1 90.1 6.3 98.6 4.2"/></svg></span></button>
 </div>
 </div>
 </main>

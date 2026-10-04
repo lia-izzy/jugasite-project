@@ -792,7 +792,7 @@ function mediaBox(ratio){
 // MEDIA_MAX_H_COLONNA di altezza e stanno al centro
 let fileInLettura = null;
 // Frecce disegnate a mano (revisione del 30/09): SVG in linea, tratto irregolare nel colore del testo,
-// ruotano col post-it. ↗ dopo i link che portano fuori dal sito; la ← di "back to the map" sta
+// ruotano col post-it. ↗ dopo i link che portano fuori dal sito; la ← di "go back" sta
 // nell'HTML con lo stesso stile (.freccia).
 const FRECCIA_FUORI = 'M4.6 19.2C7.2 16.9 9.9 14.3 12.6 11.6C14.5 9.7 16.3 7.7 18.1 5.6' +
                       'M10.8 5.3C13.2 5 15.8 4.9 18.4 5.1C18.7 7.6 18.6 10.1 18.3 12.5';
@@ -938,6 +938,7 @@ let cambio = null;  // passaggio diretto tra due cerchi in focus in corso (cambi
 function occupato(){ return !!intro || !!readSwap || !!cambio; }
 function chiediSwap(n, i){
   if(level !== 2 || n !== focusNode || focusDir !== 1) return;
+  chiudiCta('thumb'); // cliccata una thumb (anche da tastiera): "click" ha fatto il suo lavoro
   if(occupato()){
     if(!pending || pending.tipo !== 'chiudi') pending = { tipo:'swap', n, i };
     return;
@@ -993,6 +994,8 @@ function cambiaFocus(n){
   setPanel(n, 0);
   intro = { start: now, daCentro: n, rect1: rectToVB(readMedia().getBoundingClientRect()) };
   segnaLettura(n); // sostituisce la voce della lettura: indietro torna alla mappa
+  delete ctaVisibili.thumb;                    // nuova sezione: "click" riparte da capo
+  programmaCta('thumb', GROW_MS + CTA_ATTESA);
   aggiornaTastiera();
   rifocalizza = false;
   if(REDUCED){
@@ -1024,14 +1027,14 @@ function eseguiInCoda(){
 
 // --- cronologia (P1.20): il gesto indietro chiude zoom e lettura invece di uscire dal sito ---------
 // All'ingresso nel livello 2 una voce { lettura }, sullo zoom una { lettura, zoom }. Cerchio, Esc e
-// "back to the map" tolgono la loro voce con history.back() e chiudono dal popstate: la cronologia
+// "go back" tolgono la loro voce con history.back() e chiudono dal popstate: la cronologia
 // resta pulita. Il passaggio da un satellite a un altro cerchio sostituisce la voce (replaceState).
 function segnaLettura(n){
   const st = { lettura: n.id };
   if(history.state && history.state.lettura) history.replaceState(st, '');
   else history.pushState(st, '');
 }
-// chiusura dall'interfaccia: cerchio in focus, Esc, "back to the map"
+// chiusura dall'interfaccia: cerchio in focus, Esc, "go back"
 function chiudiLettura(){
   if(level !== 2) return;
   if(focusDir === -1) return; // già in chiusura
@@ -1270,10 +1273,9 @@ scribbleLayer.appendChild(scribbleEl);
 // #stage-foto, sovrapposto a #stage con lo stesso viewBox ma senza multiply.
 document.getElementById('stage-foto').appendChild(projectLayer);
 
-// font delle etichette e del titolo in lettura: "Handbold" di Giulia (revisione del 30/09), al posto
-// del Myfont. Nel file originale lo spazio era largo 10/1000 e le parole si attaccavano: la copia in
-// design-prototype/fonts/ lo porta a 250, come nel Myfont. Un solo font, una sola taglia.
-const LABEL_FONT = 'Handbold';
+// font delle etichette e del titolo in lettura: "Headline" di Giulia (revisione del 04/10, era
+// Handbold; @font-face nell'HTML). Un solo font, una sola taglia.
+const LABEL_FONT = 'Headline';
 const LABEL_FONT_SIZE = 20;
 const READ_TITLE_FONT_SIZE = 42; // scollegato da LABEL_FONT_SIZE: taratura a occhio separata
 const textMs = 1000 / 15; // fps del jitter delle etichette
@@ -1858,6 +1860,7 @@ function enterLevel2(n){
   focusNode = n; focusDir = 1; focusStart = performance.now();
   segnaLettura(n); // una voce nella cronologia: il gesto indietro chiude la lettura
   chiudiCta('apri', 'trascina');
+  programmaCta('thumb', GROW_MS + CTA_ATTESA); // "click", quando il cerchio si è posato
   aggiornaTastiera();
   rifocalizza = false; // uno scambio da tastiera rimasto a metà non sposta il focus qui
   // rect di partenza: il projectDot in lettura dov'è adesso, sull'anello del livello 1
@@ -2072,31 +2075,41 @@ new p5(p => {
   };
 });
 
-// --- invito a mano (CTA), livelli 0 e 1 (revisione del 30/09) ---------------------------------------
+// --- invito a mano (CTA), livelli 0, 1 e 2 (revisione del 30/09) ------------------------------------
 // Una nota a matita con una freccia disegnata, come sugli appunti: al livello 0 "open me" verso il
 // logo; al livello 1 "open" verso la categoria in alto e, poco dopo, "drag" verso quella in basso a
 // sinistra (revisione dell'01/10: era solo "open a circle"), con la freccia che segue il cerchio mentre
-// galleggia. Compaiono dopo CTA_ATTESA senza interazioni: prima il testo, poi la freccia che si
-// disegna. Ognuna sparisce quando si fa quello che dice (aprire, trascinare) e non torna più; il
-// livello 2 e la tastiera le chiudono tutte. Inchiostro in multiply come il resto della scena;
-// nascoste al lettore di schermo, perché i cerchi hanno già un nome. Senza animazione con "riduci
-// movimento" o in pausa.
-const CTA_ATTESA = 2500, CTA_TESTO_MS = 350, CTA_FRECCIA_MS = 650, CTA_VIA_MS = 250;
+// galleggia; al livello 2 (revisione del 04/10) "click" verso la thumb più vicina, per cambiare
+// progetto. Compaiono CTA_ATTESA dopo il caricamento della pagina o l'arrivo nella sezione, senza
+// interazioni: prima il testo, poi la freccia che si disegna. Ognuna sparisce quando si fa quello che
+// dice (aprire, trascinare, cliccare una thumb) e non torna più; il livello 2 chiude quelle del
+// livello 1, la tastiera quelle del suo livello. Inchiostro in multiply come il resto della scena;
+// nascoste al lettore di schermo, perché cerchi e thumb hanno già un nome. Senza animazione con
+// "riduci movimento" o in pausa.
+const CTA_ATTESA = 3000, CTA_TESTO_MS = 350, CTA_FRECCIA_MS = 650, CTA_VIA_MS = 250;
 const CTA_DRAG_DOPO = 900; // "drag" arriva dopo "open": due note insieme si leggerebbero come una
-const CTA_TESTI = { logo: 'open me', apri: 'open', trascina: 'drag' };
-const CTA_LIVELLO = { logo: 0, apri: 1, trascina: 1 };
-const CTA_SEME = { logo: 0, apri: 0, trascina: 10 }; // ogni nota il suo tratto, fisso
+const CTA_TESTI = { logo: 'open me', apri: 'open', trascina: 'drag', thumb: 'click' };
+const CTA_LIVELLO = { logo: 0, apri: 1, trascina: 1, thumb: 2 };
+const CTA_SEME = { logo: 0, apri: 0, trascina: 10, thumb: 20 }; // ogni nota il suo tratto, fisso
 const CTA_CORPO = 26, CTA_CORPO_COLONNA = 28; // corpo del testo, in unità della scena
 const ctaLayer = mkLayer();
 ctaLayer.setAttribute('aria-hidden', 'true');
 const ctaVisibili = {};                                   // chiave -> { t0, via }
-const ctaFatta = { logo: false, apri: false, trascina: false }; // già vista o superata: non torna
+const ctaFatta = { logo: false, apri: false, trascina: false, thumb: false }; // già vista o superata: non torna
 const ctaTimer = {};
+// la nota ha senso adesso? Ai livelli 0 e 1 senza cerchio in focus; al livello 2 con una categoria in
+// focus, aperta e non in passaggio diretto (About non ha thumb da cliccare: la sua unica immagine è
+// sempre in lettura)
+function ctaAmmessa(chiave){
+  if(level !== CTA_LIVELLO[chiave]) return false;
+  if(level !== 2) return !focusNode;
+  return !!focusNode && focusNode !== hubNode && focusDir === 1 && !cambio;
+}
 function programmaCta(chiave, attesa){
   clearTimeout(ctaTimer[chiave]);
   if(ctaFatta[chiave]) return;
   ctaTimer[chiave] = setTimeout(() => {
-    if(level !== CTA_LIVELLO[chiave] || focusNode || ctaFatta[chiave]) return;
+    if(!ctaAmmessa(chiave) || ctaFatta[chiave]) return;
     ctaVisibili[chiave] = { t0: performance.now(), via: 0 };
     if(REDUCED) render(performance.now());
   }, attesa);
@@ -2117,8 +2130,35 @@ function piegaCurva(s, e, piega){
   const dx = e.x - s.x, dy = e.y - s.y, d = Math.hypot(dx, dy) || 1;
   return { x: (s.x + e.x) / 2 - dy / d * piega, y: (s.y + e.y) / 2 + dx / d * piega };
 }
+// "click" (livello 2): la nota sta ferma sotto l'orbita (desktop) o nell'angolo in alto a sinistra
+// della fascia dei nodi (colonna, dove sotto c'è la foto); la freccia va alla thumb più vicina alla
+// nota, dal bordo della scritta al bordo della thumb, e la segue mentre gira. Quando un'altra thumb
+// arriva più vicina, la freccia passa a lei.
+function geometriaClick(now){
+  const F = focusNode, corpo = colonna ? CTA_CORPO_COLONNA : CTA_CORPO;
+  const p = paginaVB();
+  const x = colonna ? F.x - 200 : F.x - 30;
+  const y = colonna ? 56 : Math.min(F.y + raggioArco(F) + thumbSize(F) * 0.71 + 72, p.y + p.h - 40);
+  const nota = { x, y: y - corpo * 0.35 }; // centro della scritta, circa
+  let vicina = null;
+  projectSlotPoints(F, now, raggioArco(F)).forEach((q, i) => {
+    if(i === readIdx) return; // la foto in lettura non sta sull'anello
+    const d = Math.hypot(q.sx - nota.x, q.sy - nota.y);
+    if(!vicina || d < vicina.d) vicina = { q, d };
+  });
+  if(!vicina) return null;
+  const { q, d } = vicina, k = thumbSize(F) / Math.max(q.im.w, q.im.h);
+  const ux = (q.sx - nota.x) / d, uy = (q.sy - nota.y) / d;
+  const ax = Math.abs(ux) || 1e-6, ay = Math.abs(uy) || 1e-6;
+  const daNota = Math.min(corpo * 1.15 / ax, corpo * 0.45 / ay) + 10;       // mezzo ingombro della scritta + aria
+  const daThumb = Math.min(q.im.w * k / 2 / ax, q.im.h * k / 2 / ay) + 12; // bordo della thumb + aria
+  return { x, y, ancora: 'middle', rot: -4,
+           s: { x: nota.x + ux * daNota, y: nota.y + uy * daNota },
+           e: { x: q.sx - ux * daThumb, y: q.sy - uy * daThumb }, piega: 14 };
+}
 // dove sta la nota (testo) e da dove a dove va la freccia (s -> e), per invito e impaginazione
-function geometriaCta(chiave){
+function geometriaCta(chiave, now){
+  if(chiave === 'thumb') return geometriaClick(now);
   if(chiave === 'trascina'){
     const n = categoryNodes[2], vr = R * n.scale; // la categoria in basso a sinistra
     if(colonna){ // sotto il cerchio, oltre l'orbita dei projectDot
@@ -2163,7 +2203,8 @@ function disegnaCta(now){
 }
 function disegnaUnaCta(chiave, now){
   const cta = ctaVisibili[chiave];
-  if(CTA_LIVELLO[chiave] !== level || focusNode){ delete ctaVisibili[chiave]; return; }
+  if(!ctaAmmessa(chiave)){ delete ctaVisibili[chiave]; return; }
+  if(zoom || intro) return; // a zoom aperto o mentre la foto vola, la nota aspetta
   const anima = !REDUCED && !pausa;
   const e = now - cta.t0;
   let op = anima ? clamp(e / CTA_TESTO_MS, 0, 1) : 1;
@@ -2173,14 +2214,15 @@ function disegnaUnaCta(chiave, now){
     if(v >= 1){ delete ctaVisibili[chiave]; return; }
     op *= 1 - v;
   }
-  const g = geometriaCta(chiave);
+  const g = geometriaCta(chiave, now);
+  if(!g) return;
   const ctaTesto = document.createElementNS(svgNS, 'text');
   ctaTesto.textContent = CTA_TESTI[chiave];
   ctaTesto.setAttribute('x', g.x);
   ctaTesto.setAttribute('y', g.y);
   ctaTesto.setAttribute('text-anchor', g.ancora);
   ctaTesto.setAttribute('transform', `rotate(${g.rot} ${g.x} ${g.y})`);
-  ctaTesto.style.font = `${colonna ? CTA_CORPO_COLONNA : CTA_CORPO}px "Myfont2", system-ui, sans-serif`;
+  ctaTesto.style.font = `${colonna ? CTA_CORPO_COLONNA : CTA_CORPO}px "Paragraph", system-ui, sans-serif`;
   ctaTesto.style.fill = '#404040';
   ctaTesto.style.opacity = op;
   ctaLayer.appendChild(ctaTesto);
@@ -2417,7 +2459,7 @@ addEventListener('popstate', e => {
 // dopo un ricaricamento la voce di una lettura resterebbe: si riparte sempre dalla voce base
 if(history.state && (history.state.lettura || history.state.zoom)) history.replaceState(null, '');
 
-// uscita visibile dal livello 2: "← back to the map", in fondo alla lettura
+// uscita visibile dal livello 2: "← go back", in fondo alla lettura
 document.getElementById('read-back').addEventListener('click', chiudiLettura);
 
 // --- pausa: il pulsante (P2.8) ----------------------------------------------------------------------
@@ -2475,5 +2517,7 @@ updateLevel0(performance.now()); // primo paint già coi mini-satelliti sull'ane
 render(performance.now());
 jitterLabels();
 if(pausaSalvata) impostaPausa(true);
-programmaCta('logo', CTA_ATTESA);
+// "open me" CTA_ATTESA dopo il caricamento della pagina (immagini e font compresi)
+if(document.readyState === 'complete') programmaCta('logo', CTA_ATTESA);
+else addEventListener('load', () => programmaCta('logo', CTA_ATTESA), { once: true });
 if(!REDUCED) requestAnimationFrame(frame);
