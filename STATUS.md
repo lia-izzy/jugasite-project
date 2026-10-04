@@ -3,7 +3,7 @@
 Stato corrente dei lavori — non un diario. Si aggiorna a fine attività, non a ogni commit; lo storico si legge da `git log -p -- STATUS.md`, non da qui.
 Piano di riferimento: `docs/superpowers/specs/2026-07-25-setup-progetto-design.md` (§11, ordine dei lavori).
 
-**Ultimo aggiornamento:** 2026-10-04 · commit `4882536`, unito a `main`; lavoro in corso sul branch di prova `prova/sito-completo`
+**Ultimo aggiornamento:** 2026-10-04 · decise le scelte per la produzione (impianto, contenuti JSON, pubblicazione); lavoro in corso sul branch di prova `prova/sito-completo`
 
 ---
 
@@ -19,8 +19,7 @@ Piano di riferimento: `docs/superpowers/specs/2026-07-25-setup-progetto-design.m
 | Media copiati, `app/` autosufficiente | ✅ |
 | Configurazione Claude Code (comandi, agenti, CLAUDE.md) | ✅ |
 | Verifica visiva: scena identica al prototipo v12 | ✅ |
-| GitHub Action di build e pubblicazione | ❌ |
-| Progetto Cloudflare Pages + i due segreti | ❌ |
+| Progetto Cloudflare Pages collegato al repo | ❌ |
 | Cloudflare Access sulle anteprime | ❌ |
 
 **Il sito non è ancora online.**
@@ -79,6 +78,10 @@ Un file solo: `app/src/main.js`, ora portato dal prototipo `roughjs_v14_file1_gr
 
 - **Formato dei video dei progetti:** MP4 H.264, senza audio, loop dei primi 5 s, 720 px sul lato lungo, 30 fps, `-crf 32 -preset slow -pix_fmt yuv420p -movflags +faststart`; la serie Glitch a 540 px e `-crf 34`. Obiettivo 1–2 MB a clip; copertina = primo fotogramma in `.jpg`. Originali in `D:\Progetti_Raccolti\mp4 - Copia`, loop esportati in `web\loop\` della stessa cartella; ffmpeg installato con `winget install Gyan.FFmpeg`. `rive` (3,49 MB) è escluso dai progetti per scelta di Giulia; i loop per ora partono dall'inizio del video, non da un punto di loop scelto.
 
+- **Impianto di produzione (04/10): Vite senza framework**, quello che c'è già. Astro si riconsidera solo se arriveranno pagine per singolo progetto (link condivisibili, SEO); React/Svelte scartati per i motivi della spec madre (§5).
+- **I contenuti stanno in un JSON nel repo**, `app/src/content/site.json`, importato alla build: un errore blocca la build invece di rompere il sito online. Nessun CMS.
+- **Pubblicazione col collegamento diretto di Cloudflare al repo GitHub**, non con GitHub Action + Wrangler: cambia la spec madre (§7). Niente segreti `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID` né file YAML. Conseguenza accettata: lo smoke test Playwright non blocca più la pubblicazione, si lancia in locale prima del push.
+
 ## Bug noti
 
 - **Slider "grandezza immagini": risolto nel codice, ma dormiente.** Il fix proporzionale `DOT_SIZE * IMG_BASE / IMG_BASE_DEFAULT` (introdotto in v14) è stato portato in `app/src/main.js` con l'adozione di v14 come base. Poiché `IMG_BASE` è ora una `const` (il pannello non esiste più), il rapporto vale sempre 1 e il fix non ha effetto visibile oggi. Tornerà attivo quando `IMG_BASE` sarà di nuovo regolabile (attività 3, config).
@@ -86,19 +89,18 @@ Un file solo: `app/src/main.js`, ora portato dal prototipo `roughjs_v14_file1_gr
 
 ## Prossimo passo
 
-Chiudere l'attività 1:
+Verso la produzione, in quest'ordine (deciso da Giulia il 04/10, sostituisce l'ordine 1-7 qui sotto fino al lancio):
 
-1. `.github/workflows/` — build e pubblicazione su Cloudflare Pages con Wrangler.
-2. Creare il progetto Pages `juga-space` sulla dashboard Cloudflare.
-3. Aggiungere su GitHub i segreti `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID`.
-4. Attivare la protezione Access sui deploy di anteprima.
+1. **Il post-it entra in `app/`, e i contenuti escono dal codice.** Si porta `postit-responsive.*` in `app/` e, nello stesso passaggio, `NODES`, `READ_CONTENT`, `VIDEO` e `IMG_RATIO` diventano un solo `app/src/content/site.json`, importato alla build (non scaricato a runtime). Via p5. Le tre decisioni della revisione `2026-10-01-revisione-postit-responsive-per-app.md` sono chiuse: la pausa **non** si ricorda tra una visita e l'altra (via `localStorage`); lo zoom su telefono e l'entrata del post-it nella colonna restano come sono.
+2. **Peso.** Logo, texture e post-it in WebP; font in WOFF2; poi `npm run media`, lo schema del JSON e il controllo alla build.
+3. **Pubblicazione** col collegamento diretto di Cloudflare al repo: prima l'anteprima, poi `main`.
+4. **Dopo il lancio:** attività 3-5 (config, motore, `/studio`) e TypeScript.
 
-Poi si prosegue con l'attività 2 (peso): lo smoke test Playwright che ne verificherà l'invarianza visiva esiste già (vedi "Decisioni in vigore"), quindi non è più un blocco.
+Asset già pronti in `app/public/`, **non ancora usati dal codice né committati** (entrano col commit del passo 1, dopo la verifica visiva):
+- `logo-frames/*.webp`: i 12 frame a qualità 80, 316 KB contro 1,04 MB dei PNG, identici a occhio. I PNG si tolgono quando il codice punta ai WebP.
+- `fonts/Headline-Regular.woff2` (9 KB) e `fonts/Paragraph-Regular.woff2` (9 KB), dagli `.otf` di Giulia del 04/10 (versione 1.002). Headline ha gli stessi glifi della 1.001 già in `design-prototype/fonts/`; Paragraph ne ha 50 ridisegnati. Mancano ancora `-` (trattino), `©`, `·`, `—`, le lettere accentate e le frecce `←` `↗`: cadono sul font di sistema.
 
-Prototipo post-it: approvato e in `main`. Resta da portare in `app/`. Prima di portarlo, secondo la revisione `2026-10-01-revisione-postit-responsive-per-app.md`, vanno decise tre cose:
-- la pausa ricordata tra le visite (oggi chi l'ha premuta ritrova il sito fermo);
-- lo zoom su telefono;
-- da dove entra il post-it nella colonna, dove sta quasi sempre sotto la piega.
+Misurati e non ancora convertiti: `squared-paper-texture.jpg` 777 → 122 KB in WebP q75, `postit-2.png` 560 → 38 KB in WebP q80.
 
 ## Le attività, in ordine
 
