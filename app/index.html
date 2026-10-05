@@ -1,53 +1,336 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Juga Space</title>
+<!-- Portato dal prototipo approvato design-prototype/postit-responsive.html (spec
+     2026-09-29-postit-responsive.md). Due impaginazioni. "Scena" = il desktop, riquadro 1200x780
+     centrato. "Colonna" = telefono, tablet in verticale, zoom forte: firma/email in un'intestazione,
+     scena larga al massimo 600px, livello 2 come colonna che scorre. Il punto di rottura è lo stesso
+     in CSS e in src/main.js (MQ_COLONNA): vanno cambiati insieme. -->
+<link rel="preload" href="/fonts/Headline-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Paragraph-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* font di Giulia (versione 1.002 del 04/10): Headline per firma, etichette e titolo in lettura,
+   Paragraph per tutto il resto del testo. Non hanno trattino, ©, ·, virgolette doppie, lettere
+   accentate e altri segni: quelli li prende Special Elite (Apache 2.0, licenza in
+   public/fonts/SpecialElite-LICENSE.txt), ridotto ai soli segni mancanti. unicode-range: il browser
+   lo scarica solo se in pagina c'è uno di quei segni. Le frecce restano quelle disegnate a mano. */
 @font-face {
-  font-family: 'Myfont';
-  src: url('/fonts/Myfont.ttf') format('truetype');
+  font-family: 'Headline';
+  src: url('/fonts/Headline-Regular.woff2') format('woff2');
   font-weight: normal;
   font-style: normal;
+  font-display: swap;
 }
 @font-face {
-  font-family: 'Myfont2';
-  src: url('/fonts/Myfont2.ttf') format('truetype');
+  font-family: 'Paragraph';
+  src: url('/fonts/Paragraph-Regular.woff2') format('woff2');
   font-weight: normal;
   font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Special Elite';
+  src: url('/fonts/SpecialElite-segni.woff2') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+22-25, U+2A, U+2D, U+3C-3E, U+5B-60, U+7B-7E, U+A1-FF, U+2013-2014, U+201C-201E, U+2020-2022, U+2026, U+20AC, U+2122, U+152-153;
+}
+
+/* --sw = larghezza del riquadro della scena in px. I testi di pagina scalano con lei (clamp): il
+   minimo in px li fa crescere con lo zoom, il massimo è il valore di postit-prova, raggiunto con un
+   riquadro largo ~1230px (da 1440x900 in su non cambia nulla). Niente container query: il
+   container-type farebbe di #stage-inner un gruppo isolato e l'inchiostro in multiply non vedrebbe
+   più la carta sotto. */
+:root { --sw: min(100vw, 153.846vh) }
+
+/* la pagina può scorrere: sul desktop non succede finché tutto sta nella finestra, con zoom o testi
+   lunghi scorre invece di tagliare */
+body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui, sans-serif; overflow-x: clip }
+#stage-wrap { position: relative; width: 100%; min-height: 100vh; min-height: 100dvh; isolation: isolate;
+  display: flex; align-items: center; justify-content: center }
+
+/* sfondo del mockup "Desktop - 1" (pila di quaderni scansionata, ruotata di 90° antiorario come nel
+   mockup). L'immagine copre sempre tutta la finestra e, finché si può, mostra tutta la pagina color
+   crema. Nella scansione 3506x2550 la pagina va da x 555 a 3035 e da y 300 a 2015 (2480x1715, centro
+   a 51.2% / 45.4% dell'immagine). Larghezza immagine --s = la più grande tra "pagina al 96% del lato
+   che la limita" e "copre la finestra"; la posizione mette il centro della pagina al centro della
+   finestra, limitata con clamp perché l'immagine non si stacchi dai bordi. paginaVB() in
+   src/main.js replica lo stesso calcolo. Fisso: quando la colonna scorre, il quaderno resta
+   fermo e il contenuto gli scorre sopra. */
+/* lo stesso sfondo fa da velo dello zoom (#zoom-velo, fisso a tutta finestra come lui): coincide
+   pixel per pixel, e sotto il media ingrandito resta il quaderno pulito */
+#stage-bg, #zoom-velo { position: fixed; inset: 0; pointer-events: none;
+  --s: max(100vw, 137.49vh, calc(min(141.37vw, 204.43vh) * .96));
+  background: #c8c8c8 url('/pagina/background.webp') no-repeat;
+  background-size: var(--s) auto;
+  background-position: clamp(calc(100vw - var(--s)), calc(50vw - .512 * var(--s)), 0px) clamp(calc(100vh - .72733 * var(--s)), calc(50vh - .3302 * var(--s)), 0px) }
+
+/* riquadro 1200x780 centrato; firma, email e copyright ci stanno dentro, in % */
+#stage-inner { position: relative; width: var(--sw); aspect-ratio: 1200/780 }
+#page-top { display: contents }
+#scene { position: absolute; inset: 0; -webkit-tap-highlight-color: transparent }
+/* la scena (tratti rough, cerchi) va in multiply sul foglio: è l'inchiostro sugli appunti. Le foto
+   stanno nel secondo SVG, a fusione normale, così il colore resta pieno; non intercetta i clic, le
+   thumb li riattivano una per una. */
+#stage, #stage-foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; display: block }
+#stage { mix-blend-mode: multiply }
+#stage-foto { pointer-events: none }
+
+/* arredo di pagina: firma, contatto, copyright, sempre visibili sui tre livelli. Nel DOM la firma e
+   l'email vengono prima della scena (ordine del Tab): z-index le riporta sopra, e solo il link
+   dell'email riceve i clic, il resto li lascia passare ai cerchi sotto. */
+#page-signature, #page-contact, #page-copyright { z-index: 1; pointer-events: none }
+#page-contact a { pointer-events: auto }
+#page-signature { position: absolute; top: 4.1%; left: 10.6%; line-height: 1.2; mix-blend-mode: multiply; user-select: none; margin: 0; font-weight: normal }
+.firma-nome { display: block; font-family: 'Headline', 'Special Elite', cursive; font-size: clamp(20px, calc(var(--sw) * .026), 32px); color: #F2333D }
+.firma-sito { display: block; font-family: 'Headline', 'Special Elite', cursive; font-size: clamp(16px, calc(var(--sw) * .0195), 24px); color: #404040 }
+#page-contact { position: absolute; top: 4.1%; right: 12%; text-align: right; mix-blend-mode: multiply }
+/* P2.7: l'email pesa meno della firma (era 32px come il nome) */
+#page-contact a { font-family: 'Paragraph', 'Special Elite', system-ui, sans-serif; font-size: clamp(16px, calc(var(--sw) * .0195), 24px); color: #6155F5; text-decoration: none }
+/* busta disegnata da Giulia (pagina/icone/mail.webp) al posto dell'indirizzo: solo nella colonna */
+.mail-icona { display: none; width: 40px; height: auto }
+/* copyright più in basso sul desktop (terza revisione dell'01/10: era all'88,6%, sull'asse delle
+   foto di postit-prova): al 94% del riquadro resta sul foglio, ~35px sopra il bordo della pagina */
+#page-copyright { position: absolute; top: 94%; left: 50%; transform: translate(-50%, -50%); white-space: nowrap; margin: 0;
+  mix-blend-mode: multiply; font-family: 'Paragraph', 'Special Elite', system-ui, sans-serif; font-size: clamp(13px, calc(var(--sw) * .0146), 18px); color: #404040; opacity: .9 }
+
+/* --- pannello di lettura (livello 2), impaginazione "scena": strato a tutto riquadro che non
+   intercetta i clic, figli in % del riquadro (coordinate dal mockup 1440x1024 con x/1.2, (y-44)/1.2) */
+#read-panel { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; color: #404040 }
+#read-panel > * { transition: opacity var(--read-fade, .25s) }
+/* il testo sfuma; il media no: lo nasconde e lo mostra il JS (render), nello stesso fotogramma in
+   cui la sua copia SVG in volo arriva o parte */
+#read-panel.swapping > :not(#read-img, .read-video) { opacity: 0 }
+/* immagine/video in lettura: al centro del riquadro, in orizzontale e in verticale. Posizione e
+   larghezza le imposta dimensionaMedia (PANEL in src/main.js); a colori pieni, niente multiply */
+#read-img, .read-video { position: absolute; left: 37.083%; top: 35.1%; width: 25.833%; display: block }
+.read-video { object-fit: cover }
+/* colonna titolo -> meta -> post-it: il post-it parte sempre sotto l'ultima riga del meta. Alta quanto
+   il riquadro e centrata in verticale: il blocco di testo sta sullo stesso asse della foto e del
+   cerchio in focus, qualunque sia la sua altezza. Niente transform per centrarla: farebbe della
+   colonna un gruppo isolato e titolo e meta in multiply non vedrebbero più la carta. */
+#read-head { position: absolute; left: 66%; top: 0; height: 100%; width: 29%; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; pointer-events: none }
+#read-title { margin: 0 0 0 4.375%; mix-blend-mode: multiply; font-size: clamp(28px, calc(var(--sw) * .034), 42px); text-wrap: balance }
+#read-meta { margin: 0 0 12px 4.375%; font-size: clamp(16px, calc(var(--sw) * .0195), 24px); font-family: 'Paragraph', 'Special Elite', system-ui, sans-serif; mix-blend-mode: multiply; opacity: .9; text-wrap: balance }
+
+/* post-it scansionato (pagina/postit.webp, 492x628: la scansione di Giulia dell'01/10, più calda della
+   prima, stesse proporzioni e stessa inclinazione). Lo sfondo segue il riquadro (100% 100%). Grandezza minima
+   (revisione del 30/09, P2.21): l'altezza segue il testo, ma il foglietto non scende sotto il
+   quadrato (aspect-ratio 1: con testi brevi la scansione si schiaccia al massimo del 22%, prima
+   restava alta 1,28 volte la larghezza e mezza vuota) né sotto 230px di larghezza, dove il testo
+   andava a capo ogni due parole. Il padding segue il riquadro della scena. Tutto sulla classe, non
+   sull'id: le copie a fasce dell'animazione clonano l'elemento senza id. */
+.postit { width: 69%; min-width: 230px; font-size: 16px; line-height: 1.55; box-sizing: border-box; aspect-ratio: 1;
+  background: url('/pagina/postit.webp') 0 0 / 100% 100% no-repeat;
+  padding: clamp(1.2rem, calc(var(--sw) * .034), 2.4rem);
+  filter: drop-shadow(2px 3px 3px rgba(64,64,64,.25)) drop-shadow(5px 10px 14px rgba(64,64,64,.15)) }
+.postit p { font-family: 'Paragraph', 'Special Elite', system-ui, sans-serif }
+/* nella scansione il foglietto è ruotato di ~2.3° in senso orario: il testo ruota dello stesso
+   angolo, attorno al centro del blocco, per restare parallelo ai bordi del foglio */
+.postit-testo { transform: rotate(2.3deg); transform-origin: center }
+.postit-testo p { margin: 0; text-wrap: pretty }
+.postit-testo p + p { margin-top: .6em }
+/* P2.6: link (social di About, link dei progetti) nel viola dell'email, senza sottolineatura: stanno
+   su una riga loro, in fondo al testo. Al passaggio del mouse la sottolineatura a mano di "back to
+   the map" (revisione dell'01/10, prima era una riga dritta) si disegna sotto l'etichetta. */
+.postit-testo a { color: #6155F5; text-decoration: none }
+.postit-testo .link-gruppo { white-space: nowrap } /* link + freccia + "·": si va a capo solo tra i gruppi */
+.testo-link { position: relative; display: inline-block }
+/* col 1,55 di interlinea del post-it l'etichetta è più alta del testo: a -6px (come "back to the
+   map") il tratto finiva staccato dalle lettere */
+.testo-link .sottolineatura { bottom: -1px }
+@media (hover: hover) {
+  .postit-testo a[href]:hover .sottolineatura path { stroke-dashoffset: 0 }
+}
+/* frecce disegnate a mano (revisione del 30/09): ↗ dopo i link che escono dal sito, ← su "back to
+   the map". Tratto nel colore del testo; ruotano col post-it */
+.freccia { display: inline-block; width: .82em; height: .82em; margin-left: .22em; vertical-align: -.06em;
+  overflow: visible; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round }
+
+/* uscita visibile dal livello 2 (P1.20), in fondo alla lettura: scritta a mano, viola come i link */
+#read-back { margin: 16px 0 0 4.375%; padding: 6px 0; border: 0; background: none; cursor: pointer;
+  display: inline-flex; align-items: center; gap: .3em; color: #6155F5; mix-blend-mode: multiply;
+  font-family: 'Paragraph', 'Special Elite', system-ui, sans-serif; font-size: clamp(16px, calc(var(--sw) * .016), 20px) }
+#read-back .freccia { margin: 0; width: 1em; height: 1em }
+/* sottolineatura disegnata a mano (revisione dell'01/10), al posto di quella dritta: in hover il
+   tratto si disegna da sinistra a destra e all'uscita si ritira. Sul touch non c'è, come prima */
+#read-back .testo-back { position: relative; display: inline-block }
+.sottolineatura { position: absolute; left: -3%; width: 106%; bottom: -6px; height: 9px; overflow: visible;
+  fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
+.sottolineatura path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .38s cubic-bezier(.25, 1, .5, 1) }
+@media (hover: hover) {
+  #read-back:hover .sottolineatura path { stroke-dashoffset: 0 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sottolineatura path { transition: none }
+}
+
+/* zoom sul media in lettura (revisione del 30/09): il media ingrandito (.media-zoom, spostato dal JS
+   con un transform) si solleva come una foto, con l'ombra che cresce, e passa sopra al resto della
+   pagina, costellazione compresa, che intanto si stringe a catena al suo posto (spazioZoom, catenaZoom
+   in src/main.js).
+   Cornice e × disegnate a mano. Il velo è il quaderno dello sfondo (regola condivisa con
+   #stage-bg, sopra): resta trasparente e raccoglie il tocco che chiude; copre la scena solo con
+   "riduci movimento", quando niente si sposta. Cornice e × sono inchiostro in multiply sul foglio,
+   come la scena. Stessa pila di #stage-wrap (isolation): velo 20, media 21 */
+#read-img, .read-video { cursor: zoom-in }
+#zoom { position: fixed; inset: 0; z-index: 20; cursor: zoom-out; touch-action: none }
+#zoom[hidden] { display: none }
+#zoom-velo { opacity: 0 }
+/* a zoom aperto la pagina non deve allungarsi: comparirebbe la barra di scorrimento e tutto si
+   sposterebbe di lato. Il media ingrandito sta nella finestra, quindi dentro #stage-wrap; velo e ×
+   sono fissi e il ritaglio non li tocca */
+#stage-wrap.zoom-aperto { overflow: clip }
+#zoom-segni { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none;
+  mix-blend-mode: multiply }
+/* la × la disegna il JS (disegnaZoom) in #zoom-segni, sotto il pulsante: lui resta l'area del
+   tocco (44px), il nome per il lettore di schermo e il contorno di focus */
+#zoom-chiudi { position: absolute; width: 44px; height: 44px; padding: 0; border: 0; background: none;
+  cursor: pointer; opacity: 0 }
+.media-zoom { z-index: 21; cursor: zoom-out; touch-action: none; transform-origin: 0 0 }
+
+/* pausa (P2.8): icone disegnate da Giulia, con sotto la parola ("pause" / "play", la cambia
+   impostaPausa). Sul desktop (terza revisione dell'01/10) sta al centro, sopra il copyright, sul suo
+   stesso asse: il fondo del pulsante è 18px sopra il centro del copyright (94% del riquadro), cioè
+   ~6px sopra le sue lettere. Nella colonna sta nel piè di pagina, sopra il copyright */
+#pausa { position: absolute; left: 50%; bottom: calc(6% + 18px); transform: translateX(-50%); z-index: 2;
+  display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 44px; padding: 4px 6px 2px;
+  border: 0; background: none; cursor: pointer; mix-blend-mode: multiply; color: #404040 }
+#pausa[hidden] { display: none }
+/* icone di Giulia dell'01/10: cerchio a mano attorno al simbolo, più larghe che alte (192x168,
+   come play.png): contain le tiene in proporzione */
+#pausa img { display: block; width: 36px; height: 36px; object-fit: contain }
+/* la parola sotto l'icona: più piccola del copyright, nel suo stesso inchiostro */
+.pausa-testo { font-family: 'Paragraph', 'Special Elite', system-ui, sans-serif; font-size: 14px; line-height: 1.1 }
+
+/* titolo, meta, foto e post-it fermano il clic: senza, passava all'SVG sotto e una thumb dietro
+   la foto partiva con uno scambio invisibile. Mentre il pannello è nascosto non bloccano nulla. */
+#read-title, #read-meta, #read-img, .read-video, #read-body, #read-back { pointer-events: auto }
+#read-panel.swapping > *, #read-panel.swapping #read-head > * { pointer-events: none }
+
+/* focus da tastiera visibile, nel viola della mail. Il clic col mouse non lascia l'anello di Chrome. */
+#stage :focus, #stage-foto :focus { outline: none }
+#stage circle:focus-visible { outline: none; stroke: #6155F5; stroke-width: 3; stroke-dasharray: 6 5 }
+#stage-foto image:focus-visible, #read-panel a:focus-visible { outline: 2px solid #6155F5; outline-offset: 4px }
+#page-contact a:focus-visible { outline: none; text-decoration: underline dashed #6155F5; text-decoration-thickness: 2px; text-underline-offset: 6px }
+/* comandi nuovi (uscita, media ingrandibile, zoom, pausa): contorno tratteggiato viola, come la mappa */
+#read-back:focus-visible, #read-img:focus-visible, .read-video:focus-visible, #zoom-chiudi:focus-visible,
+#pausa:focus-visible { outline: 2px dashed #6155F5; outline-offset: 4px }
+
+/* sul touch i link si toccano bene: il padding verticale allarga l'area oltre i 44px senza
+   spostare le righe (su un elemento in linea non conta per l'impaginazione) */
+@media (pointer: coarse) {
+  .postit-testo a, #page-contact a { padding-block: 15px }
+  #read-back { padding-block: 12px }
+}
+
+/* ============================================================================================
+   IMPAGINAZIONE "COLONNA": telefono, tablet in verticale, finestre strette (zoom al 200%).
+   Stessa media query di MQ_COLONNA in src/main.js.
+   ============================================================================================ */
+@media (orientation: portrait), (max-width: 899px) {
+  /* --u = un'unità del viewBox largo 540, in px: serve al livello 2 per allineare il pannello HTML
+     alle posizioni della scena (FOCUS_COLONNA, MEDIA_COLONNA_W in src/main.js) */
+  :root { --sw: min(100vw, 600px); --u: calc(var(--sw) / 540) }
+  #stage-wrap { display: block }
+  /* in verticale "copre la finestra" mostrerebbe sotto il bordo bianco della pila di quaderni:
+     qui è la pagina color crema a coprire la finestra (larghezza pagina >= finestra, altezza
+     pagina >= finestra), centrata come sul desktop */
+  #stage-bg, #zoom-velo { --s: max(141.37vw, 204.43vh) }
+  #stage-inner { width: min(100%, 600px); aspect-ratio: auto; margin: 0 auto; min-height: 100vh; min-height: 100dvh;
+    display: flex; flex-direction: column }
+
+  /* intestazione: firma a sinistra, busta dell'email a destra (mockup "iPhone 17 - 1") */
+  #page-top { display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 4px max(16px, env(safe-area-inset-left)) }
+  #page-signature, #page-contact { position: static }
+  .mail-testo { display: none }
+  .mail-icona { display: block }
+  /* 28px di busta + 8+8 di padding = 44px di area toccabile; il margine negativo non la sposta */
+  #page-contact a { display: block; padding: 8px; margin: -8px }
+  #page-contact a:focus-visible { outline: 2px dashed #6155F5; outline-offset: 2px }
+
+  /* la scena: alta almeno quanto lo spazio tra intestazione e piè di pagina (--scene-min, dal JS);
+     al livello 2 cresce col pannello di lettura, che sta nel flusso */
+  #scene { position: relative; inset: auto; flex: 1 0 auto; min-height: var(--scene-min, 70vh) }
+
+  /* pausa al centro nel piè di pagina, sopra il copyright (seconda revisione dell'01/10: prima stava
+     sotto). Nel DOM viene dopo il copyright: la colonna flex la riporta su con order. Non fissa:
+     sopra la lettura copriva i link del post-it (a 402x874 "LinkedIn" al primo sguardo). Ai livelli
+     0 e 1 la pagina non scorre e sta comunque in fondo alla finestra; il piè di pagina la conta
+     nella sua altezza */
+  footer { display: flex; flex-direction: column; align-items: center; padding-top: 8px }
+  #page-copyright { position: static; transform: none; white-space: normal; text-align: center;
+    padding: 2px 16px max(16px, env(safe-area-inset-bottom)) }
+  /* 16px in più tra la parola e il copyright (terza revisione dell'01/10): staccata, ma ancora sua */
+  #pausa { position: static; transform: none; order: -1; margin: 0 0 16px; padding: 6px 8px 2px }
+  #pausa img { width: 38px; height: 38px }
+  /* il media ingrandito resta nel flusso: basta posizionarlo per lo z-index */
+  .media-zoom { position: relative }
+
+  /* livello 2 in colonna, tutto sull'asse centrale: nodi, foto, testo, post-it. La scena disegna in
+     alto la fascia dei nodi (cerchio in focus al centro, thumb e About satellite che gli girano
+     attorno come sul desktop: FOCUS_COLONNA, SAT_R_COLONNA in src/main.js), alta 440
+     unità (FASCIA_COLONNA: vanno cambiati insieme); il pannello parte lì sotto e mette in fila
+     foto/video, titolo, meta e post-it. La foto è larga quanto la colonna meno 30 unità per lato
+     (MEDIA_COLONNA_W = 480). */
+  #read-panel { position: relative; height: auto; box-sizing: border-box;
+    margin-top: calc(var(--u) * 440); padding: 0 calc(var(--u) * 30) 8px;
+    display: flex; flex-direction: column; align-items: center }
+  #read-img, .read-video { position: static }
+  /* la colonna titolo -> meta -> post-it si scioglie in quella del pannello: i figli sfumano da soli */
+  #read-head { display: contents }
+  #read-head > * { transition: opacity var(--read-fade, .25s) }
+  #read-panel.swapping #read-head > * { opacity: 0 }
+  #read-title { margin: calc(var(--u) * 30) 0 0; line-height: 1.05; text-align: center;
+    font-size: min(calc(var(--u) * 48), 44px) }
+  #read-meta { margin: 6px 0 18px; text-align: center }
+  /* il post-it al centro sotto il testo: più stretto di prima (era min(80%, 340px)) così, con
+     l'altezza minima quadrata, il testo lo riempie */
+  .postit { width: min(72%, 300px); padding: 2.1rem }
+  #read-back { margin: 18px 0 0 }
 }
 </style>
-<body style="margin:0;min-height:100vh;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;overflow:hidden">
-<!-- niente più cornice/card: stage-wrap è la texture a tutta finestra, stage-inner
-     è il rettangolo 1200x780 (stessa proporzione di sempre) centrato dentro -->
-<div id="stage-wrap" style="position:relative;width:100vw;height:100vh;isolation:isolate;display:flex;align-items:center;justify-content:center">
-<!-- sfondo a quadretti (effetto appunti): copre l'intera finestra, fusione normale,
-     sta sotto stage-inner (che è position:relative per stargli sopra) e non intercetta i click -->
-<div id="stage-bg" style="position:absolute;inset:0;background:url('/texture/squared-paper-texture.jpg') center/cover no-repeat;mix-blend-mode:normal;pointer-events:none"></div>
-<div id="stage-inner" style="position:relative;width:min(100vw, 153.846vh);aspect-ratio:1200/780">
-<!-- la scena (tratti rough, cerchi, immagini) va in multiply sul foglio: è l'inchiostro sugli appunti -->
-<svg id="stage" viewBox="0 0 1200 780" style="width:100%;height:auto;overflow:visible;display:block;position:relative;mix-blend-mode:multiply"></svg>
-<!-- pannello di lettura del focus: geometria in % del riquadro 1200x780 (648,40,512,700);
-     nessun bordo sul pannello; nell'SVG vive solo la cornice rough dell'immagine -->
-<style>#read-panel > * { transition: opacity var(--read-fade, .25s) } #read-panel.swapping > * { opacity: 0 } #read-body p { font-family: 'Myfont2', system-ui, sans-serif }</style>
-<div id="read-panel" style="position:absolute;left:54%;top:5.13%;width:42.67%;height:89.74%;overflow-y:auto;padding:1.2rem 1.4rem;box-sizing:border-box;display:none;opacity:0;color:#404040;mix-blend-mode:multiply">
-<h2 id="read-title" style="margin:0 0 .6rem"></h2>
-<div id="read-body" style="font-size:16px;line-height:1.55"></div>
-<img id="read-img" alt="" style="max-width:100%;margin-top:1rem;display:block">
+<body>
+<div id="stage-wrap">
+<div id="stage-bg"></div>
+<div id="stage-inner">
+<!-- intestazione prima della scena: l'email arriva per prima anche col Tab -->
+<header id="page-top">
+<p id="page-signature"><span class="firma-nome">Giulia Galizzi</span><span class="firma-sito">(Juga Space)</span></p>
+<!-- il clic apre "Scrivi" di Gmail sul web, già indirizzata, in una scheda nuova (scelta di Giulia del
+     05/10: con mailto partiva il programma di posta del computer, che spesso non è configurato) -->
+<div id="page-contact"><a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=jugacreator@gmail.com" target="_blank" rel="noopener noreferrer" aria-label="Email jugacreator@gmail.com (opens Gmail in a new tab)"><span class="mail-testo">jugacreator@gmail.com</span><img class="mail-icona" src="/pagina/icone/mail.webp" alt="" width="160" height="133"></a></div>
+</header>
+<main id="scene">
+<svg id="stage" viewBox="0 0 1200 780" preserveAspectRatio="xMinYMin meet"></svg>
+<svg id="stage-foto" viewBox="0 0 1200 780" preserveAspectRatio="xMinYMin meet"></svg>
+<div id="read-panel" style="display:none">
+<img id="read-img" alt="">
+<!-- i video in lettura (.read-video, uno per progetto) li crea il JS qui, dopo l'immagine -->
+<div id="read-head">
+<h2 id="read-title"></h2>
+<div id="read-meta"></div>
+<div id="read-body" class="postit"></div>
+<!-- uscita visibile dal livello 2: la freccia è disegnata a mano, come quelle dei link -->
+<button id="read-back" type="button"><svg class="freccia" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.2 12.6C15.6 12.1 10.4 12.9 4.8 12.3M10.3 6.4C8.4 8.3 6.6 10.2 4.5 12.3C6.4 14.2 8.3 16.1 10.6 17.9"/></svg><span class="testo-back">go back<svg class="sottolineatura" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="1" d="M1.5 6.2C12.5 4.4 22.8 7.6 35.6 5.6C47.9 3.7 58.2 6.9 70.4 5.4C80.6 4.1 90.1 6.3 98.6 4.2"/></svg></span></button>
 </div>
 </div>
-<!-- arredo di pagina fisso: firma, contatto, copyright — sempre visibili sui tre livelli,
-     id non noti a main.js, quindi mai nascosti dalla logica dei livelli -->
-<div id="page-signature" style="position:absolute;top:clamp(8px,2vh,18px);left:clamp(10px,2.5vw,22px);max-width:38vw;line-height:1.2;pointer-events:none;mix-blend-mode:multiply;user-select:none">
-<div style="font-family:'Myfont',cursive;font-size:32px;color:#FF434A">Giulia Galizzi</div>
-<div style="font-family:'Myfont',cursive;font-size:24px;color:#404040">(Juga Space)</div>
+</main>
+<footer><p id="page-copyright">©JugaCreator 2026 All rights reserved</p>
+<!-- pausa di tutto il movimento continuo; il JS la mostra se "riduci movimento" non è attivo -->
+<button id="pausa" type="button" aria-label="Pause animations" hidden><img src="/pagina/icone/pausa.webp" alt="" width="192" height="168"><span class="pausa-testo" aria-hidden="true">pause</span></button></footer>
 </div>
-<div id="page-contact" style="position:absolute;top:clamp(8px,2vh,18px);right:clamp(10px,2.5vw,22px);max-width:38vw;text-align:right;pointer-events:none;mix-blend-mode:multiply">
-<a href="mailto:jugacreator@gmail.com" aria-label="Scrivi una email a jugacreator@gmail.com" style="pointer-events:auto;font-family:'Myfont2',system-ui,sans-serif;font-size:32px;color:#6155F5;text-decoration:none">jugacreator@gmail.com</a>
+<!-- zoom sul media in lettura: velo, cornice a mano e × (il media ingrandito è quello della lettura) -->
+<div id="zoom" role="dialog" aria-modal="true" hidden>
+<div id="zoom-velo"></div>
+<svg id="zoom-segni" aria-hidden="true" focusable="false"></svg>
+<button id="zoom-chiudi" type="button" aria-label="Close"></button>
 </div>
-<div id="page-copyright" style="position:absolute;bottom:clamp(6px,1.6vh,14px);left:50%;transform:translateX(-50%);max-width:80vw;text-align:center;white-space:normal;pointer-events:none;mix-blend-mode:multiply;font-family:'Myfont2',system-ui,sans-serif;font-size:18px;color:#404040;opacity:.75">©JugaCreator 2026 All rights reserved</div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

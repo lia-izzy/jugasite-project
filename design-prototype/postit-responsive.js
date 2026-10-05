@@ -262,7 +262,7 @@ const READ_CONTENT = {
 };
 
 // logo: 12 frame estratti dalla gif (playback ricronometrabile, impossibile su una <img> gif)
-const LOGO_FRAMES = Array.from({length: 12}, (_, i) => `../app/public/logo-frames/${i}.png`);
+const LOGO_FRAMES = Array.from({length: 12}, (_, i) => `./logo-frames/${i}.png`);
 const LOGO_FRAME_MS = 110;    // ritardo nativo per frame della gif
 LOGO_FRAMES.forEach(src => { const im = new Image(); im.src = src; }); // preload
 const gifSpeed = 1;   // velocità di playback della gif del logo
@@ -307,7 +307,7 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let pausa = false, pausaDa = null, pausaTot = 0;
 const amb = now => (pausaDa !== null ? pausaDa : now) - pausaTot;
 
-const MEDIA = '../app/public/media/';
+const MEDIA = './media/';
 // PROVA video: questi progetti in lettura mostrano un loop di 5 s (muto, senza audio)
 // al posto dell'immagine. Thumb e immagine che vola verso la lettura sono la copertina
 // (primo fotogramma del loop, stesso nome .jpg): il passaggio al video non salta.

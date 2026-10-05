@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 // Percorso livello 0 -> 1 -> 2 -> lettura (collaudatore.md). Emula
 // prefers-reduced-motion: reduce prima di ogni navigazione — con REDUCED=true
-// il loop rAF non parte (main.js:1094) e i nodi restano fermi alle posizioni
+// il loop rAF non parte e i nodi restano fermi alle posizioni
 // base, altrimenti il galleggiamento renderebbe le coordinate dei click
 // impredicibili.
 test.describe('percorso completo', () => {
@@ -23,16 +23,16 @@ test.describe('percorso completo', () => {
     // a qualunque livello — è l'unico punto di click stabile indipendente dal tuning.
     const box = await stage.boundingBox();
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await expect(page.getByText('Motion', { exact: true })).toBeVisible();
+    await expect(page.getByText('VJ', { exact: true })).toBeVisible();
     await page.screenshot({ path: `test-results/screenshots/${testInfo.project.name}-1-costellazione.png` });
 
-    // livello 1 -> 2: click sull'etichetta "Motion". pointer-events:none sulla label
-    // (main.js:364) fa passare l'evento al hitEl sottostante (main.js:853): è voluto,
-    // quindi force:true salta il controllo di Playwright che vorrebbe la label stessa
-    // a ricevere il click.
-    await page.getByText('Motion', { exact: true }).click({ force: true });
-    await expect(page.locator('#read-title')).toHaveText('Ble Ble');
-    await expect(page.locator('#read-img')).toBeVisible();
+    // livello 1 -> 2: click sull'etichetta "VJ". pointer-events:none sulla label (labelLayer)
+    // fa passare l'evento al cerchio di tocco sottostante (hitLayer): è voluto, quindi
+    // force:true salta il controllo di Playwright che vorrebbe la label stessa a ricevere il click.
+    // Il primo progetto di VJ (content/site.json) è Game Over, che in lettura è un video.
+    await page.getByText('VJ', { exact: true }).click({ force: true });
+    await expect(page.locator('#read-title')).toHaveText('Game Over');
+    await expect(page.locator('.read-video')).toBeVisible();
     await page.screenshot({ path: `test-results/screenshots/${testInfo.project.name}-2-lettura.png` });
 
     expect(consoleErrors, `errori console: ${consoleErrors.join('; ')}`).toEqual([]);

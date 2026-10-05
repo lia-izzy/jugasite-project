@@ -1,0 +1,86 @@
+{
+  "$schema": "./site.schema.json",
+  "categories": [
+    { "id": "vj",    "name": "VJ",    "projects": ["game-over", "dancers-map", "vtwo"] },
+    { "id": "image", "name": "Image", "projects": ["planet-rock", "dune", "flower"] },
+    { "id": "sign",  "name": "Sign",  "projects": ["ble-ble", "double-impression", "short-stories", "blood-eye"] }
+  ],
+  "about": { "name": "About", "project": "giulia" },
+  "projects": {
+    "game-over": {
+      "title": "Game Over",
+      "year": "2025", "role": "Visual Artist", "type": "Personal project",
+      "text": ["Audio-reactive music video: a track composed in Ableton becomes motion in TouchDesigner. A dynamic, almost video-game aesthetic."],
+      "image": "game-over.jpg", "video": "game-over.mp4",
+      "links": [{ "label": "View project", "url": "https://www.instagram.com/reel/DSTNkrLgodj/" }]
+    },
+    "dancers-map": {
+      "title": "Dancers Map",
+      "year": "2025", "role": "Visual Artist", "type": "Collaborative project",
+      "text": ["Video research on body, sound and digital space: in TouchDesigner the dance reacts to the music, and the gesture changes nature and warps."],
+      "image": "dancers-map.jpg", "video": "dancers-map.mp4",
+      "links": [{ "label": "View project", "url": "https://www.instagram.com/reel/DQPSbrnAnQV/" }]
+    },
+    "vtwo": {
+      "title": "VTwo",
+      "year": "Year", "role": "Role", "type": "Type",
+      "text": ["Placeholder text: the project description goes here, what it is, how it is made and what comes out of it."],
+      "image": "vtwo.jpg", "video": "vtwo.mp4",
+      "links": [{ "label": "View project", "url": "https://www.instagram.com/reel/DWY6r13jpSg/" }]
+    },
+    "planet-rock": {
+      "title": "planetRock",
+      "year": "2025", "role": "Visual Artist", "type": "Collaborative project",
+      "text": ["Footage of a mountain stream turns into dreamy, acid clips, full of glitches and distortions in TouchDesigner. A look at alternate realities."],
+      "image": "planet-rock.jpg", "video": "planet-rock.mp4",
+      "links": [{ "label": "View project", "url": "https://www.instagram.com/p/DQh5YNHCIM4/" }]
+    },
+    "dune": {
+      "title": "Dune",
+      "year": "2025", "role": "Graphic Designer", "type": "Personal project",
+      "text": ["A cover for Dune, born from a failed analog shot that recalls desert dunes. Black and white and Photoshop: the mistake becomes the story."],
+      "image": "dune.jpg"
+    },
+    "flower": {
+      "title": "Flower",
+      "year": "Year", "role": "Role", "type": "Type",
+      "text": ["Placeholder text: the project description goes here, what it is, how it is made and what comes out of it."],
+      "image": "flower.jpg", "video": "flower.mp4",
+      "links": [{ "label": "View project", "url": "https://www.instagram.com/p/DP6xNkwCLXl/" }]
+    },
+    "ble-ble": {
+      "title": "BLE BLE",
+      "year": "2026", "role": "Motion Graphic", "type": "Case study",
+      "text": ["Ad campaign for BLE, an alternative music event: in TouchDesigner the sound warps the logo. A motion loop for the city, reels and socials."],
+      "image": "ble-ble.jpg", "video": "ble-ble.mp4",
+      "links": [{ "label": "View project", "url": "https://www.instagram.com/p/DXZUPAdF88N/" }]
+    },
+    "double-impression": {
+      "title": "Double Impression",
+      "year": "Year", "role": "Role", "type": "Type",
+      "text": ["Placeholder text: the project description goes here, what it is, how it is made and what comes out of it."],
+      "image": "double-impression.jpg", "video": "double-impression.mp4"
+    },
+    "short-stories": {
+      "title": "Short Stories",
+      "year": "Year", "role": "Role", "type": "Type",
+      "text": ["Placeholder text: the project description goes here, what it is, how it is made and what comes out of it."],
+      "image": "short-stories.jpg", "video": "short-stories.mp4"
+    },
+    "blood-eye": {
+      "title": "Blood Eye",
+      "year": "Year", "role": "Role", "type": "Type",
+      "text": ["Placeholder text: the project description goes here, what it is, how it is made and what comes out of it."],
+      "image": "blood-eye.jpg", "video": "blood-eye.mp4"
+    },
+    "giulia": {
+      "title": "Giulia",
+      "text": ["I’m Giulia, a multimedia creative: websites, audio-reactive visuals, photo and video, between hand, digital and AI."],
+      "image": "giulia.jpg",
+      "links": [
+        { "label": "Instagram", "url": "https://www.instagram.com/juga.creator/" },
+        { "label": "LinkedIn",  "url": "https://www.linkedin.com/in/giulia-galizzi-b16694274/" }
+      ]
+    }
+  }
+}

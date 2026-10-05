@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Contenuti di Juga Space",
+  "description": "Categorie, About e progetti del sito. VS Code usa questo schema per suggerire i campi e segnalare gli errori mentre si scrive site.json; i controlli sui file (immagini e video che esistono davvero) li fa la build, in vite.config.js.",
+  "type": "object",
+  "required": ["categories", "about", "projects"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "categories": {
+      "description": "I cerchi del livello 1, in ordine: il primo sta in alto, gli altri seguono in senso orario.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "projects"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "description": "Nome interno, minuscolo e senza spazi. Non si vede sul sito.", "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "name": { "description": "Il nome scritto sul cerchio.", "type": "string", "minLength": 1 },
+          "projects": { "description": "Gli id dei progetti della categoria, nell'ordine delle thumb.", "type": "array", "minItems": 1, "items": { "type": "string" } }
+        }
+      }
+    },
+    "about": {
+      "description": "Il cerchio centrale (col logo) e il progetto che apre.",
+      "type": "object",
+      "required": ["name", "project"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "description": "La scritta che compare sul cerchio in hover e in lettura.", "type": "string" },
+        "project": { "description": "L'id del progetto con la presentazione (in \"projects\").", "type": "string" }
+      }
+    },
+    "projects": {
+      "description": "Tutti i progetti, ognuno col suo id (minuscolo, con i trattini).",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z0-9-]+$" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["title", "text", "image"],
+        "additionalProperties": false,
+        "properties": {
+          "title": { "description": "Titolo in lettura.", "type": "string", "minLength": 1 },
+          "year": { "description": "Prima voce della riga sotto il titolo (anno · ruolo · tipo).", "type": "string" },
+          "role": { "description": "Seconda voce della riga sotto il titolo.", "type": "string" },
+          "type": { "description": "Terza voce della riga sotto il titolo.", "type": "string" },
+          "text": {
+            "description": "Il testo del post-it, un elemento per paragrafo. Sta nel post-it fino a ~170 battute in tutto: oltre, la build avvisa.",
+            "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }
+          },
+          "image": { "description": "Nome del file in media-sorgenti/progetti/ (es. \"dune.jpg\"). Per i progetti con video è la copertina: il primo fotogramma del loop. Dopo averlo aggiunto: npm run media.", "type": "string", "pattern": "\\.(jpe?g|png)$" },
+          "video": { "description": "Facoltativo: nome del loop in public/video/ (es. \"flower.mp4\"). In lettura sostituisce l'immagine.", "type": "string", "pattern": "\\.mp4$" },
+          "links": {
+            "description": "Facoltativi: link in fondo al post-it, su una riga.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["label", "url"],
+              "additionalProperties": false,
+              "properties": {
+                "label": { "type": "string", "minLength": 1 },
+                "url": { "type": "string", "pattern": "^https?://" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
