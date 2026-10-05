@@ -8,21 +8,25 @@ Regole dell'applicazione Juga Space. Valgono in aggiunta al `CLAUDE.md` della ro
 npm run dev       # dev server Vite su localhost:5173
 npm run build     # build produzione in dist/
 npm run preview   # preview della build — è qui che girano gli smoke test
+npm test          # smoke test Playwright (builda e avvia la preview da solo)
+npm run media     # immagini di media-sorgenti/ -> WebP in public/ + src/content/media.json
 ```
 
 ## Stato attuale
 
-L'app è il prototipo `roughjs_v14_file1_grandezza-immagini-fix.html` (che include tutto v13) reso buildabile, **senza il pannello di taratura**: `index.html` ha solo `#stage-wrap` (SVG + sfondo a quadretti + `readPanel`), niente markup di controlli. `src/main.js` ha solo scena, stato dei tre livelli ed elementi nominati nel `CLAUDE.md` di root — nessun listener di pannello, nessuna persistenza `localStorage`/JSON. rough.js arriva da npm; **p5.js è ancora un tag CDN** in `index.html` e serve solo da loop e generatore di punti per lo scarabocchio del livello 0 — viene rimosso nell'attività 2.
+L'app è il prototipo approvato `design-prototype/postit-responsive.*` portato in Vite: `index.html` (markup e CSS delle due impaginazioni, "scena" e "colonna") e `src/main.js` (tutto il codice, un file solo). rough.js da npm, **niente p5**: lo scarabocchio del logo ha un loop `requestAnimationFrame` suo. Lo stato completo e le scelte di design stanno in `STATUS.md`.
 
-I ~25 parametri che il pannello pilotava (molle escluse, quelle non erano mai state esposte) sono **costanti hardcodate** ai valori di default che il pannello mostrava: `sat-size`/`fps`/`orbit-r`/`focus-size` e affini. Restano così finché `schema.ts` (attività 3) e `/studio` (attività 5) non li rendono di nuovo regolabili altrove — a quel punto `/studio` va ricostruito da zero, non spostato, perché qui il pannello è stato cancellato e non nascosto. Font etichette di default: **"Myfont"** (ex "My Write", non più Caveat); font "Myfont2" (ex "My Font") attivo nel corpo del `readPanel`; sfondo a quadretti con scena in `multiply`. Il pulsante "torna al livello 0" non esiste più: una volta usciti dal livello 0, si rientra solo ricaricando la pagina (il livello 0 è una firma d'apertura una tantum, non uno stato di ritorno).
+**Contenuti.** Mai nel codice: `src/content/site.json` (categorie, About, progetti, testi, link, nomi dei file), con `site.schema.json` per l'editor. `main.js` ne ricava `NODES`, `READ_CONTENT`, `VIDEO`, `IMG_RATIO`. Le misure delle immagini stanno in `src/content/media.json`, che **non si scrive a mano**: lo genera `npm run media`.
 
-Il meccanismo "hubFan" (il ventaglio di immagini che il click su About apriva in v12) non esiste più: About si comporta come le altre categorie ed entra nel livello 2 con la sua unica immagine.
+**Media.** Gli originali stanno in `media-sorgenti/` (`pagina/`, `progetti/`); `npm run media` (`scripts/media.js`, sharp) li converte in WebP in `public/` con le stesse cartelle. I WebP generati si committano. I loop video vanno direttamente in `public/video/`. `vite.config.js` controlla i contenuti a ogni build e la ferma se un progetto, un'immagine o un video citati mancano.
 
-I media in `public/media/`, `public/logo-frames/`, `public/fonts/` e `public/texture/` sono copie: `app/` è **autosufficiente** e non deve mai puntare a `../../juga-space/` né a `design-prototype/`. Se un percorso risale fuori da `app/`, è un bug.
+**Font.** Headline e Paragraph di Giulia in `public/fonts/` (WOFF2); i segni che non hanno li prende Special Elite, ridotto ai soli segni mancanti e dichiarato con `unicode-range`. Ogni nuova `font-family` deve tenere `'Special Elite'` come secondo font.
 
-**Nota di peso**: `public/texture/squared-paper-texture.jpg` pesa circa 8 MB, copiata così com'è dal prototipo. Confligge con la regola "peso e fluidità" qui sotto; non ottimizzata in questa attività perché non richiesto dalla spec — da rivedere (ridimensionamento/compressione) in un passaggio successivo.
+I ~25 parametri di tuning sono **costanti nel codice** finché `schema.ts` (attività 3) e `/studio` (attività 5) non li rendono regolabili, dopo il lancio. Il livello 0 è una firma d'apertura una tantum: non c'è ritorno, si rientra ricaricando.
 
-La struttura a moduli descritta nella spec di setup (`docs/superpowers/specs/2026-07-25-setup-progetto-design.md`, §6) nasce con le attività 3-5 (`content/` con la 6). **I file si creano quando l'attività che li richiede arriva, non in anticipo.** TypeScript entra insieme ai moduli, non prima.
+`app/` è **autosufficiente**: non deve mai puntare a `../../juga-space/` né a `design-prototype/`. Se un percorso risale fuori da `app/`, è un bug. Vale anche al contrario: i prototipi hanno le loro copie dei media e non leggono da `app/public/`.
+
+La struttura a moduli della spec di setup (§6) nasce con le attività 3-5, dopo il lancio. **I file si creano quando l'attività che li richiede arriva, non in anticipo.** TypeScript entra insieme ai moduli, non prima.
 
 ## Regole che non si negoziano
 

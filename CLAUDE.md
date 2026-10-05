@@ -12,18 +12,20 @@ Repo: `lia-izzy/jugasite-project` · branch principale `main`.
 ```
 JugaSpace/                          ← root del repo
 ├── app/                            L'APPLICAZIONE — è qui che si lavora
-│   ├── index.html                  entry del sito: markup, controlli, tag CDN di p5
-│   ├── package.json                Vite 7, rough.js da npm
+│   ├── index.html                  markup e CSS del sito (due impaginazioni: scena e colonna)
+│   ├── package.json                Vite 7, rough.js da npm, sharp e Playwright in sviluppo
+│   ├── vite.config.js              controllo dei contenuti a ogni build
 │   ├── CLAUDE.md                   regole dell'applicazione — leggilo prima di toccare app/
-│   ├── public/
-│   │   ├── media/                  6 jpg dei progetti (copie da juga-space)
-│   │   └── logo-frames/            12 png del logo animato
+│   ├── media-sorgenti/             originali delle immagini (pagina/, progetti/)
+│   ├── scripts/media.js            npm run media: originali -> WebP in public/
+│   ├── public/                     WebP generati, font, video dei progetti
 │   └── src/
-│       └── main.js                 tutto il codice, un file solo (portato dal prototipo v12)
+│       ├── main.js                 tutto il codice, un file solo (portato dal prototipo post-it)
+│       └── content/                site.json (contenuti), site.schema.json, media.json (generato)
 │
 ├── design-prototype/               PROTOTIPI HTML autonomi, senza build
-│   ├── style-prototipe/            v1 → v14; v13/v14 sono prove rapide, v12 resta il "prima" da confrontare
-│   │   └── logo-frames/            sorgente dei frame copiati in app/public/
+│   ├── postit-responsive.*         il prototipo approvato, da cui viene app/
+│   ├── style-prototipe/            v1 → v14, le prove precedenti
 │   └── animation-physics/
 │
 ├── docs/superpowers/specs/         SPEC delle attività, una per file, datate
@@ -44,11 +46,11 @@ JugaSpace/                          ← root del repo
 
 Non versionati: `juga-space/`, `app/node_modules/`, `app/dist/`, `.claude/settings.local.json`, `.impeccable/`.
 
-Struttura a moduli di `app/src/`: `config/`, `engine/`, `render/`, `studio/` nascono con le attività 3-5 della spec madre; `content/` arriva dopo, con l'attività 6. **I file si creano quando l'attività che li richiede arriva, non in anticipo.**
+Struttura a moduli di `app/src/`: `config/`, `engine/`, `render/`, `studio/` nascono con le attività 3-5 della spec madre, dopo il lancio; `content/` esiste già. **I file si creano quando l'attività che li richiede arriva, non in anticipo.**
 
 Il vecchio progetto **resta dov'è e non si sposta**: ha una propria `.git` (un repo annidato darebbe problemi) e i prototipi puntano ai suoi media con percorso relativo. Spostarlo romperebbe tutti i prototipi.
 
-L'applicazione invece **non vi accede mai a runtime**: i media sono copiati in `app/public/` e `app/` è autosufficiente. Conseguenza da tenere presente: il giorno in cui `juga-space/` sparisce dal disco, i prototipi perdono le immagini — l'applicazione no.
+L'applicazione invece **non vi accede mai a runtime**: i media stanno in `app/media-sorgenti/` e `app/public/`, e `app/` è autosufficiente. I prototipi post-it hanno copie loro in `design-prototype/`; quelli più vecchi in `style-prototipe/` usano ancora le immagini di `juga-space/`, e le perdono il giorno in cui la cartella sparisce dal disco.
 
 ## Metodo di lavoro
 
@@ -117,6 +119,6 @@ Prefisso di livello + tipo. Suffissi fissi: `…Node` (cerchio), `…Link` (trat
 | 1 | `hubNode`, `categoryNode`, `categoryLink`, `categoryLabel`, `toggleIcon`, `projectDot`, `projectRing`, `hubFan` |
 | 2 | `focusNode`, `focusRing`, `projectThumb`, `satelliteNode`, `satelliteInitial`, `thumbLink`, `readPanel`, `readFrame`, `readLink`, `readSwap` |
 
-Nel codice il livello attivo è la variabile `level` (`0 | 1 | 2`) e i gruppi di controlli UI si mostrano tramite `data-level`. Riferimento implementativo: `app/src/main.js`, portato da `design-prototype/style-prototipe/roughjs_v12_file1_image-on-top.html`. v12 resta il "prima" ufficiale finché l'app non recepisce le modifiche dei prototipi successivi v13/v14 (vedi `STATUS.md`, sezione "Bug noti").
+Nel codice il livello attivo è la variabile `level` (`0 | 1 | 2`) e i gruppi di controlli UI si mostrano tramite `data-level`. Riferimento implementativo: `app/src/main.js`, portato da `design-prototype/postit-responsive.js`.
 
 Corrispondenza con la struttura vecchia, solo per leggere `juga-space/`: nodi categoria → livello 1, thumbnail → `projectDot`/`projectThumb`, popup dettaglio → `readPanel`.
