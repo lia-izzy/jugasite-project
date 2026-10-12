@@ -85,17 +85,21 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 #page-signature, #page-contact, #page-copyright { z-index: 1; pointer-events: none }
 #page-contact a { pointer-events: auto }
 #page-signature { position: absolute; top: 4.1%; left: 10.6%; line-height: 1.2; mix-blend-mode: multiply; user-select: none; margin: 0; font-weight: normal }
-.firma-nome { display: block; font-family: 'Headline', 'Special Elite', cursive; font-size: clamp(20px, calc(var(--sw) * .026), 32px); color: #F2333D }
-.firma-sito { display: block; font-family: 'Headline', 'Special Elite', cursive; font-size: clamp(16px, calc(var(--sw) * .0195), 24px); color: #404040 }
+/* Revisione del 12/10: sul desktop nome, "(Juga Space)" ed email non scendono sotto 20pt (~26,7px; erano 22, 18
+   e 18px), così l'indirizzo scritto si legge bene. "(Juga Space)" ed email arrivavano al massimo a
+   26px: ora restano a 20pt su ogni schermo, uguali tra un formato e l'altro. Il nome cresce fino a 34px.
+   Nella colonna hanno grandezze loro (sotto) */
+.firma-nome { display: block; font-family: 'Headline', 'Special Elite', cursive; font-size: clamp(20pt, calc(var(--sw) * .026 + 2px), 34px); color: #FF434A } /* Revisione del 12/10: era #F2333D, ora il corallo dei cerchi (COLORS in src/main.js): un rosso solo */
+.firma-sito { display: block; font-family: 'Headline', 'Special Elite', cursive; font-size: 20pt; color: #404040 }
 #page-contact { position: absolute; top: 4.1%; right: 12%; text-align: right; mix-blend-mode: multiply }
 /* P2.7: l'email pesa meno della firma (era 32px come il nome) */
-#page-contact a { font-family: 'Paragraph', 'Special Elite', system-ui, sans-serif; font-size: clamp(16px, calc(var(--sw) * .0195), 24px); color: #6155F5; text-decoration: none }
+#page-contact a { font-family: 'Paragraph', 'Special Elite', system-ui, sans-serif; font-size: 20pt; color: #6155F5; text-decoration: none }
 /* busta disegnata da Giulia (pagina/icone/mail.webp) al posto dell'indirizzo: solo nella colonna */
 .mail-icona { display: none; width: 40px; height: auto }
 /* copyright più in basso sul desktop (terza revisione dell'01/10: era all'88,6%, sull'asse delle
    foto di postit-prova): al 94% del riquadro resta sul foglio, ~35px sopra il bordo della pagina */
 #page-copyright { position: absolute; top: 94%; left: 50%; transform: translate(-50%, -50%); white-space: nowrap; margin: 0;
-  mix-blend-mode: multiply; font-family: 'Paragraph', 'Special Elite', system-ui, sans-serif; font-size: clamp(13px, calc(var(--sw) * .0146), 18px); color: #404040; opacity: .9 }
+  mix-blend-mode: multiply; font-family: 'Paragraph', 'Special Elite', system-ui, sans-serif; font-size: clamp(15px, calc(var(--sw) * .0146 + 2px), 20px); color: #404040; opacity: .9 }
 
 /* --- pannello di lettura (livello 2), impaginazione "scena": strato a tutto riquadro che non
    intercetta i clic, figli in % del riquadro (coordinate dal mockup 1440x1024 con x/1.2, (y-44)/1.2) */
@@ -113,8 +117,8 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
    cerchio in focus, qualunque sia la sua altezza. Niente transform per centrarla: farebbe della
    colonna un gruppo isolato e titolo e meta in multiply non vedrebbero più la carta. */
 #read-head { position: absolute; left: 66%; top: 0; height: 100%; width: 29%; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; pointer-events: none }
-#read-title { margin: 0 0 0 4.375%; mix-blend-mode: multiply; font-size: clamp(28px, calc(var(--sw) * .034), 42px); text-wrap: balance }
-#read-meta { margin: 0 0 12px 4.375%; font-size: clamp(16px, calc(var(--sw) * .0195), 24px); font-family: 'Paragraph', 'Special Elite', system-ui, sans-serif; mix-blend-mode: multiply; opacity: .9; text-wrap: balance }
+#read-title { margin: 0 0 0 4.375%; mix-blend-mode: multiply; font-size: clamp(30px, calc(var(--sw) * .034 + 2px), 44px); text-wrap: balance }
+#read-meta { margin: 0 0 12px 4.375%; font-size: clamp(18px, calc(var(--sw) * .0195 + 2px), 26px); font-family: 'Paragraph', 'Special Elite', system-ui, sans-serif; mix-blend-mode: multiply; opacity: .9; text-wrap: balance }
 
 /* post-it scansionato (pagina/postit.webp, 492x628: la scansione di Giulia dell'01/10, più calda della
    prima, stesse proporzioni e stessa inclinazione). Lo sfondo segue il riquadro (100% 100%). Grandezza minima
@@ -123,7 +127,13 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
    restava alta 1,28 volte la larghezza e mezza vuota) né sotto 230px di larghezza, dove il testo
    andava a capo ogni due parole. Il padding segue il riquadro della scena. Tutto sulla classe, non
    sull'id: le copie a fasce dell'animazione clonano l'elemento senza id. */
-.postit { width: 69%; min-width: 230px; font-size: 16px; line-height: 1.55; box-sizing: border-box; aspect-ratio: 1;
+/* Revisione del 12/10: un quadrato solo per tutti i progetti. Col testo a 18px, a 1280x720 il post-it largo
+   230px si allungava fino a 309px coi testi lunghi e restava quadrato coi brevi: cambiava forma da un
+   progetto all'altro. Largo almeno 288px, ci sta il testo più lungo (misurato: ne servono 274-284,
+   secondo il padding, che segue la scena); sugli schermi grandi resta al 69% della colonna, come prima.
+   aspect-ratio lo tiene quadrato; se un testo nuovo non ci stesse si allungherebbe invece di tagliarsi
+   (lo segnala la build). */
+.postit { width: max(288px, 69%); font-size: 18px; line-height: 1.55; box-sizing: border-box; aspect-ratio: 1;
   background: url('/pagina/postit.webp') 0 0 / 100% 100% no-repeat;
   padding: clamp(1.2rem, calc(var(--sw) * .034), 2.4rem);
   filter: drop-shadow(2px 3px 3px rgba(64,64,64,.25)) drop-shadow(5px 10px 14px rgba(64,64,64,.15)) }
@@ -133,12 +143,22 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 .postit-testo { transform: rotate(2.3deg); transform-origin: center }
 .postit-testo p { margin: 0; text-wrap: pretty }
 .postit-testo p + p { margin-top: .6em }
-/* P2.6: link (social di About, link dei progetti) nel viola dell'email, senza sottolineatura: stanno
-   su una riga loro, in fondo al testo. Al passaggio del mouse la sottolineatura a mano di "back to
-   the map" (revisione dell'01/10, prima era una riga dritta) si disegna sotto l'etichetta. */
-.postit-testo a { color: #6155F5; text-decoration: none }
+/* Revisione del 12/10: link (social di About, link dei progetti) scuri come il testo, ripassati con un tratto
+   di evidenziatore nel giallo-verde del logo (.evidenziatore, disegnato dal JS sotto l'etichetta):
+   il viola sul post-it non si vedeva. Stanno su una riga loro, in fondo al testo. Al passaggio del
+   mouse la sottolineatura a mano di "go back" si disegna sotto l'etichetta, come prima. */
+/* inline-block: il contorno del Tab è un rettangolo solo attorno a etichetta e freccia (in linea
+   seguiva le due altezze diverse e veniva a scalino) */
+.postit-testo a { color: inherit; text-decoration: none; display: inline-block }
 .postit-testo .link-gruppo { white-space: nowrap } /* link + freccia + "·": si va a capo solo tra i gruppi */
-.testo-link { position: relative; display: inline-block }
+/* isolation: il tratto (z-index -1) resta sotto le lettere ma sopra la carta del post-it */
+.testo-link { position: relative; display: inline-block; isolation: isolate }
+/* tratto di pennarello: copre la metà bassa delle lettere e sborda un po' ai lati, come una passata
+   fatta a mano. Il colore pieno (niente multiply: dentro il post-it ruotato non vedrebbe la carta) */
+.evidenziatore { position: absolute; z-index: -1; left: -7%; width: 114%; top: 34%; height: 58%;
+  overflow: visible; pointer-events: none }
+.evidenziatore path { fill: #EDFF00; opacity: .8 }
+.evidenziatore .ripasso { opacity: .5 } /* dove si sovrappone alla passata il colore si carica */
 /* col 1,55 di interlinea del post-it l'etichetta è più alta del testo: a -6px (come "back to the
    map") il tratto finiva staccato dalle lettere */
 .testo-link .sottolineatura { bottom: -1px }
@@ -150,17 +170,21 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 .freccia { display: inline-block; width: .82em; height: .82em; margin-left: .22em; vertical-align: -.06em;
   overflow: visible; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round }
 
-/* uscita visibile dal livello 2 (P1.20), in fondo alla lettura: scritta a mano, viola come i link */
+/* uscita visibile dal livello 2 (P1.20), in fondo alla lettura: scritta a mano, scura ed evidenziata
+   come i link del post-it (revisione del 12/10: era viola) */
 #read-back { margin: 16px 0 0 4.375%; padding: 6px 0; border: 0; background: none; cursor: pointer;
-  display: inline-flex; align-items: center; gap: .3em; color: #6155F5; mix-blend-mode: multiply;
-  font-family: 'Paragraph', 'Special Elite', system-ui, sans-serif; font-size: clamp(16px, calc(var(--sw) * .016), 20px) }
+  display: inline-flex; align-items: center; gap: .3em; color: #404040; mix-blend-mode: multiply;
+  font-family: 'Paragraph', 'Special Elite', system-ui, sans-serif;
+  font-size: clamp(calc(18px + 2pt), calc(var(--sw) * .016 + 2px + 2pt), calc(22px + 2pt)) } /* Revisione del 12/10: +2pt */
 #read-back .freccia { margin: 0; width: 1em; height: 1em }
 /* sottolineatura disegnata a mano (revisione dell'01/10), al posto di quella dritta: in hover il
    tratto si disegna da sinistra a destra e all'uscita si ritira. Sul touch non c'è, come prima */
-#read-back .testo-back { position: relative; display: inline-block }
+#read-back .testo-back { position: relative; display: inline-block; isolation: isolate }
 .sottolineatura { position: absolute; left: -3%; width: 106%; bottom: -6px; height: 9px; overflow: visible;
   fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
-.sottolineatura path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .38s cubic-bezier(.25, 1, .5, 1) }
+/* "1 2" e non "1": col motivo 1-1 il tratto successivo cominciava proprio in fondo al percorso, e a
+   riposo il suo capo tondo restava visibile come un puntino dopo l'etichetta (revisione del 12/10) */
+.sottolineatura path { stroke-dasharray: 1 2; stroke-dashoffset: 1; transition: stroke-dashoffset .38s cubic-bezier(.25, 1, .5, 1) }
 @media (hover: hover) {
   #read-back:hover .sottolineatura path { stroke-dashoffset: 0 }
 }
@@ -204,7 +228,7 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
    come play.png): contain le tiene in proporzione */
 #pausa img { display: block; width: 36px; height: 36px; object-fit: contain }
 /* la parola sotto l'icona: più piccola del copyright, nel suo stesso inchiostro */
-.pausa-testo { font-family: 'Paragraph', 'Special Elite', system-ui, sans-serif; font-size: 14px; line-height: 1.1 }
+.pausa-testo { font-family: 'Paragraph', 'Special Elite', system-ui, sans-serif; font-size: calc(16px + 2pt); line-height: 1.1 } /* Revisione del 12/10: +2pt */
 
 /* titolo, meta, foto e post-it fermano il clic: senza, passava all'SVG sotto e una thumb dietro
    la foto partiva con uno scambio invisibile. Mentre il pannello è nascosto non bloccano nulla. */
@@ -214,7 +238,9 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 /* focus da tastiera visibile, nel viola della mail. Il clic col mouse non lascia l'anello di Chrome. */
 #stage :focus, #stage-foto :focus { outline: none }
 #stage circle:focus-visible { outline: none; stroke: #6155F5; stroke-width: 3; stroke-dasharray: 6 5 }
-#stage-foto image:focus-visible, #read-panel a:focus-visible { outline: 2px solid #6155F5; outline-offset: 4px }
+#stage-foto image:focus-visible { outline: 2px solid #6155F5; outline-offset: 4px }
+/* Revisione del 12/10: i link del post-it col Tab hanno il contorno di "Go back", tratteggiato (era pieno) */
+#read-panel a:focus-visible { outline: 2px dashed #6155F5; outline-offset: 4px }
 #page-contact a:focus-visible { outline: none; text-decoration: underline dashed #6155F5; text-decoration-thickness: 2px; text-underline-offset: 6px }
 /* comandi nuovi (uscita, media ingrandibile, zoom, pausa): contorno tratteggiato viola, come la mappa */
 #read-back:focus-visible, #read-img:focus-visible, .read-video:focus-visible, #zoom-chiudi:focus-visible,
@@ -224,6 +250,8 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
    spostare le righe (su un elemento in linea non conta per l'impaginazione) */
 @media (pointer: coarse) {
   .postit-testo a, #page-contact a { padding-block: 15px }
+  /* il link del post-it è inline-block: il margine negativo toglie all'impaginazione il padding */
+  .postit-testo a { margin-block: -15px }
   #read-back { padding-block: 12px }
 }
 
@@ -247,6 +275,9 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
   #page-top { display: flex; justify-content: space-between; align-items: center; gap: 16px;
     padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 4px max(16px, env(safe-area-inset-left)) }
   #page-signature, #page-contact { position: static }
+  /* i 20pt della testata valgono solo sul desktop; qui le grandezze di prima +2pt (revisione del 12/10) */
+  .firma-nome { font-size: clamp(calc(22px + 2pt), calc(var(--sw) * .026 + 2px + 2pt), calc(34px + 2pt)) }
+  .firma-sito { font-size: clamp(calc(18px + 2pt), calc(var(--sw) * .0195 + 2px + 2pt), calc(26px + 2pt)) }
   .mail-testo { display: none }
   .mail-icona { display: block }
   /* 28px di busta + 8+8 di padding = 44px di area toccabile; il margine negativo non la sposta */
@@ -280,17 +311,24 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
   #read-panel { position: relative; height: auto; box-sizing: border-box;
     margin-top: calc(var(--u) * 440); padding: 0 calc(var(--u) * 30) 8px;
     display: flex; flex-direction: column; align-items: center }
+  /* Revisione del 12/10: tablet in verticale, il pannello sale di 15px col cerchio in focus (focusColonna in
+     src/main.js, stessa soglia): sotto titolo e meta si vede l'inizio del post-it */
+  @media (min-width: 600px) {
+    #read-panel { margin-top: calc(var(--u) * 440 - 15px) }
+  }
   #read-img, .read-video { position: static }
   /* la colonna titolo -> meta -> post-it si scioglie in quella del pannello: i figli sfumano da soli */
   #read-head { display: contents }
   #read-head > * { transition: opacity var(--read-fade, .25s) }
   #read-panel.swapping #read-head > * { opacity: 0 }
   #read-title { margin: calc(var(--u) * 30) 0 0; line-height: 1.05; text-align: center;
-    font-size: min(calc(var(--u) * 48), 44px) }
+    font-size: min(calc(var(--u) * 48 + 2px), 46px) }
   #read-meta { margin: 6px 0 18px; text-align: center }
   /* il post-it al centro sotto il testo: più stretto di prima (era min(80%, 340px)) così, con
      l'altezza minima quadrata, il testo lo riempie */
-  .postit { width: min(72%, 300px); padding: 2.1rem }
+  /* Revisione del 12/10: almeno 280px (al 72% sul telefono restava a 230-264 e coi testi lunghi si allungava),
+     al massimo 300 come prima: quadrato per tutti i progetti */
+  .postit { width: clamp(280px, 72%, 300px); padding: 2.1rem }
   #read-back { margin: 18px 0 0 }
 }
 </style>
@@ -316,13 +354,13 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 <div id="read-meta"></div>
 <div id="read-body" class="postit"></div>
 <!-- uscita visibile dal livello 2: la freccia è disegnata a mano, come quelle dei link -->
-<button id="read-back" type="button"><svg class="freccia" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.2 12.6C15.6 12.1 10.4 12.9 4.8 12.3M10.3 6.4C8.4 8.3 6.6 10.2 4.5 12.3C6.4 14.2 8.3 16.1 10.6 17.9"/></svg><span class="testo-back">go back<svg class="sottolineatura" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="1" d="M1.5 6.2C12.5 4.4 22.8 7.6 35.6 5.6C47.9 3.7 58.2 6.9 70.4 5.4C80.6 4.1 90.1 6.3 98.6 4.2"/></svg></span></button>
+<button id="read-back" type="button"><svg class="freccia" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.2 12.6C15.6 12.1 10.4 12.9 4.8 12.3M10.3 6.4C8.4 8.3 6.6 10.2 4.5 12.3C6.4 14.2 8.3 16.1 10.6 17.9"/></svg><span class="testo-back">Go back<svg class="sottolineatura" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="1" d="M1.5 6.2C12.5 4.4 22.8 7.6 35.6 5.6C47.9 3.7 58.2 6.9 70.4 5.4C80.6 4.1 90.1 6.3 98.6 4.2"/></svg></span></button>
 </div>
 </div>
 </main>
 <footer><p id="page-copyright">©JugaCreator 2026 All rights reserved</p>
 <!-- pausa di tutto il movimento continuo; il JS la mostra se "riduci movimento" non è attivo -->
-<button id="pausa" type="button" aria-label="Pause animations" hidden><img src="/pagina/icone/pausa.webp" alt="" width="192" height="168"><span class="pausa-testo" aria-hidden="true">pause</span></button></footer>
+<button id="pausa" type="button" aria-label="Pause animations" hidden><img src="/pagina/icone/pausa.webp" alt="" width="192" height="168"><span class="pausa-testo" aria-hidden="true">Pause</span></button></footer>
 </div>
 <!-- zoom sul media in lettura: velo, cornice a mano e × (il media ingrandito è quello della lettura) -->
 <div id="zoom" role="dialog" aria-modal="true" hidden>

@@ -8,7 +8,9 @@ const qui = p => fileURLToPath(new URL(p, import.meta.url));
 // un'immagine non convertita (manca npm run media) o un video che non esiste, la build si ferma e
 // Cloudflare non pubblica: online resta la versione di prima. Un testo troppo lungo per il post-it
 // è solo un avviso.
-const POSTIT_MAX = 170; // battute che stanno nel post-it a 1280x720 (misurate: 176)
+// battute che stanno nel post-it quadrato (288px sul desktop, 280 su telefono) a 18px con la riga dei
+// link: 158-182 secondo le parole (misurate il 12/10; erano 176 a 16px, quando si allungava)
+const POSTIT_MAX = 155;
 
 function controllaContenuti(){
   const site = JSON.parse(readFileSync(qui('./src/content/site.json'), 'utf8'));

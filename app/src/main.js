@@ -24,6 +24,9 @@ const MQ_COLONNA = matchMedia('(orientation: portrait), (max-width: 899px)');
 // con margine, e su finestre basse (telefono in orizzontale, zoom) la costellazione scorre meno.
 const W_COLONNA = 540, H_MIN_COLONNA = 640;
 let colonna = MQ_COLONNA.matches;
+// Revisione del 12/10: dispositivi senza hover (telefono, tablet). Al livello 2 i nomi di satelliti e semi
+// restano sempre accanto al cerchio (drawBoil, nomeFisso) e l'invito sulle thumb dice "tap"
+const SENZA_HOVER = matchMedia('(hover: none)');
 let W = 1200, H = 780;
 const R = 50;
 const PROJECT_RING_R = 80;
@@ -100,7 +103,9 @@ function paginaVB(){ // rettangolo della pagina nel viewBox
 // galleggiava fermo al suo posto): About satellite coi suoi semi e le thumb, equidistanti, alla
 // stessa velocità (angoloSatellite, angoloThumb), su un raggio più largo di quello del desktop
 // perché qui cerchio e thumb sono più grandi.
-const FOCUS_SCALE_COLONNA = 1.2;   // raggio 60 unità, ~45px a 402px di larghezza
+// Revisione del 12/10: cerchio in focus e cerchi che gli girano attorno a 0,75x (era 1.2, raggio 60); orbita
+// (SAT_R_COLONNA) e thumb restano come prima: le thumb, cioè i progetti, pesano di più
+const FOCUS_SCALE_COLONNA = 0.9;   // raggio 45 unità, ~34px a 402px di larghezza
 const THUMB_COLONNA = 96;          // ~72px a 402px, sopra i 44px del tocco (era 110 a posti fissi)
 // raggio dell'orbita: la thumb più vicina al cerchio, di sbieco (mezza diagonale 96/√2 = 68), resta
 // a 12 unità dal suo bordo (60 + 68 + 12). About coi semi ingombra meno di una thumb (62).
@@ -108,11 +113,21 @@ const SAT_R_COLONNA = 140;
 // fascia dei nodi: l'orbita più le thumb (140 + 68 = 208 sopra e sotto il centro), più un margine
 const FASCIA_COLONNA = 440;
 const FOCUS_COLONNA = { x: 270, y: FASCIA_COLONNA / 2 };
+// Revisione del 12/10: sul tablet in verticale (colonna larga almeno 600px) cerchio in focus e foto salgono
+// di 15px, così sotto titolo e meta si vede l'inizio del post-it. Nel CSS sale il pannello (margin-top
+// di #read-panel, stessa media query): vanno cambiati insieme. In alto l'orbita arriva al bordo
+// della scena (208 unità sopra il centro su 220, meno i ~13,5 dello spostamento).
+const SU_TABLET_PX = 15;
+const MQ_TABLET = matchMedia('(min-width: 600px)');
+function focusColonna(){
+  if(!MQ_TABLET.matches) return FOCUS_COLONNA;
+  return { x: FOCUS_COLONNA.x, y: FOCUS_COLONNA.y - SU_TABLET_PX * W / (scene.clientWidth || 600) };
+}
 const MEDIA_COLONNA_W = 480;       // larghezza utile del pannello nel viewBox (CSS: 540 - 2 * 30 unità)
 const MEDIA_MAX_H_COLONNA = 440;   // i verticali (BLE BLE) e i quadrati si fermano qui, al centro
 
 function centroFocus(F){
-  if(colonna) return FOCUS_COLONNA;
+  if(colonna) return focusColonna();
   // quanto sporge l'orbita dal centro (+3 di tratto rough): con una categoria in focus l'orbita del
   // satellite About coi suoi semi; con About in focus le categorie vicine alla sua circonferenza
   const est = F === hubNode ? raggioSatAbout(FOCUS_SCALE) + R * SAT_SCALE_ABOUT + 3
@@ -165,10 +180,10 @@ function mescolaAngolo(a, b, t){
 // vicine alla circonferenza, come i semi del livello 0 ma più grandi e con l'iniziale. Tutti si
 // toccano e portano al loro livello 2 (cambiaFocus): per questo sono più grandi di prima (About
 // satellite 0,28, semi 0,18) e il cerchio di tocco non scende sotto TOCCO_MIN.
-const HUB_SAT_SCALE = 0.32, HUB_SAT_SCALE_COLONNA = 0.4;      // About satellite di una categoria
-const SEME_SCALE = 0.24, SEME_SCALE_COLONNA = 0.26;           // le altre categorie attorno ad About
-const SEME_GAP = 12, SEME_GAP_COLONNA = 16;                   // distanza del seme dal bordo di About
-const SAT_SCALE_ABOUT = 0.4, SAT_SCALE_ABOUT_COLONNA = 0.45;  // le categorie attorno ad About in focus
+const HUB_SAT_SCALE = 0.32, HUB_SAT_SCALE_COLONNA = 0.3;      // About satellite di una categoria (colonna: era 0.4)
+const SEME_SCALE = 0.24, SEME_SCALE_COLONNA = 0.195;          // le altre categorie attorno ad About (colonna: era 0.26)
+const SEME_GAP = 12, SEME_GAP_COLONNA = 12;                   // distanza del seme dal bordo di About (colonna: era 16)
+const SAT_SCALE_ABOUT = 0.4, SAT_SCALE_ABOUT_COLONNA = 0.34;  // le categorie attorno ad About in focus (colonna: era 0.45)
 const SAT_GAP_ABOUT = 12;                                     // loro distanza dal bordo di About
 const TOCCO_MIN = 22, TOCCO_MIN_COLONNA = 30;                 // raggio minimo del cerchio di tocco (~25px, ~22px)
 const scalaHubSat = () => colonna ? HUB_SAT_SCALE_COLONNA : HUB_SAT_SCALE;
@@ -213,8 +228,9 @@ const MENO_ATTESA = 3000;
 const PANEL = { cx: 600, cy: 390, w: 310 };
 
 // contenuti del pannello, per id del progetto, da content/site.json. Sotto il titolo, fuori dal
-// post-it, la riga anno · ruolo · tipo. Il testo del post-it sta entro ~150 battute: a 16px su un
-// portatile 1280x720 il post-it ne contiene al massimo 176 (misurato; la build avvisa oltre 170).
+// post-it, la riga anno · ruolo · tipo. Il testo del post-it sta entro ~150 battute: nel quadrato
+// (288px sul desktop, 280 su telefono) a 18px, con la riga dei link, ne stanno 158-182 secondo le
+// parole (misurato il 12/10; la build avvisa oltre 155).
 // Ordine fisso: cos'è -> come (strumenti) -> cosa ne esce. Link su una riga loro in fondo al post-it.
 const READ_CONTENT = Object.fromEntries(Object.entries(site.projects).map(([id, p]) => [id, {
   title: p.title,
@@ -650,6 +666,10 @@ function mkLayer(){
   return g;
 }
 const l1LinkLayer = mkLayer();
+// Revisione del 12/10: la tratteggiata dal cerchio in focus alla foto in lettura, sotto i cerchi. In boilLayer
+// era disegnata dopo di loro e passava sopra i satelliti che le girano attorno (con About in focus le
+// categorie, vicine alla sua circonferenza, la attraversano di continuo). Si svuota con boilLayer.
+const letturaLinkLayer = mkLayer();
 const boilLayer = mkLayer();
 
 // projectDot (livello 1) / projectThumb (livello 2) dei nodi categoria: <image>
@@ -756,6 +776,30 @@ function sottolineatura(){
   s.appendChild(p);
   return s;
 }
+// Revisione del 12/10: tratto di evidenziatore sotto l'etichetta dei link (e di "go back"), nel giallo-verde
+// del logo: una passata larga con le punte tagliate di sbieco, come la punta a scalpello di un
+// pennarello, più un ripasso più corto al centro che la fa più carica dove si sovrappone. Lo stile
+// è in .evidenziatore; il viewBox si stira sulla larghezza dell'etichetta.
+const EVIDENZIATORE = [
+  'M3.2 3.6C18 2.4 34 3.9 51 2.9C66 2.1 82 3.4 97.4 2.2L99.2 16.4C84 17.6 67 16.1 50 17.3C33 18.4 17 16.6 .8 18.1Z',
+  'M9 7.2C26 6.1 44 7.6 62 6.4C75 5.6 87 6.8 94.6 6L95.8 13.2C81 14.1 63 12.9 45 14C29 14.9 18 13.7 7.4 14.9Z'
+];
+function evidenziatore(){
+  const s = document.createElementNS(svgNS, 'svg');
+  s.setAttribute('viewBox', '0 0 100 20');
+  s.setAttribute('preserveAspectRatio', 'none');
+  s.setAttribute('class', 'evidenziatore');
+  s.setAttribute('aria-hidden', 'true');
+  s.setAttribute('focusable', 'false');
+  EVIDENZIATORE.forEach((d, k) => {
+    const p = document.createElementNS(svgNS, 'path');
+    p.setAttribute('d', d);
+    if(k) p.setAttribute('class', 'ripasso');
+    s.appendChild(p);
+  });
+  return s;
+}
+document.querySelector('#read-back .testo-back').prepend(evidenziatore());
 function dimensionaMedia(){
   if(!fileInLettura) return;
   const ratio = IMG_RATIO[fileInLettura], el = readMedia();
@@ -801,7 +845,7 @@ function setPanel(n, i){
       const testoLink = document.createElement('span');
       testoLink.className = 'testo-link';
       testoLink.append(label);
-      if(url) testoLink.appendChild(sottolineatura());
+      if(url) testoLink.append(evidenziatore(), sottolineatura());
       a.append(testoLink, freccia(FRECCIA_FUORI));
       // un link senza indirizzo non avrebbe href: si vedrebbe ma non si attiverebbe
       if(url){
@@ -928,7 +972,7 @@ function cambiaFocus(n){
   intro = { start: now, daCentro: n, rect1: rectToVB(readMedia().getBoundingClientRect()) };
   segnaLettura(n); // sostituisce la voce della lettura: indietro torna alla mappa
   delete ctaVisibili.thumb;                    // nuova sezione: "click" riparte da capo
-  programmaCta('thumb', GROW_MS + CTA_ATTESA);
+  programmaCta('thumb', GROW_MS);
   aggiornaTastiera();
   rifocalizza = false;
   if(REDUCED){
@@ -1012,8 +1056,10 @@ const POSTIT_OUT_EASE = 'cubic-bezier(.5,0,.75,0)';        // ease-in-quart
 const POSTIT_VIA_EASE = 'cubic-bezier(.32, 0, .67, 0)';    // easeInCubic, speculare all'arrivo
 const POSTIT_PENDENZA = 0.22;         // spostamento laterale per ogni px di salita (verso destra)
 // di quanto spostare il foglio perché esca del tutto dalla finestra, in alto a destra
-function fuoriFinestra(el){
-  const r = el.getBoundingClientRect(), dy = -(r.bottom + 40);
+// risalita: di quanto la pagina scorrerà verso l'alto intanto (chiusura dal fondo della colonna,
+// riportaSu): il contenuto scende con lei, e senza questo il foglio si fermava ancora in vista
+function fuoriFinestra(el, risalita = 0){
+  const r = el.getBoundingClientRect(), dy = -(r.bottom + 40 + risalita);
   return `translate(${-dy * POSTIT_PENDENZA}px, ${dy}px)`;
 }
 const POSTIT_SHADOW = 'drop-shadow(2px 3px 3px rgba(64,64,64,.25)) drop-shadow(5px 10px 14px rgba(64,64,64,.15))';
@@ -1061,7 +1107,7 @@ function costruisciFasce(contenitore){
   return { wrap, joints };
 }
 // da chiamare PRIMA di cambiare il contenuto del pannello: fotografa il post-it attuale
-function staccaPostit(){
+function staccaPostit(risalita = 0){
   const inCorso = postitAnim; // un'entrata a metà: si stacca comunque dal foglio pieno
   if(postitAnim){ postitAnim.remove(); postitAnim = null; }
   if(postitOut){ postitOut.remove(); postitOut = null; }
@@ -1087,7 +1133,7 @@ function staccaPostit(){
                  { duration: POSTIT_OUT_MS, delay: (n - j) * POSTIT_OUT_STAGGER_MS,
                    easing: POSTIT_OUT_EASE, fill: 'forwards' });
   });
-  wrap.animate([{ transform: 'translate(0, 0)' }, { transform: fuoriFinestra(wrap) }],
+  wrap.animate([{ transform: 'translate(0, 0)' }, { transform: fuoriFinestra(wrap, risalita) }],
                { duration: POSTIT_VIA_MS, delay: POSTIT_VIA_DOPO, easing: POSTIT_VIA_EASE, fill: 'forwards' })
     .finished.then(() => { if(postitOut === wrap){ wrap.remove(); postitOut = null; } });
 }
@@ -1209,11 +1255,12 @@ document.getElementById('stage-foto').appendChild(projectLayer);
 // font delle etichette e del titolo in lettura: "Headline" di Giulia (@font-face in index.html; i
 // segni che non ha cadono su "Special Elite"). Un solo font, una sola taglia.
 const LABEL_FONT = 'Headline';
-const LABEL_FONT_SIZE = 20;
+// Revisione del 12/10: +2px. Nella colonna un'unità del viewBox vale ~0,72px (390px / 540): +3 unità
+const LABEL_FONT_SIZE = 22, LABEL_FONT_SIZE_COLONNA = 23;
 const READ_TITLE_FONT_SIZE = 42; // scollegato da LABEL_FONT_SIZE: taratura a occhio separata
 const textMs = 1000 / 15; // fps del jitter delle etichette
 let lastText = 0;
-let labelSize = LABEL_FONT_SIZE; // corpo base delle etichette (drawBoil lo scala sui satelliti)
+const corpoEtichetta = () => colonna ? LABEL_FONT_SIZE_COLONNA : LABEL_FONT_SIZE; // drawBoil lo scala sui satelliti
 
 NODES.forEach(n => {
   const t = document.createElementNS(svgNS, 'text');
@@ -1292,7 +1339,7 @@ function cornice(r, pad, seed, op){
 // tratteggiata dal bordo del cerchio F al bordo dell'immagine r. Sulle thumb l'arrivo sta lungo la
 // direzione dal cerchio, sulla foto è il punto del bordo per componenti (com'era): m passa dall'uno
 // all'altro, la partenza sul cerchio punta sempre all'arrivo.
-function tratteggiata(F, r, m, seed, op){
+function tratteggiata(F, r, m, seed, op, strato = boilLayer){
   const vr = R * F.scale;
   const cx = r.x + r.w/2, cy = r.y + r.h/2;
   const ed = Math.hypot(cx - F.x, cy - F.y) || 1, ux = (cx - F.x) / ed, uy = (cy - F.y) / ed;
@@ -1304,7 +1351,7 @@ function tratteggiata(F, r, m, seed, op){
     seed: boilSeed + seed, disableMultiStroke: true
   });
   getPaths(ln).forEach(pp => { pp.style.strokeDasharray = '9 7'; pp.style.opacity = op; });
-  boilLayer.appendChild(ln);
+  strato.appendChild(ln);
 }
 
 // Passaggio diretto (cambiaFocus): il vecchio cerchio in focus ritira le thumb dentro di sé mentre
@@ -1340,6 +1387,7 @@ function disegnaRitiro(n, now){
 
 function drawBoil(now){
   boilLayer.replaceChildren();
+  letturaLinkLayer.replaceChildren();
   // scambio: un solo avanzamento s (0 -> 1) per le due immagini che si incrociano
   const sw = readSwap ? { s: easeInOutCubic(clamp((now - readSwap.start) / SWAP_MS, 0, 1)) } : null;
   // ingresso (dot -> foto) e chiusura (foto -> dot, rect vivo: a focusT=0 coincide col puntino
@@ -1498,19 +1546,33 @@ function drawBoil(now){
     }
     // Satellite o seme toccabile in hover (o col focus da tastiera): il nome per intero accanto al
     // cerchio, a matita, invece che dentro (revisione dell'01/10)
-    const nomeFuori = !cambio && level === 2 && n !== focusNode && n.hovering && satelliteToccabile(n);
-    if(nomeFuori){
+    const toccabile = !cambio && level === 2 && n !== focusNode && satelliteToccabile(n);
+    const nomeFisso = toccabile && SENZA_HOVER.matches;
+    const nomeFuori = toccabile && n.hovering;
+    if(nomeFisso){
+      testo = n.name; icona = false;
+      const corpo = colonna ? 25 : 20;
+      n.labelEl.setAttribute('text-anchor', 'middle');
+      n.labelEl.style.fill = '#404040';
+      n.labelEl.style.fontSize = corpo + 'px';
+      if(n.labelEl.textContent !== testo) n.labelEl.textContent = testo;
+      const p = posNomeFisso(n, vr, corpo);
+      n.labelEl.setAttribute('x', p.x);
+      n.labelEl.setAttribute('y', p.y);
+      // compare mentre il cerchio finisce di posarsi (satelliteToccabile parte da focusT 0,9)
+      txtOp = p.op * clamp((focusT - 0.9) / 0.1, 0, 1);
+    } else if(nomeFuori){
       testo = n.name; txtOp = 1; icona = false;
       n.labelEl.setAttribute('x', n.x + vr + 6);
       n.labelEl.setAttribute('text-anchor', 'start');
       n.labelEl.style.fill = '#404040';
-      n.labelEl.style.fontSize = (colonna ? 22 : 18) + 'px';
+      n.labelEl.style.fontSize = (colonna ? 25 : 20) + 'px';
     } else {
       n.labelEl.setAttribute('text-anchor', 'middle');
       n.labelEl.style.fill = scura ? '#1a1a1a' : '#ffffff';
       // decimi di px, non px interi: arrotondata, l'etichetta scalava a gradini mentre il cerchio
       // rimpiccioliva
-      n.labelEl.style.fontSize = (labelSize * Math.min(1, n.scale * 1.6)).toFixed(1) + 'px';
+      n.labelEl.style.fontSize = (corpoEtichetta() * Math.min(1, n.scale * 1.6)).toFixed(1) + 'px';
     }
     if(n.labelEl.textContent !== testo) n.labelEl.textContent = testo;
     n.labelEl.style.opacity = txtOp;
@@ -1554,7 +1616,7 @@ function drawBoil(now){
     }
     if(rect){
       cornice(rect, PAD_LETTURA * m, focusNode.seedBase + readIdx*13, 1);
-      tratteggiata(focusNode, rect, m, focusNode.seedBase + 71, focusT);
+      tratteggiata(focusNode, rect, m, focusNode.seedBase + 71, focusT, letturaLinkLayer);
     }
   }
 }
@@ -1609,6 +1671,12 @@ function updateLogo(now){
 }
 
 function render(now){
+  // pannello di lettura: c'è per tutto il livello 2. Non sfuma più con focusT: il testo entra ed
+  // esce con .swapping, e il media non deve mai essere trasparente (vedi sotto).
+  // Revisione del 12/10: prima del viewBox, non in fondo. Nella colonna, a fine chiusura, il pannello che
+  // spariva dopo il disegno accorciava la scena con il viewBox ancora lungo: per un fotogramma la
+  // costellazione si rimpiccioliva e saltava di lato (su iPad in verticale, 130-290px), poi tornava.
+  readPanel.style.display = focusNode ? '' : 'none';
   aggiornaViewBox();
   aspettoAbout();
   NODES.forEach(n => {
@@ -1631,9 +1699,6 @@ function render(now){
   updateLogo(now);
   disegnaCta(now);
   disegnaZoom(now);
-  // pannello di lettura: c'è per tutto il livello 2. Non sfuma più con focusT: il testo entra ed
-  // esce con .swapping, e il media non deve mai essere trasparente (vedi sotto).
-  readPanel.style.display = focusNode ? '' : 'none';
   // passaggio di consegne tra la copia SVG in volo e il media HTML: mentre un'immagine vola
   // (ingresso, scambio, chiusura) il media HTML è nascosto, poi ricompare pieno nello stesso
   // fotogramma in cui la copia sparisce. Stesso file, stesso rettangolo: non si vede il cambio.
@@ -1689,15 +1754,28 @@ NODES.forEach(n => {
   hit.addEventListener('pointerleave', e => {
     if(e.pointerType === 'mouse' || e.pointerType === 'pen'){ n.hovering = false; sync(n); }
   });
+  // Revisione del 12/10: trascinamento col dito (telefono e tablet). touch-action:none sui cerchi SVG non
+  // basta (Safari su iOS non lo applica agli elementi interni all'SVG): il tocco partiva come
+  // scorrimento della pagina, arrivava pointercancel e il nodo restava fermo. Al livello 1 il
+  // touchstart si annulla, così il dito trascina il cerchio; il browser però non manda più il click,
+  // e il tocco senza trascinamento apre il livello 2 da fineTrascinamento. Ai livelli 0 e 2 il tocco
+  // resta quello normale (al livello 2 la colonna deve poter scorrere anche partendo da un cerchio).
+  hit.addEventListener('touchstart', e => { if(level === 1) e.preventDefault(); }, { passive: false });
   hit.addEventListener('pointerdown', e => {
     if(level !== 1) return; // al livello 0: nessun drag, solo il click d'ingresso
     if(e.pointerType === 'mouse' && e.button !== 0) return;
-    const p = toSvg(e);
+    if(dragNode) return; // un secondo dito non ruba il cerchio al primo
+    const p = toSvg(e), tocco = e.pointerType !== 'mouse';
     dragNode = n;
-    dragInfo = { offX: n.x - p.x, offY: n.y - p.y, sx: p.x, sy: p.y, curX: n.x, curY: n.y, moved: false };
+    dragInfo = { offX: n.x - p.x, offY: n.y - p.y, sx: p.x, sy: p.y, curX: n.x, curY: n.y, moved: false,
+                 id: e.pointerId, tocco, cx: e.clientX, cy: e.clientY };
+    // col dito il cerchio preso si accende come in hover: si vede quale si sta muovendo
+    if(tocco){ n.hovering = true; sync(n); }
     e.preventDefault();
   });
-  hit.addEventListener('click', () => {
+  hit.addEventListener('click', e => {
+    // il tocco l'ha già gestito fineTrascinamento: un click vero subito dopo sarebbe un doppione
+    if(e.isTrusted && performance.now() - toccoGestito < 600) return;
     if(level === 0){ if(n === hubNode) enterLevel1(); return; }
     if(justDragged && performance.now() - justDragged < 250) return;
     if(level === 2){
@@ -1734,6 +1812,49 @@ function satelliteDaAprire(n){
 }
 function satelliteToccabile(n){
   return satelliteDaAprire(n) && focusDir === 1 && focusT > 0.9 && !cambio;
+}
+// Revisione del 12/10: dove sta il nome fisso di un satellite o di un seme (dispositivi senza hover), fuori
+// dal cerchio e lontano da quello che gli gira attorno:
+// - categoria attorno ad About in focus: sul prolungamento del raggio da About, verso l'esterno;
+// - About satellite di una categoria: sul prolungamento del raggio dal cerchio in focus, oltre
+//   l'anello dei suoi semi;
+// - seme: di fianco, perpendicolare all'asse focus -> About, dalla parte in cui sta il seme. I due
+//   semi girano opposti e stanno sempre da parti diverse: i nomi non si incrociano e nessuno finisce
+//   sul nome di About o sul cerchio in focus. Quando il seme attraversa l'asse il nome cambia lato:
+//   si spegne e si riaccende (op).
+function posNomeFisso(n, vr, corpo){
+  const largo = larghezzaNome(n, corpo) / 2, alto = corpo * 0.4;
+  // centro del nome a distanza d dal centro del cerchio lungo (ux, uy), più l'ingombro del testo
+  // in quella direzione; y è la linea di base
+  // Se il nome uscirebbe dalla pagina a destra o a sinistra (tablet in orizzontale, About in focus
+  // contro il bordo) va sopra o sotto il cerchio.
+  const p = paginaVB();
+  const fuori = (ux, uy, d) => {
+    const k = d + 6 + Math.abs(ux) * largo + Math.abs(uy) * alto, x = n.x + ux * k;
+    if(Math.abs(ux) > 0.01 && (x - largo < p.x + 8 || x + largo > p.x + p.w - 8)) return fuori(0, uy < 0 ? -1 : 1, d);
+    return { x, y: n.y + uy * k + corpo * 0.35 };
+  };
+  const F = focusNode;
+  if(F === hubNode){
+    const dx = n.x - F.x, dy = n.y - F.y, d = Math.hypot(dx, dy) || 1;
+    return { ...fuori(dx / d, dy / d, vr), op: 1 };
+  }
+  const ax = hubNode.x - F.x, ay = hubNode.y - F.y, al = Math.hypot(ax, ay) || 1;
+  const ux = ax / al, uy = ay / al;
+  if(n === hubNode) return { ...fuori(ux, uy, ingombroHubSat()), op: 1 };
+  const sx = n.x - hubNode.x, sy = n.y - hubNode.y, sl = Math.hypot(sx, sy) || 1;
+  const seno = (ux * sy - uy * sx) / sl; // seno dell'angolo tra l'asse e il seme
+  const lato = seno >= 0 ? 1 : -1;
+  return { ...fuori(-uy * lato, ux * lato, vr), op: clamp((Math.abs(seno) - 0.2) / 0.2, 0, 1) };
+}
+// larghezza del nome per intero al corpo dato, misurata sull'etichetta (che lo mostra già); finché i
+// font non sono caricati è una stima e non si tiene
+function larghezzaNome(n, corpo){
+  const c = n.largNome || (n.largNome = {});
+  if(c[corpo]) return c[corpo];
+  const w = n.labelEl.getComputedTextLength();
+  if(document.fonts.status === 'loaded' && w > 0) c[corpo] = w;
+  return w || corpo * 0.55 * n.name.length;
 }
 
 // PROVA accessibilità: quali cerchi si raggiungono col Tab e cosa annunciano, per livello.
@@ -1777,8 +1898,8 @@ function enterLevel1(){
   scribbleClose(); // il tratto vivo del bordo fa un'unica passata, chiude il cerchio, poi subentra il boil rough
   // l'invito del livello 0 se ne va; quello del livello 1 aspetta che la costellazione sia aperta
   chiudiCta('logo');
-  programmaCta('apri', GROW_MS + CTA_ATTESA);
-  programmaCta('trascina', GROW_MS + CTA_ATTESA + CTA_DRAG_DOPO);
+  programmaCta('apri', GROW_MS);
+  programmaCta('trascina', GROW_MS);
   if(REDUCED){
     growStart -= GROW_MS + 100; // salto allo stato finale
     updateLevel0(performance.now());
@@ -1793,7 +1914,7 @@ function enterLevel2(n){
   focusNode = n; focusDir = 1; focusStart = performance.now();
   segnaLettura(n); // una voce nella cronologia: il gesto indietro chiude la lettura
   chiudiCta('apri', 'trascina');
-  programmaCta('thumb', GROW_MS + CTA_ATTESA); // "click", quando il cerchio si è posato
+  programmaCta('thumb', GROW_MS); // "click", appena il cerchio si è posato
   aggiornaTastiera();
   rifocalizza = false; // uno scambio da tastiera rimasto a metà non sposta il focus qui
   // rect di partenza: il projectDot in lettura dov'è adesso, sull'anello del livello 1
@@ -1845,11 +1966,15 @@ function reverseFocus(){
   intro = null;
   if(focusDir === -1){
     // chiusura: il pannello si richiude sull'immagine, che torna projectDot
-    if(testoMostrato) staccaPostit(); // il post-it si stacca (anche se si stava ancora incollando)
+    // il post-it si stacca (anche se si stava ancora incollando)
+    if(testoMostrato) staccaPostit(Math.max(scrollY, 0));
     // PROVA accessibilità: se il focus era su una thumb o nel post-it, che stanno per
-    // sparire, torna sul cerchio che si chiude (resta raggiungibile al livello 1)
+    // sparire, torna sul cerchio che si chiude (resta raggiungibile al livello 1). preventScroll:
+    // il focus portava la pagina in cima di colpo (da "Go back", in fondo alla colonna); la
+    // riporta su riportaSu, insieme alla chiusura
     const att = document.activeElement;
-    if(att && (projectLayer.contains(att) || readPanel.contains(att))) focusNode.hitEl.focus();
+    if(att && (projectLayer.contains(att) || readPanel.contains(att))) focusNode.hitEl.focus({ preventScroll: true });
+    riportaSu();
     rifocalizza = false;
     readPanel.classList.add('swapping'); // titolo e testo escono subito
     intro = { start: performance.now(), out: true,
@@ -1869,24 +1994,62 @@ function reverseFocus(){
   }
 }
 
+// Revisione del 12/10: chiusura dal fondo della lettura (colonna, "Go back"): la pagina torna in cima con la
+// curva e la durata della chiusura (GROW_MS, easeOutCubic), insieme alla foto che rientra nel cerchio.
+// Prima saltava in cima in un fotogramma: il focus sul cerchio e il ripristino dello scorrimento
+// del browser all'indietro nella cronologia (scrollRestoration manuale). Un dito o la rotella
+// fermano la risalita.
+if('scrollRestoration' in history) history.scrollRestoration = 'manual';
+let animRisalita = 0;
+function riportaSu(){
+  cancelAnimationFrame(animRisalita);
+  const y0 = scrollY;
+  if(y0 < 1) return;
+  if(REDUCED){ scrollTo(0, 0); return; }
+  const t0 = performance.now();
+  const passo = now => {
+    const t = clamp((now - t0) / GROW_MS, 0, 1);
+    scrollTo(0, y0 * (1 - easeOutCubic(t)));
+    if(t < 1) animRisalita = requestAnimationFrame(passo);
+  };
+  animRisalita = requestAnimationFrame(passo);
+}
+['touchstart', 'wheel'].forEach(tipo => addEventListener(tipo, () => cancelAnimationFrame(animRisalita), { passive: true }));
+
 function toSvg(e){
   const pt = svg.createSVGPoint();
   pt.x = e.clientX; pt.y = e.clientY;
   const p = pt.matrixTransform(svg.getScreenCTM().inverse());
   return { x: p.x, y: p.y };
 }
+// soglia del trascinamento col dito, in px dello schermo: il polpastrello si sposta di qualche px
+// anche in un tocco fermo, e nella colonna 6 unità del viewBox sono appena ~4px
+const SOGLIA_TOCCO_PX = 10;
+let toccoGestito = -Infinity; // quando fineTrascinamento ha aperto da un tocco (vedi il click dei cerchi)
 window.addEventListener('pointermove', e => {
-  if(!dragNode) return;
+  if(!dragNode || e.pointerId !== dragInfo.id) return;
   const p = toSvg(e);
   dragInfo.curX = p.x + dragInfo.offX;
   dragInfo.curY = p.y + dragInfo.offY;
-  if(Math.hypot(p.x - dragInfo.sx, p.y - dragInfo.sy) > 6){ dragInfo.moved = true; chiudiCta('trascina'); }
+  const mosso = dragInfo.tocco ? Math.hypot(e.clientX - dragInfo.cx, e.clientY - dragInfo.cy) > SOGLIA_TOCCO_PX
+                               : Math.hypot(p.x - dragInfo.sx, p.y - dragInfo.sy) > 6;
+  if(mosso){ dragInfo.moved = true; chiudiCta('trascina'); }
 });
-window.addEventListener('pointerup', () => {
-  if(!dragNode) return;
-  if(dragInfo.moved) justDragged = performance.now();
+function fineTrascinamento(e){
+  if(!dragNode || e.pointerId !== dragInfo.id) return;
+  const n = dragNode, { moved, tocco } = dragInfo;
+  if(moved) justDragged = performance.now();
   dragNode = null; dragInfo = null;
-});
+  if(!tocco) return;
+  n.hovering = false; sync(n);
+  // tocco fermo sul cerchio: è un clic (il touchstart annullato ha tolto quello del browser)
+  if(!moved && e.type === 'pointerup' && level === 1){
+    toccoGestito = performance.now();
+    n.hitEl.dispatchEvent(new MouseEvent('click'));
+  }
+}
+window.addEventListener('pointerup', fineTrascinamento);
+window.addEventListener('pointercancel', fineTrascinamento);
 
 function sync(n){
   if(REDUCED) render(performance.now());
@@ -2020,18 +2183,23 @@ let scribbleReset = () => {}, scribbleRedraw = () => {}, scribbleClose = () => {
 // logo; al livello 1 "open" verso la categoria in alto e, poco dopo, "drag" verso quella in basso a
 // sinistra (revisione dell'01/10: era solo "open a circle"), con la freccia che segue il cerchio mentre
 // galleggia; al livello 2 (revisione del 04/10) "click" verso la thumb più vicina, per cambiare
-// progetto. Compaiono CTA_ATTESA dopo il caricamento della pagina o l'arrivo nella sezione, senza
-// interazioni: prima il testo, poi la freccia che si disegna. Ognuna sparisce quando si fa quello che
+// progetto. "open me" compare CTA_ATTESA dopo il caricamento della pagina, le altre appena la loro
+// sezione è aperta, senza interazioni: prima il testo, poi la freccia che si disegna. Ognuna sparisce quando si fa quello che
 // dice (aprire, trascinare, cliccare una thumb) e non torna più; il livello 2 chiude quelle del
 // livello 1, la tastiera quelle del suo livello. Inchiostro in multiply come il resto della scena;
 // nascoste al lettore di schermo, perché cerchi e thumb hanno già un nome. Senza animazione con
 // "riduci movimento" o in pausa.
-const CTA_ATTESA = 3000, CTA_TESTO_MS = 350, CTA_FRECCIA_MS = 650, CTA_VIA_MS = 250;
-const CTA_DRAG_DOPO = 900; // "drag" arriva dopo "open": due note insieme si leggerebbero come una
+// Revisione del 12/10: "open me" 1 s dopo il caricamento della pagina (era 3 s). Gli inviti dei livelli 1 e 2
+// arrivano subito, appena la sezione è aperta: "open" e "drag" quando tutte le categorie sono
+// comparse (GROW_MS), "click" quando il cerchio in focus si è posato (GROW_MS). Prima aspettavano
+// altri 3 s, e "drag" 0,9 s dopo "open".
+const CTA_ATTESA = 1000, CTA_TESTO_MS = 350, CTA_FRECCIA_MS = 650, CTA_VIA_MS = 250;
 const CTA_TESTI = { logo: 'open me', apri: 'open', trascina: 'drag', thumb: 'click' };
+// Revisione del 12/10: sui dispositivi senza hover le thumb si toccano, non si cliccano
+const testoCta = chiave => chiave === 'thumb' && SENZA_HOVER.matches ? 'tap' : CTA_TESTI[chiave];
 const CTA_LIVELLO = { logo: 0, apri: 1, trascina: 1, thumb: 2 };
 const CTA_SEME = { logo: 0, apri: 0, trascina: 10, thumb: 20 }; // ogni nota il suo tratto, fisso
-const CTA_CORPO = 26, CTA_CORPO_COLONNA = 28; // corpo del testo, in unità della scena
+const CTA_CORPO = 28, CTA_CORPO_COLONNA = 31; // corpo del testo, in unità della scena (revisione del 12/10: +2px)
 const ctaLayer = mkLayer();
 ctaLayer.setAttribute('aria-hidden', 'true');
 const ctaVisibili = {};                                   // chiave -> { t0, via }
@@ -2077,8 +2245,12 @@ function piegaCurva(s, e, piega){
 function geometriaClick(now){
   const F = focusNode, corpo = colonna ? CTA_CORPO_COLONNA : CTA_CORPO;
   const p = paginaVB();
-  const x = colonna ? F.x - 200 : F.x - 30;
-  const y = colonna ? 56 : Math.min(F.y + raggioArco(F) + thumbSize(F) * 0.71 + 72, p.y + p.h - 40);
+  const meta = corpo * 0.23 * testoCta('thumb').length; // mezza larghezza della scritta, circa
+  // Revisione del 12/10: nella colonna la nota sta più nell'angolo (era a F.x - 200, y 56, e a 12 unità di
+  // margine in meno): la thumb che le passa vicino lasciava alla freccia ~25 unità e si leggeva come
+  // un ricciolo. Il bordo sinistro della scritta resta a 20 unità dal bordo.
+  const x = colonna ? F.x - 250 + meta : F.x - 30;
+  const y = colonna ? 44 : Math.min(F.y + raggioArco(F) + thumbSize(F) * 0.71 + 72, p.y + p.h - 40);
   const nota = { x, y: y - corpo * 0.35 }; // centro della scritta, circa
   let vicina = null;
   projectSlotPoints(F, now, raggioArco(F)).forEach((q, i) => {
@@ -2090,11 +2262,13 @@ function geometriaClick(now){
   const { q, d } = vicina, k = thumbSize(F) / Math.max(q.im.w, q.im.h);
   const ux = (q.sx - nota.x) / d, uy = (q.sy - nota.y) / d;
   const ax = Math.abs(ux) || 1e-6, ay = Math.abs(uy) || 1e-6;
-  const daNota = Math.min(corpo * 1.15 / ax, corpo * 0.45 / ay) + 10;       // mezzo ingombro della scritta + aria
+  const daNota = Math.min(meta / ax, corpo * 0.45 / ay) + 10;               // mezzo ingombro della scritta + aria
   const daThumb = Math.min(q.im.w * k / 2 / ax, q.im.h * k / 2 / ay) + 12; // bordo della thumb + aria
+  // freccia corta (la thumb passa vicina alla nota): curva meno piegata, se no fa il ricciolo
+  const lunga = Math.max(d - daNota - daThumb, 0);
   return { x, y, ancora: 'middle', rot: -4,
            s: { x: nota.x + ux * daNota, y: nota.y + uy * daNota },
-           e: { x: q.sx - ux * daThumb, y: q.sy - uy * daThumb }, piega: 14 };
+           e: { x: q.sx - ux * daThumb, y: q.sy - uy * daThumb }, piega: Math.min(14, lunga * 0.2) };
 }
 // dove sta la nota (testo) e da dove a dove va la freccia (s -> e), per invito e impaginazione
 function geometriaCta(chiave, now){
@@ -2157,7 +2331,7 @@ function disegnaUnaCta(chiave, now){
   const g = geometriaCta(chiave, now);
   if(!g) return;
   const ctaTesto = document.createElementNS(svgNS, 'text');
-  ctaTesto.textContent = CTA_TESTI[chiave];
+  ctaTesto.textContent = testoCta(chiave);
   ctaTesto.setAttribute('x', g.x);
   ctaTesto.setAttribute('y', g.y);
   ctaTesto.setAttribute('text-anchor', g.ancora);
@@ -2182,7 +2356,9 @@ function disegnaUnaCta(chiave, now){
   tracciaParziale(asta, clamp(traccia / 0.8, 0, 1));
   const punta = clamp((traccia - 0.8) / 0.2, 0, 1);
   if(punta <= 0) return;
-  const ang = Math.atan2(g.e.y - c.y, g.e.x - c.x), L = colonna ? 16 : 13;
+  // la punta non supera ~metà dell'asta: su una freccia corta resterebbe solo lei
+  const ang = Math.atan2(g.e.y - c.y, g.e.x - c.x);
+  const L = Math.min(colonna ? 16 : 13, Math.hypot(g.e.x - g.s.x, g.e.y - g.s.y) * 0.45);
   [-0.5, 0.5].forEach((d, k) => {
     const a = ang + Math.PI + d;
     const ln = rc.line(g.e.x, g.e.y, g.e.x + L * Math.cos(a), g.e.y + L * Math.sin(a), { ...tratto, seed: seme + 1 + k });
@@ -2416,7 +2592,7 @@ function impostaPausa(v){
   if(v) pausaDa = now;
   else { pausaTot += now - pausaDa; pausaDa = null; }
   pausaIcona.src = v ? '/pagina/icone/play.webp' : '/pagina/icone/pausa.webp';
-  pausaTesto.textContent = v ? 'play' : 'pause'; // la parola sotto l'icona dice cosa fa il pulsante
+  pausaTesto.textContent = v ? 'Play' : 'Pause'; // la parola sotto l'icona dice cosa fa il pulsante (revisione del 12/10: con la maiuscola)
   pausaBtn.setAttribute('aria-label', v ? 'Play animations' : 'Pause animations');
   render(now);
 }
