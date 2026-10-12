@@ -3,7 +3,7 @@
 Stato corrente dei lavori — non un diario. Si aggiorna a fine attività, non a ogni commit; lo storico si legge da `git log -p -- STATUS.md`, non da qui.
 Piano di riferimento: `docs/superpowers/specs/2026-07-25-setup-progetto-design.md` (§11, ordine dei lavori), con le modifiche per la produzione decise il 04/10 (vedi "Decisioni in vigore").
 
-**Ultimo aggiornamento:** 2026-10-12 · revisione touch e leggibilità committata su `feat/touch-e-leggibilita` (commit `4230482`), verificata a occhio da Giulia; non ancora unita a `main`, quindi non online
+**Ultimo aggiornamento:** 2026-10-12 · revisione touch e leggibilità (commit `4230482`, verificata a occhio da Giulia) unita a `main` e pushata: Cloudflare la pubblica
 
 ---
 
@@ -18,7 +18,7 @@ Piano di riferimento: `docs/superpowers/specs/2026-07-25-setup-progetto-design.m
 | 2. Peso: WebP, WOFF2, `npm run media`, schema e controllo dei contenuti alla build | ✅ |
 | 3. Cloudflare collegato al repo, push di `main` | ✅ Worker `jugacreator`; build e pubblicazione da verificare online |
 | Anteprime dei rami + Access | ❌ non attive (si pubblica solo `main`) |
-| Revisione del 12/10: touch, leggibilità, post-it quadrato | ✅ su `feat/touch-e-leggibilita`, da unire a `main` |
+| Revisione del 12/10: touch, leggibilità, post-it quadrato | ✅ in `main` e pushata; da controllare online |
 
 **Ogni push su `main` va online.** Se una pubblicazione esce male: Cloudflare → Worker `jugacreator` → Distribuzioni, si torna alla versione precedente.
 
@@ -74,7 +74,7 @@ Piano di riferimento: `docs/superpowers/specs/2026-07-25-setup-progetto-design.m
 - **Ordine fino al lancio (04/10):** post-it in `app/` → peso → pubblicazione; le attività 3-5 (config, motore, `/studio`) e TypeScript vengono dopo il lancio.
 - **Nessun dominio proprio, per ora**: il sito sta all'indirizzo `workers.dev` del Worker `jugacreator`. La protezione di `/studio` si configura quando il dominio arriva. Sull'account c'è anche un Worker `jugaspace`, da chiarire se serve o va cancellato.
 - **Il sito è in inglese** (30/09). Codice, commenti, commit e documentazione restano in italiano.
-- **Branch: `main` più al massimo un branch di lavoro alla volta**, cancellato (anche su GitHub) appena unito a `main`. Aperto: `feat/touch-e-leggibilita` (revisione del 12/10), da unire a `main` e poi cancellare.
+- **Branch: `main` più al massimo un branch di lavoro alla volta**, cancellato (anche su GitHub) appena unito a `main`. Nessun branch aperto: `feat/touch-e-leggibilita` è stato unito a `main` il 12/10 e cancellato.
 - **Identità git.** I commit recenti sono firmati `AlbertoSRepo <167965376+lia-izzy@users.noreply.github.com>` (configurazione globale della macchina; non c'è una configurazione locale al repo). Il push viaggia con le credenziali di `AlbertoSRepo`, collaboratore sul repo.
 - **Formato dei video dei progetti:** MP4 H.264, senza audio, loop dei primi 5 s, 720 px sul lato lungo, 30 fps, `-crf 32 -preset slow -pix_fmt yuv420p -movflags +faststart`; la serie Glitch a 540 px e `-crf 34`. Obiettivo 1–2 MB a clip; copertina = primo fotogramma, in `app/media-sorgenti/progetti/<id>.jpg`. Originali in `D:\Progetti_Raccolti\mp4 - Copia`, loop esportati in `web\loop\` della stessa cartella; ffmpeg installato con `winget install Gyan.FFmpeg`. `rive` è escluso dai progetti per scelta di Giulia.
 - **Smoke test Playwright** (`app/test/smoke.spec.js`) sulla build (`vite preview`), progetti `desktop` e `mobile` (Pixel 7, Chromium). Emula "riduci movimento" (il loop non parte, i nodi restano fermi). Percorso: livello 0 → 1 (clic al centro, su About) → 2 (clic su "VJ", `force:true` perché l'etichetta lascia passare il clic al cerchio) → titolo "Game Over" e video in lettura, zero errori console, zero richieste fallite, screenshot per tappa.
@@ -87,11 +87,10 @@ Nessuno aperto in `app/`. Le criticità di design aperte sono nella scheda qui s
 
 ## Prossimo passo
 
-1. **Unire `feat/touch-e-leggibilita` a `main` e pushare** (va online), poi cancellare il branch. Prima, se si vuole, provarla su un iPhone e un iPad veri (`npx vite --host` in `app/`): il tocco è stato collaudato solo in emulazione.
-2. **Controllare il sito online** (pulsante "Visita" del Worker `jugacreator`): i tre livelli, un video, lo zoom, la mail, il trascinamento col dito, su desktop e telefono. Se la build su Cloudflare è fallita, il log sta in Distribuzioni.
-3. Decidere cosa fare del Worker `jugaspace`.
-4. Contenuti veri per VTwo, Flower, Double Impression, Short Stories e Blood Eye (`site.json`).
-5. Dopo il lancio: rimandare il caricamento delle immagini dei progetti (oggi ~470 KB all'avvio), poi le attività 3-5; anteprime dei rami se serviranno.
+1. **Controllare il sito online** (pulsante "Visita" del Worker `jugacreator`): i tre livelli, un video, lo zoom, la mail, il trascinamento col dito e i nomi dei satelliti, su desktop e su un iPhone e un iPad veri (il tocco è stato collaudato solo in emulazione). Se la build su Cloudflare è fallita, il log sta in Distribuzioni.
+2. Decidere cosa fare del Worker `jugaspace`.
+3. Contenuti veri per VTwo, Flower, Double Impression, Short Stories e Blood Eye (`site.json`).
+4. Dopo il lancio: rimandare il caricamento delle immagini dei progetti (oggi ~470 KB all'avvio), poi le attività 3-5; anteprime dei rami se serviranno.
 
 ## Riprendere su un altro computer
 
