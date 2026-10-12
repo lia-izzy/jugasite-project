@@ -3,7 +3,7 @@
   "categories": [
     { "id": "vj",    "name": "VJ",    "projects": ["game-over", "dancers-map", "vtwo"] },
     { "id": "image", "name": "Image", "projects": ["planet-rock", "dune", "flower"] },
-    { "id": "sign",  "name": "Sign",  "projects": ["ble-ble", "double-impression", "short-stories", "blood-eye"] }
+    { "id": "sign",  "name": "Sign",  "projects": ["ble-ble"] }
   ],
   "about": { "name": "About", "project": "giulia" },
   "projects": {
@@ -23,8 +23,8 @@
     },
     "vtwo": {
       "title": "VTwo",
-      "year": "Year", "role": "Role", "type": "Type",
-      "text": ["Placeholder text: the project description goes here, what it is, how it is made and what comes out of it."],
+      "year": "2026", "role": "Visual Artist", "type": "Personal project",
+      "text": ["Born from Game Over’s minimal concept: a white, contemplative version for ambient tracks, then a version two of my own, strobing, on a mobygratis track."],
       "image": "vtwo.jpg", "video": "vtwo.mp4",
       "links": [{ "label": "View project", "url": "https://www.instagram.com/reel/DWY6r13jpSg/" }]
     },
@@ -54,24 +54,6 @@
       "text": ["Ad campaign for BLE, an alternative music event: in TouchDesigner the sound warps the logo. A motion loop for the city, reels and socials."],
       "image": "ble-ble.jpg", "video": "ble-ble.mp4",
       "links": [{ "label": "View project", "url": "https://www.instagram.com/p/DXZUPAdF88N/" }]
-    },
-    "double-impression": {
-      "title": "Double Impression",
-      "year": "Year", "role": "Role", "type": "Type",
-      "text": ["Placeholder text: the project description goes here, what it is, how it is made and what comes out of it."],
-      "image": "double-impression.jpg", "video": "double-impression.mp4"
-    },
-    "short-stories": {
-      "title": "Short Stories",
-      "year": "Year", "role": "Role", "type": "Type",
-      "text": ["Placeholder text: the project description goes here, what it is, how it is made and what comes out of it."],
-      "image": "short-stories.jpg", "video": "short-stories.mp4"
-    },
-    "blood-eye": {
-      "title": "Blood Eye",
-      "year": "Year", "role": "Role", "type": "Type",
-      "text": ["Placeholder text: the project description goes here, what it is, how it is made and what comes out of it."],
-      "image": "blood-eye.jpg", "video": "blood-eye.mp4"
     },
     "giulia": {
       "title": "Giulia",

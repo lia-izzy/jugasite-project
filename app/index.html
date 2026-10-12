@@ -85,8 +85,8 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 #page-signature, #page-contact, #page-copyright { z-index: 1; pointer-events: none }
 #page-contact a { pointer-events: auto }
 #page-signature { position: absolute; top: 4.1%; left: 10.6%; line-height: 1.2; mix-blend-mode: multiply; user-select: none; margin: 0; font-weight: normal }
-/* Revisione del 12/10: sul desktop nome, "(Juga Space)" ed email non scendono sotto 20pt (~26,7px; erano 22, 18
-   e 18px), così l'indirizzo scritto si legge bene. "(Juga Space)" ed email arrivavano al massimo a
+/* Revisione del 12/10: sul desktop nome, "(Creative Technologist)" ed email non scendono sotto 20pt (~26,7px; erano 22, 18
+   e 18px), così l'indirizzo scritto si legge bene. "(Creative Technologist)" ed email arrivavano al massimo a
    26px: ora restano a 20pt su ogni schermo, uguali tra un formato e l'altro. Il nome cresce fino a 34px.
    Nella colonna hanno grandezze loro (sotto) */
 .firma-nome { display: block; font-family: 'Headline', 'Special Elite', cursive; font-size: clamp(20pt, calc(var(--sw) * .026 + 2px), 34px); color: #FF434A } /* Revisione del 12/10: era #F2333D, ora il corallo dei cerchi (COLORS in src/main.js): un rosso solo */
@@ -338,7 +338,7 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 <div id="stage-inner">
 <!-- intestazione prima della scena: l'email arriva per prima anche col Tab -->
 <header id="page-top">
-<p id="page-signature"><span class="firma-nome">Giulia Galizzi</span><span class="firma-sito">(Juga Space)</span></p>
+<p id="page-signature"><span class="firma-nome">Giulia Galizzi</span><span class="firma-sito">(Creative Technologist)</span></p>
 <!-- il clic apre "Scrivi" di Gmail sul web, già indirizzata, in una scheda nuova (scelta di Giulia del
      05/10: con mailto partiva il programma di posta del computer, che spesso non è configurato) -->
 <div id="page-contact"><a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=jugacreator@gmail.com" target="_blank" rel="noopener noreferrer" aria-label="Email jugacreator@gmail.com (opens Gmail in a new tab)"><span class="mail-testo">jugacreator@gmail.com</span><img class="mail-icona" src="/pagina/icone/mail.webp" alt="" width="160" height="133"></a></div>
@@ -358,7 +358,8 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 </div>
 </div>
 </main>
-<footer><p id="page-copyright">©JugaCreator 2026 All rights reserved</p>
+<!-- l'anno lo aggiorna src/main.js (anno corrente); quello scritto qui vale se il JS non parte -->
+<footer><p id="page-copyright">© <span id="copyright-anno">2026</span> Giulia Galizzi</p>
 <!-- pausa di tutto il movimento continuo; il JS la mostra se "riduci movimento" non è attivo -->
 <button id="pausa" type="button" aria-label="Pause animations" hidden><img src="/pagina/icone/pausa.webp" alt="" width="192" height="168"><span class="pausa-testo" aria-hidden="true">Pause</span></button></footer>
 </div>

@@ -64,7 +64,7 @@ const SAT_R = R * FOCUS_SCALE + FOCUS_GAP;
 const SAT_GIRO = 0.3;           // rad/s: un giro in ~21 s
 const SAT_A0 = Math.PI;         // angolo di partenza (a sinistra, vicino al bordo); fermo qui con "riduci movimento"
 const MARGINE_PAGINA = 10;      // distanza dell'orbita dal bordo della pagina
-const FIRMA_FONDO = 105;        // y dove finisce "(Juga Space)" nel viewBox
+const FIRMA_FONDO = 105;        // y dove finisce la riga sotto il nome ("(Creative Technologist)") nel viewBox
 // pagina color crema nella scansione di sfondo e sua scala: valori gemelli di #stage-bg
 // in postit-prova.html (scansione 3506x2550, pagina 2480x1715 da x 555 / y 300; immagine
 // larga quanto serve a coprire la finestra, almeno la pagina al 96% del lato che la limita,
@@ -2574,6 +2574,9 @@ addEventListener('popstate', e => {
 });
 // dopo un ricaricamento la voce di una lettura resterebbe: si riparte sempre dalla voce base
 if(history.state && (history.state.lettura || history.state.zoom)) history.replaceState(null, '');
+
+// copyright: l'anno è sempre quello corrente, senza ricordarsi di cambiarlo a gennaio
+document.getElementById('copyright-anno').textContent = new Date().getFullYear();
 
 // uscita visibile dal livello 2: "← go back", in fondo alla lettura
 document.getElementById('read-back').addEventListener('click', chiudiLettura);
