@@ -3,7 +3,7 @@
 Stato corrente dei lavori — non un diario. Si aggiorna a fine attività, non a ogni commit; lo storico si legge da `git log -p -- STATUS.md`, non da qui.
 Piano di riferimento: `docs/superpowers/specs/2026-07-25-setup-progetto-design.md` (§11, ordine dei lavori), con le modifiche per la produzione decise il 04/10 (vedi "Decisioni in vigore").
 
-**Ultimo aggiornamento:** 2026-10-06 · `prova/sito-completo` unito a `main` e pushato: Cloudflare pubblica il sito nuovo (commit `6094970` per il codice)
+**Ultimo aggiornamento:** 2026-10-12 · revisione touch e leggibilità committata su `feat/touch-e-leggibilita` (commit `4230482`), verificata a occhio da Giulia; non ancora unita a `main`, quindi non online
 
 ---
 
@@ -18,6 +18,7 @@ Piano di riferimento: `docs/superpowers/specs/2026-07-25-setup-progetto-design.m
 | 2. Peso: WebP, WOFF2, `npm run media`, schema e controllo dei contenuti alla build | ✅ |
 | 3. Cloudflare collegato al repo, push di `main` | ✅ Worker `jugacreator`; build e pubblicazione da verificare online |
 | Anteprime dei rami + Access | ❌ non attive (si pubblica solo `main`) |
+| Revisione del 12/10: touch, leggibilità, post-it quadrato | ✅ su `feat/touch-e-leggibilita`, da unire a `main` |
 
 **Ogni push su `main` va online.** Se una pubblicazione esce male: Cloudflare → Worker `jugacreator` → Distribuzioni, si torna alla versione precedente.
 
@@ -30,37 +31,38 @@ Piano di riferimento: `docs/superpowers/specs/2026-07-25-setup-progetto-design.m
 - **La mail apre "Scrivi" di Gmail sul web** in una scheda nuova (`mail.google.com/mail/?view=cm&fs=1&to=…`), non più `mailto:`. Chi non ha Gmail aperto nel browser trova la pagina di accesso di Google: l'indirizzo resta comunque scritto sulla pagina.
 - **Lingua della pagina `en`**, come il sito.
 
-**Peso.** JS 75 KB (27 KB gzip), HTML 24 KB (9 KB gzip). Alla prima apertura ~1 MB: sfondo 105 KB, 12 frame del logo 316 KB, font ~50 KB, e ~470 KB per le 11 immagini dei progetti, che si caricano tutte all'avvio come nel prototipo (si possono rimandare). I video (~10 MB) si caricano solo in lettura.
+**Peso.** JS 78 KB (28 KB gzip), HTML 28 KB (10 KB gzip). Alla prima apertura ~1 MB: sfondo 105 KB, 12 frame del logo 316 KB, font ~50 KB, e ~470 KB per le 11 immagini dei progetti, che si caricano tutte all'avvio come nel prototipo (si possono rimandare). I video (~10 MB) si caricano solo in lettura.
 
 **Contenuti e media.**
 - `app/src/content/site.json`: categorie (in ordine, la prima in alto), About, progetti. Per ogni progetto: `title`, `year`/`role`/`type` (la riga sotto il titolo), `text` (paragrafi del post-it), `image`, `video` facoltativo, `links` facoltativi. `site.schema.json` accanto: VS Code suggerisce i campi e segnala gli errori.
 - `app/media-sorgenti/` (versionata): gli originali. `pagina/` (sfondo, post-it, frame del logo, icone) e `progetti/` (una immagine per progetto; per i video è la copertina, il primo fotogramma del loop).
 - `npm run media` (sharp, in locale): converte tutto in WebP q80 in `app/public/` con le stesse cartelle (lato lungo max 2560) e scrive le misure delle immagini dei progetti in `app/src/content/media.json`. Converte solo i file cambiati. WebP e `media.json` si committano: la build su Cloudflare non converte niente.
 - `app/public/video/`: i loop `.mp4`, messi lì direttamente (ricetta ffmpeg in "Decisioni in vigore"); non passano dallo script.
-- **Controllo alla build** (`app/vite.config.js`): progetto citato che non esiste, immagine non convertita o video mancante → la build si ferma e Cloudflare non pubblica. Testo oltre 170 battute o progetto in nessuna categoria → solo un avviso. Provato con un nome sbagliato: la build si ferma con l'elenco degli errori.
+- **Controllo alla build** (`app/vite.config.js`): progetto citato che non esiste, immagine non convertita o video mancante → la build si ferma e Cloudflare non pubblica. Testo oltre 155 battute (nel post-it quadrato ne stanno 158-182, misurate il 12/10) o progetto in nessuna categoria → solo un avviso. Provato con un nome sbagliato: la build si ferma con l'elenco degli errori.
 - Id dei progetti = nome dei loro file: `game-over`, `dancers-map`, `vtwo` (era gated-commune), `planet-rock` (il video era glitch), `dune`, `flower`, `ble-ble`, `double-impression` (era edgefx), `short-stories`, `blood-eye`, `giulia`. Id delle categorie: `vj`, `image`, `sign`.
 
 **Font.** Headline e Paragraph di Giulia (versione 1.002 del 04/10) in WOFF2, caricati in anticipo (`preload`). Non hanno trattino, ©, ·, virgolette doppie, accentate e altri segni: quei segni li prende **Special Elite** (Apache 2.0, licenza in `app/public/fonts/`), ridotto ai soli 127 segni mancanti (30 KB) e dichiarato con `unicode-range`. Le frecce restano quelle disegnate a mano (SVG).
 
 **Prototipi.** `postit-responsive.*` resta il riferimento di design; `postit-prova.*` il "prima". Non leggono più da `app/public/`: media, frame del logo (quelli di `app/`, diversi da `style-prototipe/logo-frames/`) e font vecchi hanno copie loro in `design-prototype/` (`media/`, `logo-frames/`, `fonts/`).
 
-**Com'è il sito** (dal prototipo, invariato):
+**Com'è il sito** (dal prototipo, con la revisione del 12/10):
 - **Due impaginazioni, un punto di rottura** (`(orientation: portrait), (max-width: 899px)`, nel CSS e in `MQ_COLONNA`: vanno cambiati insieme). "Scena" sul desktop: riquadro 1200×780, foto in lettura al centro. "Colonna" su telefono, tablet in verticale e zoom forte: intestazione, scena larga al massimo 600px, livello 2 in colonna che scorre.
 - **Sito in inglese.** Categorie VJ (Game Over, Dancers Map, VTwo), Image (planetRock, Dune, Flower), Sign (BLE BLE, Double Impression, Short Stories, Blood Eye), About (Giulia). **VTwo, Flower, Double Impression, Short Stories e Blood Eye hanno ancora `year`/`role`/`type` e testo provvisori**, da sostituire coi contenuti veri di Giulia. "View project ↗" col post Instagram per BLE BLE, VTwo, Game Over, planetRock, Dancers Map e Flower; gli altri non hanno link. About: Instagram e LinkedIn.
-- **Livelli 0 e 1.** Al livello 0 il logo oscilla sempre, su un'ellisse (`oscillazioneLogo`). Categorie a 230 unità da About (nella colonna braccio in alto a 250). Inviti a mano 3 s dopo il caricamento della pagina o l'arrivo nella sezione, senza interazioni: "open me" verso il logo; al livello 1 "open" verso VJ e, 0,9 s dopo, "drag" verso Sign; al livello 2 "click" verso la thumb più vicina, che la freccia segue mentre gira (non su About, che non ha thumb). Ognuno sparisce quando si fa quello che dice e non torna; il livello 2 chiude quelli del livello 1.
-- **Livello 2.** About in focus è attivo (corallo, "About" in nero) e resta così per tutta l'uscita, come le categorie. Tutti gli altri cerchi si toccano e portano al loro livello 2 con un passaggio diretto (`cambiaFocus`). Anche nella colonna About satellite e thumb girano attorno al cerchio in focus (orbita 140 unità, fascia dei nodi 440: `FASCIA_COLONNA` e il `margin-top` di `#read-panel` vanno cambiati insieme). Si esce col cerchio (il suo "−" lampeggia da solo 3 s dopo che si è posato), con "← go back", con Esc o col gesto indietro (cronologia: voci `{ lettura }` e `{ lettura, zoom }`). Link del post-it con la sottolineatura a mano in hover, come "go back".
-- **Post-it** alto quanto il testo, ma mai sotto il quadrato né sotto 230px di larghezza. Entra in linea retta da fuori finestra (in alto a destra) e si appiattisce posandosi; esce staccandosi dal fondo e tirato via nella stessa direzione.
+- **Livelli 0 e 1.** Al livello 0 il logo oscilla sempre, su un'ellisse (`oscillazioneLogo`). Categorie a 230 unità da About (nella colonna braccio in alto a 250). I nodi del livello 1 si trascinano col mouse e col dito (soglia 10px sullo schermo; il tocco fermo apre il livello 2). Inviti a mano: "open me" verso il logo 1 s dopo il caricamento; al livello 1 "open" verso VJ e "drag" verso Sign insieme, appena le categorie sono comparse; al livello 2 "click" ("tap" sui dispositivi senza hover) verso la thumb più vicina appena il cerchio in focus si è posato, con la freccia che la segue mentre gira (non su About, che non ha thumb). Ognuno sparisce quando si fa quello che dice e non torna; il livello 2 chiude quelli del livello 1.
+- **Livello 2.** About in focus è attivo (corallo, "About" in nero) e resta così per tutta l'uscita, come le categorie. Tutti gli altri cerchi si toccano e portano al loro livello 2 con un passaggio diretto (`cambiaFocus`). Anche nella colonna About satellite e thumb girano attorno al cerchio in focus (orbita 140 unità, fascia dei nodi 440: `FASCIA_COLONNA` e il `margin-top` di `#read-panel` vanno cambiati insieme); lì cerchio in focus e satelliti sono a 0,75× (focus 0,9), e sul tablet in verticale (colonna ≥ 600px) cerchio e foto salgono di 15px (`focusColonna`, stessa media query nel CSS). Sui dispositivi senza hover i nomi di satelliti e semi restano scritti accanto al cerchio (`posNomeFisso`; i nomi dei semi stanno di lato rispetto all'asse focus → About e cambiano lato sfumando); col mouse compaiono in hover. La tratteggiata verso la foto passa sotto i cerchi (`letturaLinkLayer`). Si esce col cerchio (il suo "−" lampeggia da solo 3 s dopo che si è posato), con "← Go back", con Esc o col gesto indietro (cronologia: voci `{ lettura }` e `{ lettura, zoom }`; scorrimento ripristinato a mano: da "Go back" la pagina risale con la chiusura, `riportaSu`). Link del post-it e "Go back" scuri, con un tratto di evidenziatore giallo-verde sotto l'etichetta e la sottolineatura a mano in hover; col Tab contorno tratteggiato viola.
+- **Post-it** quadrato e uguale per tutti i progetti: almeno 288px sul desktop (69% della colonna sugli schermi grandi), 280-300px nella colonna; testo a 18px. Entra in linea retta da fuori finestra (in alto a destra) e si appiattisce posandosi; esce staccandosi dal fondo e tirato via nella stessa direzione.
 - **Zoom sul media in lettura.** La foto si solleva con l'ombra che cresce e si posa al centro della pagina del quaderno, grande al massimo quanto la pagina meno 30px per lato (`ZOOM_PAGINA`). Passa sopra a tutto; intanto la costellazione si stringe a catena al suo posto (`catenaZoom`) e alla chiusura fa la stessa strada all'indietro. × disegnata a mano. Aperto: sul desktop la × si sovrappone all'indirizzo email in alto a destra (che finché lo zoom è aperto non si può cliccare).
-- **Pausa** del movimento continuo (orologio `amb()`), con sotto l'icona la parola "pause" / "play": sul desktop al centro sopra il copyright, su telefono sopra il copyright staccata di 16px. Con "riduci movimento" non compare.
-- **Copyright** sul desktop al 94% del riquadro. **Palette**: nodi `#6155F5`, hover/selezionato `#FF434A`, giallo del logo `#EDFF00`, inchiostro `#404040`, link e mail `#6155F5`.
+- **Pausa** del movimento continuo (orologio `amb()`), con sotto l'icona la parola "Pause" / "Play": sul desktop al centro sopra il copyright, su telefono sopra il copyright staccata di 16px. Con "riduci movimento" non compare.
+- **Testi.** Sul desktop nome, "(Juga Space)" ed email mai sotto 20pt (nome fino a 34px); nella colonna nome e "(Juga Space)" +2pt rispetto a prima; "Go back" e "Pause"/"Play" +2pt; titolo, meta, copyright e invito +2px.
+- **Copyright** sul desktop al 94% del riquadro. **Palette**: nodi `#6155F5`, hover/selezionato e nome della firma `#FF434A` (un rosso solo), giallo del logo ed evidenziatore `#EDFF00`, inchiostro `#404040`, mail `#6155F5`.
 - Il flusso non è ancora unidirezionale: `drawBoil` legge lo stato, calcola i tempi *e* disegna (attività 4, dopo il lancio). I ~25 parametri di tuning sono `const` nel codice (attività 3 e 5, dopo il lancio).
 
 **Scheda delle criticità** (`docs/superpowers/specs/2026-09-30-postit-responsive-criticita.md`, stati al 30/09):
 - Risolti dopo le revisioni: P1.20, P2.8, P2.21, P3.11, P3.14, P3.18, P3.24.
 - Chiuso per scelta di Giulia: P3.25 (indirizzo scritto in alto a destra, busta sul telefono).
-- In parte: P2.22 (freccia accanto ai link fatta; contrasto del viola sul post-it 3,45:1, da decidere), P2.23 (in orizzontale la costellazione scorre ancora), P3.26, P3.27.
+- In parte: P2.22 (freccia accanto ai link fatta; il viola sul post-it non c'è più, link scuri con l'evidenziatore), P2.23 (in orizzontale la costellazione scorre ancora), P3.26, P3.27.
 - Aperti: P2.9, P2.10, P3.12, P3.13, P3.15, P3.16, P3.19.
-- Ambiguità del percorso (04/10): P1.28 (al livello 2 le altre categorie sono puntini senza nome, su touch non si riconoscono), P1.29 (il logo cambia significato a ogni livello), P2.30–32, P3.33–36.
+- Ambiguità del percorso (04/10): P1.28 (risolto su touch il 12/10: i nomi restano accanto ai satelliti), P1.29 (il logo cambia significato a ogni livello), P2.30–32, P3.33–36.
 
 ## Decisioni in vigore
 
@@ -72,7 +74,7 @@ Piano di riferimento: `docs/superpowers/specs/2026-07-25-setup-progetto-design.m
 - **Ordine fino al lancio (04/10):** post-it in `app/` → peso → pubblicazione; le attività 3-5 (config, motore, `/studio`) e TypeScript vengono dopo il lancio.
 - **Nessun dominio proprio, per ora**: il sito sta all'indirizzo `workers.dev` del Worker `jugacreator`. La protezione di `/studio` si configura quando il dominio arriva. Sull'account c'è anche un Worker `jugaspace`, da chiarire se serve o va cancellato.
 - **Il sito è in inglese** (30/09). Codice, commenti, commit e documentazione restano in italiano.
-- **Branch: `main` più al massimo un branch di lavoro alla volta**, cancellato (anche su GitHub) appena unito a `main`. Nessun branch aperto: `prova/sito-completo` è stato unito a `main` il 06/10 e cancellato.
+- **Branch: `main` più al massimo un branch di lavoro alla volta**, cancellato (anche su GitHub) appena unito a `main`. Aperto: `feat/touch-e-leggibilita` (revisione del 12/10), da unire a `main` e poi cancellare.
 - **Identità git.** I commit recenti sono firmati `AlbertoSRepo <167965376+lia-izzy@users.noreply.github.com>` (configurazione globale della macchina; non c'è una configurazione locale al repo). Il push viaggia con le credenziali di `AlbertoSRepo`, collaboratore sul repo.
 - **Formato dei video dei progetti:** MP4 H.264, senza audio, loop dei primi 5 s, 720 px sul lato lungo, 30 fps, `-crf 32 -preset slow -pix_fmt yuv420p -movflags +faststart`; la serie Glitch a 540 px e `-crf 34`. Obiettivo 1–2 MB a clip; copertina = primo fotogramma, in `app/media-sorgenti/progetti/<id>.jpg`. Originali in `D:\Progetti_Raccolti\mp4 - Copia`, loop esportati in `web\loop\` della stessa cartella; ffmpeg installato con `winget install Gyan.FFmpeg`. `rive` è escluso dai progetti per scelta di Giulia.
 - **Smoke test Playwright** (`app/test/smoke.spec.js`) sulla build (`vite preview`), progetti `desktop` e `mobile` (Pixel 7, Chromium). Emula "riduci movimento" (il loop non parte, i nodi restano fermi). Percorso: livello 0 → 1 (clic al centro, su About) → 2 (clic su "VJ", `force:true` perché l'etichetta lascia passare il clic al cerchio) → titolo "Game Over" e video in lettura, zero errori console, zero richieste fallite, screenshot per tappa.
@@ -85,10 +87,11 @@ Nessuno aperto in `app/`. Le criticità di design aperte sono nella scheda qui s
 
 ## Prossimo passo
 
-1. **Controllare il sito online** (pulsante "Visita" del Worker `jugacreator`): i tre livelli, un video, lo zoom, la mail, su desktop e telefono. Se la build su Cloudflare è fallita, il log sta in Distribuzioni.
-2. Decidere cosa fare del Worker `jugaspace`.
-3. Contenuti veri per VTwo, Flower, Double Impression, Short Stories e Blood Eye (`site.json`).
-4. Dopo il lancio: rimandare il caricamento delle immagini dei progetti (oggi ~470 KB all'avvio), poi le attività 3-5; anteprime dei rami se serviranno.
+1. **Unire `feat/touch-e-leggibilita` a `main` e pushare** (va online), poi cancellare il branch. Prima, se si vuole, provarla su un iPhone e un iPad veri (`npx vite --host` in `app/`): il tocco è stato collaudato solo in emulazione.
+2. **Controllare il sito online** (pulsante "Visita" del Worker `jugacreator`): i tre livelli, un video, lo zoom, la mail, il trascinamento col dito, su desktop e telefono. Se la build su Cloudflare è fallita, il log sta in Distribuzioni.
+3. Decidere cosa fare del Worker `jugaspace`.
+4. Contenuti veri per VTwo, Flower, Double Impression, Short Stories e Blood Eye (`site.json`).
+5. Dopo il lancio: rimandare il caricamento delle immagini dei progetti (oggi ~470 KB all'avvio), poi le attività 3-5; anteprime dei rami se serviranno.
 
 ## Riprendere su un altro computer
 
