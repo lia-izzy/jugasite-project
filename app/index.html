@@ -62,7 +62,11 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
    fermo e il contenuto gli scorre sopra. */
 /* lo stesso sfondo fa da velo dello zoom (#zoom-velo, fisso a tutta finestra come lui): coincide
    pixel per pixel, e sotto il media ingrandito resta il quaderno pulito */
-#stage-bg, #zoom-velo { position: fixed; inset: 0; pointer-events: none;
+/* Revisione del 13/10: alto quanto la finestra più grande (100lvh, barra degli indirizzi ritirata), non quanto
+   quella del momento. Con inset: 0 sul telefono, scorrendo, la barra si ritirava e in fondo restava
+   per un attimo una striscia bianca finché il browser non ridimensionava lo sfondo. La posizione
+   dell'immagine era già in vh (= lvh), quindi non cambia; neanche paginaVB() */
+#stage-bg, #zoom-velo { position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; pointer-events: none;
   --s: max(100vw, 137.49vh, calc(min(141.37vw, 204.43vh) * .96));
   background: #c8c8c8 url('/pagina/background.webp') no-repeat;
   background-size: var(--s) auto;
@@ -201,6 +205,11 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
    "riduci movimento", quando niente si sposta. Cornice e × sono inchiostro in multiply sul foglio,
    come la scena. Stessa pila di #stage-wrap (isolation): velo 20, media 21 */
 #read-img, .read-video { cursor: zoom-in }
+/* Revisione del 13/10 (audit): il pulsante dello zoom non si vede e non prende i clic; col focus da tastiera il
+   contorno tratteggiato si disegna attorno al media (.media-focus, messa da src/main.js) */
+#read-zoom { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; border: 0; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; pointer-events: none }
+.media-focus { outline: 2px dashed #6155F5; outline-offset: 4px }
 #zoom { position: fixed; inset: 0; z-index: 20; cursor: zoom-out; touch-action: none }
 #zoom[hidden] { display: none }
 #zoom-velo { opacity: 0 }
@@ -308,15 +317,15 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
      unità (FASCIA_COLONNA: vanno cambiati insieme); il pannello parte lì sotto e mette in fila
      foto/video, titolo, meta e post-it. La foto è larga quanto la colonna meno 30 unità per lato
      (MEDIA_COLONNA_W = 480). */
-  #read-panel { position: relative; height: auto; box-sizing: border-box;
-    margin-top: calc(var(--u) * 440); padding: 0 calc(var(--u) * 30) 8px;
+  /* Revisione del 13/10: ordine inverso. Il pannello parte subito sotto l'intestazione; la fascia dei nodi sta in
+     fondo, nel padding basso (440 unità, FASCIA_COLONNA in src/main.js: vanno cambiati insieme). Il
+     padding non intercetta i clic (pointer-events del pannello), che arrivano a cerchi e thumb. */
+  /* z-index (revisione del 13/10, audit): nel DOM il pannello sta prima degli SVG della scena, per l'ordine del Tab;
+     così resta comunque sopra di loro */
+  #read-panel { position: relative; z-index: 1; height: auto; box-sizing: border-box;
+    margin-top: 0; padding: 0 calc(var(--u) * 30) calc(var(--u) * 440);
     display: flex; flex-direction: column; align-items: center }
-  /* Revisione del 12/10: tablet in verticale, il pannello sale di 15px col cerchio in focus (focusColonna in
-     src/main.js, stessa soglia): sotto titolo e meta si vede l'inizio del post-it */
-  @media (min-width: 600px) {
-    #read-panel { margin-top: calc(var(--u) * 440 - 15px) }
-  }
-  #read-img, .read-video { position: static }
+  #read-img, .read-video { position: static; margin-top: 6px }
   /* la colonna titolo -> meta -> post-it si scioglie in quella del pannello: i figli sfumano da soli */
   #read-head { display: contents }
   #read-head > * { transition: opacity var(--read-fade, .25s) }
@@ -329,8 +338,12 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
   /* Revisione del 12/10: almeno 280px (al 72% sul telefono restava a 230-264 e coi testi lunghi si allungava),
      al massimo 300 come prima: quadrato per tutti i progetti */
   .postit { width: clamp(280px, 72%, 300px); padding: 2.1rem }
-  #read-back { margin: 18px 0 0 }
+  /* Revisione del 13/10: "Go back" in cima, allineato al nome della firma (16px dal bordo, il pannello ne ha 30
+     unità). order: nel DOM sta in fondo alla colonna di testo, come sul desktop */
+  #read-back { order: -1; align-self: flex-start; margin: 4px 0 0 calc(16px - var(--u) * 30) }
+  #read-body { margin-bottom: 6px }
 }
+
 </style>
 <body>
 <div id="stage-wrap">
@@ -338,7 +351,8 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 <div id="stage-inner">
 <!-- intestazione prima della scena: l'email arriva per prima anche col Tab -->
 <header id="page-top">
-<p id="page-signature"><span class="firma-nome">Giulia Galizzi</span><span class="firma-sito">(Creative Technologist)</span></p>
+<!-- Revisione del 13/10 (audit): la firma è il titolo della pagina (h1), con lo stesso aspetto -->
+<h1 id="page-signature"><span class="firma-nome">Giulia Galizzi</span><span class="firma-sito">(Creative Technologist)</span></h1>
 <!-- il clic apre "Scrivi" di Gmail sul web, già indirizzata, in una scheda nuova (scelta di Giulia del
      05/10: con mailto partiva il programma di posta del computer, che spesso non è configurato) -->
 <div id="page-contact"><a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=jugacreator@gmail.com" target="_blank" rel="noopener noreferrer" aria-label="Email jugacreator@gmail.com (opens Gmail in a new tab)"><span class="mail-testo">jugacreator@gmail.com</span><img class="mail-icona" src="/pagina/icone/mail.webp" alt="" width="160" height="133"></a></div>
@@ -348,6 +362,8 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; font-family: system-ui,
 <svg id="stage-foto" viewBox="0 0 1200 780" preserveAspectRatio="xMinYMin meet"></svg>
 <div id="read-panel" style="display:none">
 <img id="read-img" alt="">
+<!-- Revisione del 13/10 (audit): pulsante dello zoom per tastiera e lettore di schermo, invisibile (il nome lo mette src/main.js) -->
+<button id="read-zoom" type="button">Enlarge</button>
 <!-- i video in lettura (.read-video, uno per progetto) li crea il JS qui, dopo l'immagine -->
 <div id="read-head">
 <h2 id="read-title"></h2>
