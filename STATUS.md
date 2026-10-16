@@ -20,8 +20,7 @@ Piano di riferimento: `docs/superpowers/specs/2026-07-25-setup-progetto-design.m
 | Anteprime dei rami + Access | ❌ non attive (si pubblica solo `main`) |
 | Revisione del 12/10: touch, leggibilità, post-it quadrato | ✅ in `main` e pushata; da controllare online |
 | VTwo, firma, copyright, Sign ridotta | ✅ in `main` e pushata; da controllare online |
-| Revisioni del 13/10 e 15/10: colonna in ordine inverso, accessibilità, movimento, scroll | ✅ in `main` e pushate; da controllare online, lo scroll su un telefono vero |
-| Revisione del 16/10: post-it, logo, titolo della scheda, copyright, media tolti | ✅ in `main` e pushata; da controllare online, il logo su un telefono vero |
+| Revisioni del 13/10, 15/10 e 16/10: colonna in ordine inverso, accessibilità, movimento, scroll, post-it, logo, titolo della scheda, copyright, media tolti | ✅ in `main` e pushate; da controllare online, su un telefono vero lo scroll, il post-it e il logo |
 
 **Ogni push su `main` va online.** Se una pubblicazione esce male: Cloudflare → Worker `jugacreator` → Distribuzioni, si torna alla versione precedente.
 
@@ -42,7 +41,7 @@ Piano di riferimento: `docs/superpowers/specs/2026-07-25-setup-progetto-design.m
 - `npm run media` (sharp, in locale): converte tutto in WebP q80 in `app/public/` con le stesse cartelle (lato lungo max 2560) e scrive le misure delle immagini dei progetti in `app/src/content/media.json`. Converte solo i file cambiati. WebP e `media.json` si committano: la build su Cloudflare non converte niente.
 - `app/public/video/`: i loop `.mp4`, messi lì direttamente (ricetta ffmpeg in "Decisioni in vigore"); non passano dallo script.
 - **Controllo alla build** (`app/vite.config.js`): progetto citato che non esiste, immagine non convertita o video mancante → la build si ferma e Cloudflare non pubblica. Testo oltre 155 battute (nel post-it quadrato ne stanno 158-182, misurate il 12/10) o progetto in nessuna categoria → solo un avviso. Provato con un nome sbagliato: la build si ferma con l'elenco degli errori.
-- Id dei progetti = nome dei loro file: `game-over`, `dancers-map`, `vtwo` (era gated-commune), `planet-rock` (il video era glitch), `dune`, `flower`, `ble-ble`, `double-impression` (era edgefx), `short-stories`, `blood-eye`, `giulia`. Id delle categorie: `vj`, `image`, `sign`.
+- Id dei progetti = nome dei loro file: `game-over`, `dancers-map`, `vtwo` (era gated-commune), `planet-rock` (il video era glitch), `dune`, `flower`, `ble-ble`, `giulia`. Id delle categorie: `vj`, `image`, `sign`.
 
 **Font.** Headline e Paragraph di Giulia (versione 1.002 del 04/10) in WOFF2, caricati in anticipo (`preload`). Non hanno trattino, ©, ·, virgolette doppie, accentate e altri segni: quei segni li prende **Special Elite** (Apache 2.0, licenza in `app/public/fonts/`), ridotto ai soli 127 segni mancanti (30 KB) e dichiarato con `unicode-range`. Le frecce restano quelle disegnate a mano (SVG).
 
@@ -99,7 +98,7 @@ Nessuno aperto in `app/`. Le criticità di design aperte sono nella scheda qui s
 2. Sul telefono vero: il post-it (entrata e scambio tra thumb) e il logo, chiudendo About più volte (il cerchio giallo vuoto non si riproduceva in emulazione).
 3. Decidere cosa fare del Worker `jugaspace`.
 4. Contenuti veri per Flower.
-5. Dopo il lancio: rimandare il caricamento delle immagini dei progetti (oggi ~470 KB all'avvio), poi le attività 3-5; anteprime dei rami se serviranno.
+5. Dopo il lancio: rimandare il caricamento delle immagini dei progetti (oggi ~330 KB all'avvio), poi le attività 3-5; anteprime dei rami se serviranno.
 
 ## Riprendere su un altro computer
 
