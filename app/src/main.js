@@ -8,6 +8,7 @@
 // Revisione del 15/10 (provata in prova.html): ritmo del movimento (titolo che non lampeggia, post-it
 // di lato nella colonna, piè di pagina in dissolvenza, inviti a scena posata, scambio in due tempi,
 // semi di About più lenti sul desktop) e ascoltatori di scroll non passivi solo a zoom aperto.
+// Revisione del 16/10: post-it di nuovo in diagonale anche nella colonna, logo senza fotogrammi vuoti.
 // Juga Space — portato dal prototipo approvato design-prototype/postit-responsive.js. Rispetto al
 // prototipo: rough.js da npm, contenuti da content/site.json (misure delle immagini da
 // content/media.json, scritto da npm run media), media in WebP, niente p5 (lo scarabocchio del logo
@@ -268,7 +269,9 @@ const READ_CONTENT = Object.fromEntries(Object.entries(site.projects).map(([id, 
 // logo: 12 frame estratti dalla gif (playback ricronometrabile, impossibile su una <img> gif)
 const LOGO_FRAMES = Array.from({length: 12}, (_, i) => `/pagina/logo-frames/${i}.webp`);
 const LOGO_FRAME_MS = 110;    // ritardo nativo per frame della gif
-LOGO_FRAMES.forEach(src => { const im = new Image(); im.src = src; }); // preload
+// Revisione del 16/10: i fotogrammi restano in memoria già decodificati (decode), così il logo non aspetta
+// mai un'immagine
+const logoPreload = LOGO_FRAMES.map(src => { const im = new Image(); im.src = src; im.decode().catch(() => {}); return im; });
 const gifSpeed = 1;   // velocità di playback della gif del logo
 let gifIdx = 0, lastGif = 0;
 const DISC_FILL = '#EDFF00';   // sfondo (giallo) del nodo-logo, moodboard
@@ -1113,11 +1116,9 @@ const POSTIT_PENDENZA = 0.22;         // spostamento laterale per ogni px di sal
 // di quanto spostare il foglio perché esca del tutto dalla finestra, in alto a destra
 // risalita: di quanto la pagina scorrerà verso l'alto intanto (chiusura dal fondo della colonna,
 // riportaSu): il contenuto scende con lei, e senza questo il foglio si fermava ancora in vista
-// Revisione del 15/10 (movimento): nella colonna il post-it entra ed esce da destra, in orizzontale,
-// all'altezza dove si posa: dall'alto a destra scendeva attraverso la foto e il titolo appena arrivati
-function fuoriADestra(el){
-  return `translate(${innerWidth - el.getBoundingClientRect().left + 40}px, 0px)`;
-}
+// Revisione del 16/10: nella colonna il post-it entra ed esce come sul desktop, in diagonale dall'alto a
+// destra. La revisione del 15/10 lo faceva arrivare di lato, in orizzontale: scivolava di fianco e si
+// perdeva l'idea del foglio di carta che si arriccia e viene premuto (Giulia, 16/10)
 function fuoriFinestra(el, risalita = 0){
   const r = el.getBoundingClientRect(), dy = -(r.bottom + 40 + risalita);
   return `translate(${-dy * POSTIT_PENDENZA}px, ${dy}px)`;
@@ -1183,14 +1184,6 @@ function staccaPostit(risalita = 0){
   wrap.style.filter = POSTIT_SHADOW; // fissa: animare il filtro lo ridipinge a ogni fotogramma
   wrap.style.color = getComputedStyle(readPanel).color;
   readPanel.parentNode.appendChild(wrap);
-  // Revisione del 15/10 (movimento): nella colonna il foglio che esce è fisso sullo schermo, non sulla
-  // pagina. Con la pagina che risale (Go back dal fondo, scambio, satellite) scendeva con lei sopra la
-  // foto prima di andarsene; ora si stacca dov'è e va via di lato, mentre la pagina scorre sotto
-  if(colonna){
-    const r = wrap.getBoundingClientRect();
-    Object.assign(wrap.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', zIndex: 2 });
-    stageWrap.appendChild(wrap);
-  }
   readBody.style.visibility = 'hidden';
   postitOut = wrap;
   const n = POSTIT_BANDS - 1;
@@ -1201,10 +1194,8 @@ function staccaPostit(risalita = 0){
                  { duration: POSTIT_OUT_MS, delay: (n - j) * POSTIT_OUT_STAGGER_MS,
                    easing: POSTIT_OUT_EASE, fill: 'forwards' });
   });
-  wrap.animate([{ transform: 'translate(0, 0)' }, { transform: colonna ? fuoriADestra(wrap) : fuoriFinestra(wrap, risalita) }],
-               // nella colonna parte insieme al distacco, senza POSTIT_VIA_DOPO: fermo sullo schermo mentre la
-               // pagina scorre, aspettando copriva la foto che arrivava in cima (revisione del 15/10)
-               { duration: POSTIT_VIA_MS, delay: colonna ? 0 : POSTIT_VIA_DOPO, easing: POSTIT_VIA_EASE, fill: 'forwards' })
+  wrap.animate([{ transform: 'translate(0, 0)' }, { transform: fuoriFinestra(wrap, risalita) }],
+               { duration: POSTIT_VIA_MS, delay: POSTIT_VIA_DOPO, easing: POSTIT_VIA_EASE, fill: 'forwards' })
     .finished.then(() => { if(postitOut === wrap){ wrap.remove(); postitOut = null; } });
 }
 function stickPostit(){
@@ -1221,7 +1212,7 @@ function stickPostit(){
   postitAnim = wrap;
 
   // arriva da fuori in linea retta, arricciato; l'appiattimento parte verso la fine del volo
-  wrap.animate([{ transform: colonna ? fuoriADestra(wrap) : fuoriFinestra(wrap) }, { transform: 'translate(0, 0)' }],
+  wrap.animate([{ transform: fuoriFinestra(wrap) }, { transform: 'translate(0, 0)' }],
                { duration: POSTIT_VOLO_MS, easing: POSTIT_VOLO_EASE, fill: 'backwards' });
   const preme = POSTIT_VOLO_MS * POSTIT_PREME_DOPO;
   let last = null;
@@ -1319,10 +1310,23 @@ const logoLayer = mkLayer();
 // nessun disco liscio: lo sfondo del logo È il cerchio boil di About (colorato DISC_FILL),
 // così il giallo è animato/disegnato a mano e arriva al bordo esterno. Il logo (png a
 // sfondo trasparente) ci sta sopra clippato.
-const logoImg = document.createElementNS(svgNS, 'image');
-logoImg.setAttribute('href', LOGO_FRAMES[0]);
-logoImg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+// Revisione del 16/10: un'<image> per fotogramma, sovrapposte; si vede solo quella di gifIdx (mostraFotogramma).
+// Prima un'unica <image> cambiava href a ogni fotogramma: sui telefoni il browser a volte non aveva
+// pronta l'immagine nuova e per qualche istante il cerchio giallo restava vuoto
+const logoImg = document.createElementNS(svgNS, 'g');
 logoImg.setAttribute('clip-path', 'url(#logoClip)');
+const logoFotogrammi = LOGO_FRAMES.map((src, i) => {
+  const im = document.createElementNS(svgNS, 'image');
+  im.setAttribute('href', src);
+  im.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  im.style.visibility = i ? 'hidden' : '';
+  logoImg.appendChild(im);
+  return im;
+});
+function mostraFotogramma(prima, dopo){
+  logoFotogrammi[prima].style.visibility = 'hidden';
+  logoFotogrammi[dopo].style.visibility = '';
+}
 logoLayer.appendChild(logoImg);
 // il bordo del nodo-logo non è un path rough: è lo scarabocchio vivo (in
 // fondo al file) disegnato però in questa polyline SVG, non su un canvas sopra lo
@@ -1832,10 +1836,14 @@ function updateLogo(now){
   const cr = vr * 0.92;             // footprint del logo entro il disco (piccolo margine dal bordo boil)
   const lr = cr / Math.SQRT2;       // il png è quadrato: inscritto nel cerchio di clip -> nessun angolo tagliato
   logoClipC.setAttribute('cx', hubNode.x); logoClipC.setAttribute('cy', hubNode.y); logoClipC.setAttribute('r', cr);
-  logoImg.setAttribute('x', hubNode.x - lr); logoImg.setAttribute('y', hubNode.y - lr);
-  logoImg.setAttribute('width', lr*2); logoImg.setAttribute('height', lr*2);
+  logoFotogrammi.forEach(im => {
+    im.setAttribute('x', hubNode.x - lr); im.setAttribute('y', hubNode.y - lr);
+    im.setAttribute('width', lr*2); im.setAttribute('height', lr*2);
+  });
   logoLayer.style.opacity = logoOpacity;
-  logoLayer.style.display = logoOpacity <= 0.01 ? 'none' : '';
+  // visibility, non display: none (revisione del 16/10). Con display: none il browser può buttare
+  // l'immagine decodificata, e quando il logo tornava (chiusura di About) il cerchio restava vuoto
+  logoLayer.style.visibility = logoOpacity <= 0.01 ? 'hidden' : '';
 }
 
 function render(now){
@@ -1902,8 +1910,9 @@ function frame(now){
   render(now);
   // playback gif ricronometrato: avanza il frame solo mentre il logo è visibile
   if(!pausa && logoOpacity > 0.01 && now - lastGif >= LOGO_FRAME_MS / gifSpeed){
+    const prima = gifIdx;
     gifIdx = (gifIdx + 1) % LOGO_FRAMES.length;
-    logoImg.setAttribute('href', LOGO_FRAMES[gifIdx]);
+    mostraFotogramma(prima, gifIdx);
     lastGif = now;
   }
   requestAnimationFrame(frame);
