@@ -4,20 +4,10 @@
     "w": 406,
     "h": 720
   },
-  "blood-eye.jpg": {
-    "src": "/progetti/blood-eye.webp",
-    "w": 720,
-    "h": 406
-  },
   "dancers-map.jpg": {
     "src": "/progetti/dancers-map.webp",
     "w": 720,
     "h": 540
-  },
-  "double-impression.jpg": {
-    "src": "/progetti/double-impression.webp",
-    "w": 720,
-    "h": 406
   },
   "dune.jpg": {
     "src": "/progetti/dune.webp",
@@ -43,11 +33,6 @@
     "src": "/progetti/planet-rock.webp",
     "w": 540,
     "h": 406
-  },
-  "short-stories.jpg": {
-    "src": "/progetti/short-stories.webp",
-    "w": 720,
-    "h": 720
   },
   "vtwo.jpg": {
     "src": "/progetti/vtwo.webp",
