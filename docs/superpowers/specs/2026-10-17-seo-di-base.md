@@ -22,7 +22,7 @@ Questa attività sistema **i metadati e i testi**. Far leggere a Google i testi 
 | Descrizione (`meta description`, anche `og:description`) | — | **Juga Space is the portfolio of Giulia Galizzi, creative technologist based in Bergamo: audio-reactive visuals in TouchDesigner, VJ sets, motion design.** (151) | ✅ approvato |
 | About (`site.json` → `giulia.text`) | I'm Giulia, a multimedia creative: websites, audio-reactive visuals, photo and video, between hand, digital and AI. | **I'm Giulia Galizzi, a creative technologist based in Bergamo: websites, audio-reactive visuals, photo and video, between hand, digital and AI.** (142, nel post-it) | ✅ approvato |
 | Copyright (`index.html`, `#page-copyright`) | © 2026 Giulia Galizzi (jugacreator) | **© 2026 Giulia Galizzi (Jugacreator)** | ✅ approvato |
-| Ruolo di BLE BLE (`ble-ble.role`) | Motion Graphic | **Motion Designer** | ❓ da confermare |
+| Ruolo di BLE BLE (`ble-ble.role`) | Motion Graphic | **Motion Designer** | ✅ approvato |
 
 L'apostrofo di "I'm" resta quello tipografico (’), come oggi. Nella descrizione e nel titolo non conta il font: li scrive il browser o il motore di ricerca.
 
@@ -60,7 +60,7 @@ Un `<script type="application/ld+json">` scritto dal plugin che c'è già in `vi
 
 È il primo punto da cui Google legge i testi dei progetti, ma non vale come testo della pagina: per quello serve il §8.
 
-**Flower ha ancora i testi segnaposto** ("Placeholder text…", "Year / Role / Type") e non deve finire nei dati strutturati. Due strade:
+**Flower:** il 17/10 Giulia ha mandato una traccia del testo ("uno dei miei primi studi in TouchDesigner, una visual in loop che punta sul visivo; la ricerca va dall’immagine iniziale al movimento che smuove la texture e dissolve la forma"). Si va per la strada A, senza campo `draft`. Proposti `year` 2025 (il post Instagram è del 17/10/2025), `role` Visual Artist, `type` Personal project; il testo inglese si sceglie tra le bozze date in chat. Le due strade valutate:
 - **A (consigliata):** Giulia manda i testi veri e Flower entra come gli altri.
 - **B:** campo facoltativo `"draft": true` in `site.json` (e nello schema). Il progetto si vede sul sito come oggi, resta fuori dai dati strutturati, e la build lo segnala con un avviso. Si toglie quando arrivano i testi.
 
@@ -87,8 +87,8 @@ Vanno direttamente in `public/` come i video: non passano da `npm run media`, ch
 
 - **`robots.txt`**: tutto permesso, più `Sitemap: https://jugaspace.xyz/sitemap.xml`.
 - **`sitemap.xml`**: una sola URL, `https://jugaspace.xyz/`.
-- **`favicon.png`** (48×48) e **`apple-touch-icon.png`** (180×180): il segno del logo (fotogramma `logo-frames/0.png`) nero su un cerchio giallo `#EDFF00`, come al livello 0. Su fondo trasparente la favicon, su fondo crema l'icona Apple (iOS non tiene la trasparenza). Fatte una volta con sharp, ~1 e ~6 KB. Con `<link rel="icon">` Chrome non chiede più `/favicon.ico`, quindi nessuna richiesta fallita nello smoke test.
-- **`anteprima.jpg`** (1200×630, JPG perché non tutti i social leggono il WebP, ~100 KB): l'immagine dei link condivisi. Proposta: **il livello 0** (il logo giallo sul quaderno, con la firma), fotografato una volta con Playwright a 1200×630. Il sito non la scarica mai: la leggono solo i social e i motori di ricerca.
+- **`favicon.png`** (48×48) e **`apple-touch-icon.png`** (180×180): **il logo del livello 0 così com'è, col cerchio giallo disegnato a mano** (`logoScribble` + `logoFill`) e il segno nero (scelta di Giulia del 17/10). Si ricavano dalla stessa foto Playwright del livello 0, ritagliata sul `logoNode`. Fondo trasparente per la favicon, crema per l'icona Apple (iOS non tiene la trasparenza). Fatte una volta con sharp, ~1 e ~6 KB. Con `<link rel="icon">` Chrome non chiede più `/favicon.ico`, quindi nessuna richiesta fallita nello smoke test.
+- **`anteprima.jpg`** (1200×630, JPG perché non tutti i social leggono il WebP, ~100 KB): l'immagine dei link condivisi. Scelto (17/10): **il livello 0** (il logo giallo sul quaderno, con la firma), fotografato una volta con Playwright a 1200×630. Il sito non la scarica mai: la leggono solo i social e i motori di ricerca.
 
 Peso aggiunto per chi visita il sito: la favicon (~1 KB) e il JSON-LD nell'HTML (~3 KB, ~1 KB gzip).
 
