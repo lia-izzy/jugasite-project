@@ -3,10 +3,37 @@
   "title": "Contenuti di Juga Space",
   "description": "Categorie, About e progetti del sito. VS Code usa questo schema per suggerire i campi e segnalare gli errori mentre si scrive site.json; i controlli sui file (immagini e video che esistono davvero) li fa la build, in vite.config.js.",
   "type": "object",
-  "required": ["categories", "about", "projects"],
+  "required": ["site", "categories", "about", "projects"],
   "additionalProperties": false,
   "properties": {
     "$schema": { "type": "string" },
+    "site": {
+      "description": "Come il sito si presenta ai motori di ricerca e ai social: la build ne ricava titolo della scheda, descrizione, anteprima dei link, dati strutturati, robots.txt e sitemap.xml.",
+      "type": "object",
+      "required": ["name", "url", "title", "description", "image", "imageAlt", "person"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "description": "Il nome del sito.", "type": "string", "minLength": 1 },
+        "url": { "description": "L'indirizzo ufficiale, senza la barra finale.", "type": "string", "pattern": "^https://[^/]+$" },
+        "title": { "description": "Titolo della scheda e dei risultati di ricerca. Google ne mostra ~60 battute.", "type": "string", "minLength": 1, "maxLength": 70 },
+        "description": { "description": "La descrizione sotto il titolo nei risultati e nelle anteprime dei link. ~155 battute: oltre, la build avvisa.", "type": "string", "minLength": 1 },
+        "image": { "description": "L'immagine delle anteprime dei link (1200x630, JPG), in public/.", "type": "string", "pattern": "\\.(jpe?g|png)$" },
+        "imageAlt": { "description": "Descrizione dell'immagine dell'anteprima.", "type": "string", "minLength": 1 },
+        "person": {
+          "description": "Chi firma il sito, per i dati strutturati. I profili (sameAs) sono i link di About.",
+          "type": "object",
+          "required": ["name", "jobTitle", "city", "country"],
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "alternateName": { "description": "Altri nomi con cui la si cerca (handle).", "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "jobTitle": { "type": "string", "minLength": 1 },
+            "city": { "type": "string", "minLength": 1 },
+            "country": { "description": "Codice di due lettere (IT).", "type": "string", "pattern": "^[A-Z]{2}$" }
+          }
+        }
+      }
+    },
     "categories": {
       "description": "I cerchi del livello 1, in ordine: il primo sta in alto, gli altri seguono in senso orario.",
       "type": "array",
@@ -51,6 +78,7 @@
           },
           "image": { "description": "Nome del file in media-sorgenti/progetti/ (es. \"dune.jpg\"). Per i progetti con video è la copertina: il primo fotogramma del loop. Dopo averlo aggiunto: npm run media.", "type": "string", "pattern": "\\.(jpe?g|png)$" },
           "video": { "description": "Facoltativo: nome del loop in public/video/ (es. \"flower.mp4\"). In lettura sostituisce l'immagine.", "type": "string", "pattern": "\\.mp4$" },
+          "alt": { "description": "Facoltativo: descrizione dell'immagine, in inglese, per i lettori di schermo e i motori di ricerca (es. \"An orange flower glowing among dark grass\"). Senza, vale il titolo.", "type": "string", "minLength": 1 },
           "links": {
             "description": "Facoltativi: link in fondo al post-it, su una riga.",
             "type": "array",

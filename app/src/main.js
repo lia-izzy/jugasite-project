@@ -263,7 +263,8 @@ const READ_CONTENT = Object.fromEntries(Object.entries(site.projects).map(([id, 
   title: p.title,
   meta: [p.year, p.role, p.type].filter(Boolean).join(' · '),
   body: p.text,
-  links: p.links
+  links: p.links,
+  alt: p.alt || p.title
 }]));
 
 // logo: 12 frame estratti dalla gif (playback ricronometrabile, impossibile su una <img> gif)
@@ -777,6 +778,7 @@ function videoDi(file){
     v.setAttribute('disablepictureinpicture', '');
     v.style.display = 'none';
     v.poster = mediaHref(file); // la copertina: identica alla thumb in volo
+    v.setAttribute('aria-label', READ_CONTENT[file].alt);
     v.src = VIDEO[file];
     // tocco o clic: zoom (da tastiera c'è il pulsante #read-zoom)
     v.addEventListener('click', alternaZoom);
@@ -925,7 +927,7 @@ function setPanel(n, i){
     if(readVideo.currentTime) readVideo.currentTime = 0;
   } else {
     readImg.src = mediaHref(file);
-    readImg.alt = c.title; // PROVA accessibilità: l'immagine in lettura ha un nome
+    readImg.alt = c.alt; // la descrizione da site.json (alt), o il titolo se manca
   }
   // aspect-ratio noto -> il box del media ha altezza certa anche prima del
   // load: le misure (inRect dello swap, rect d'arrivo dell'ingresso) sono stabili.

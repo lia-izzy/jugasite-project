@@ -1,9 +1,24 @@
 {
   "$schema": "./site.schema.json",
+  "site": {
+    "name": "Juga Space",
+    "url": "https://jugaspace.xyz",
+    "title": "Juga Space | Giulia Galizzi | Creative Technologist",
+    "description": "Juga Space is the portfolio of Giulia Galizzi, creative technologist based in Bergamo: audio-reactive visuals in TouchDesigner, VJ sets, motion design.",
+    "image": "anteprima.jpg",
+    "imageAlt": "The hand-drawn yellow Juga Space logo on a notebook page, with the signature Giulia Galizzi, Creative Technologist",
+    "person": {
+      "name": "Giulia Galizzi",
+      "alternateName": ["Jugacreator", "juga.creator"],
+      "jobTitle": "Creative Technologist",
+      "city": "Bergamo",
+      "country": "IT"
+    }
+  },
   "categories": [
     { "id": "vj",    "name": "VJ",    "projects": ["game-over", "dancers-map", "vtwo"] },
     { "id": "image", "name": "Image", "projects": ["planet-rock", "dune", "flower"] },
-    { "id": "sign",  "name": "Sign",  "projects": ["ble-ble"] }
+    { "id": "motion", "name": "Motion", "projects": ["ble-ble"] }
   ],
   "about": { "name": "About", "project": "giulia" },
   "projects": {
@@ -12,6 +27,7 @@
       "year": "2025", "role": "Visual Artist", "type": "Personal project",
       "text": ["Audio-reactive music video: a track composed in Ableton becomes motion in TouchDesigner. A dynamic, almost video-game aesthetic."],
       "image": "game-over.jpg", "video": "game-over.mp4",
+      "alt": "Black-and-white kaleidoscope of glowing lines, a frame from the Game Over music video",
       "links": [{ "label": "View project", "url": "https://www.instagram.com/reel/DSTNkrLgodj/" }]
     },
     "dancers-map": {
@@ -19,6 +35,7 @@
       "year": "2025", "role": "Visual Artist", "type": "Collaborative project",
       "text": ["Video research on body, sound and digital space: in TouchDesigner the dance reacts to the music, and the gesture changes nature and warps."],
       "image": "dancers-map.jpg", "video": "dancers-map.mp4",
+      "alt": "A dancer’s body warped into red, yellow and black shapes, a frame from Dancers Map",
       "links": [{ "label": "View project", "url": "https://www.instagram.com/reel/DQPSbrnAnQV/" }]
     },
     "vtwo": {
@@ -26,6 +43,7 @@
       "year": "2026", "role": "Visual Artist", "type": "Personal project",
       "text": ["Born from Game Over’s minimal concept: a white, contemplative version for ambient tracks, then a version two of my own, strobing, on a mobygratis track."],
       "image": "vtwo.jpg", "video": "vtwo.mp4",
+      "alt": "Mirrored cyan and magenta chevrons on white, a frame from VTwo",
       "links": [{ "label": "View project", "url": "https://www.instagram.com/reel/DWY6r13jpSg/" }]
     },
     "planet-rock": {
@@ -33,32 +51,37 @@
       "year": "2025", "role": "Visual Artist", "type": "Collaborative project",
       "text": ["Footage of a mountain stream turns into dreamy, acid clips, full of glitches and distortions in TouchDesigner. A look at alternate realities."],
       "image": "planet-rock.jpg", "video": "planet-rock.mp4",
+      "alt": "A mountain stream turned into psychedelic glitch contours in blue, red and yellow",
       "links": [{ "label": "View project", "url": "https://www.instagram.com/p/DQh5YNHCIM4/" }]
     },
     "dune": {
       "title": "Dune",
       "year": "2025", "role": "Graphic Designer", "type": "Personal project",
       "text": ["A cover for Dune, born from a failed analog shot that recalls desert dunes. Black and white and Photoshop: the mistake becomes the story."],
-      "image": "dune.jpg"
+      "image": "dune.jpg",
+      "alt": "Book mockup with a Dune cover: an orange dune under a violet sky, from a failed analog shot"
     },
     "flower": {
       "title": "Flower",
-      "year": "Year", "role": "Role", "type": "Type",
-      "text": ["Placeholder text: the project description goes here, what it is, how it is made and what comes out of it."],
+      "year": "2025", "role": "Visual Artist", "type": "Personal project",
+      "text": ["One of my first TouchDesigner studies: a looping visual about pure image. Motion stirs the texture of the source picture until the form itself dissolves."],
       "image": "flower.jpg", "video": "flower.mp4",
+      "alt": "An orange flower glowing among dark grass, a frame from Flower",
       "links": [{ "label": "View project", "url": "https://www.instagram.com/p/DP6xNkwCLXl/" }]
     },
     "ble-ble": {
       "title": "BLE BLE",
-      "year": "2026", "role": "Motion Graphic", "type": "Case study",
+      "year": "2026", "role": "Motion Designer", "type": "Case study",
       "text": ["Ad campaign for BLE, an alternative music event: in TouchDesigner the sound warps the logo. A motion loop for the city, reels and socials."],
       "image": "ble-ble.jpg", "video": "ble-ble.mp4",
+      "alt": "The word BLE repeated in black on neon yellow, warped by sound",
       "links": [{ "label": "View project", "url": "https://www.instagram.com/p/DXZUPAdF88N/" }]
     },
     "giulia": {
-      "title": "Giulia",
-      "text": ["I’m Giulia, a multimedia creative: websites, audio-reactive visuals, photo and video, between hand, digital and AI."],
+      "title": "Hello world!",
+      "text": ["I’m Giulia Galizzi, a creative technologist based in Bergamo: websites, audio-reactive visuals, photo and video, between hand, digital and AI."],
       "image": "giulia.jpg",
+      "alt": "Black-and-white portrait of Giulia Galizzi in front of a wall of fashion magazine cutouts",
       "links": [
         { "label": "Instagram", "url": "https://www.instagram.com/juga.creator/" },
         { "label": "LinkedIn",  "url": "https://www.linkedin.com/in/giulia-galizzi-b16694274/" }

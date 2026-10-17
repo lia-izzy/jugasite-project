@@ -15,6 +15,11 @@ test.describe('percorso completo', () => {
     page.on('requestfailed', req => failedRequests.push(`${req.url()} — ${req.failure()?.errorText}`));
 
     await page.goto('/');
+    // SEO (spec 2026-10-17-seo-di-base.md): la testa scritta dalla build da site.json
+    await expect(page).toHaveTitle('Juga Space | Giulia Galizzi | Creative Technologist');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://jugaspace.xyz/');
+    const ld = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+    expect(ld['@graph'].find(n => n['@type'] === 'Person').address.addressLocality).toBe('Bergamo');
     const stage = page.locator('#stage');
     await expect(stage).toBeVisible();
     await page.screenshot({ path: `test-results/screenshots/${testInfo.project.name}-0-logo.png` });
