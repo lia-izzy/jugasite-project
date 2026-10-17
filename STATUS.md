@@ -78,7 +78,7 @@ Piano di riferimento: `docs/superpowers/specs/2026-07-25-setup-progetto-design.m
 - **Pubblicazione col collegamento diretto di Cloudflare al repo GitHub**, non con GitHub Action + Wrangler: cambia la spec madre (§7). Niente segreti né file YAML né `wrangler.jsonc`. È un **Worker con sole risorse statiche, `jugacreator`** (non un progetto Pages): directory radice `/app`, comando di generazione `npm run build`, comando di distribuzione `npx wrangler deploy --name jugacreator --assets ./dist …`, ramo di produzione `main`, `NODE_VERSION` 22, cache di generazione attiva. Conseguenza accettata: lo smoke test non blocca la pubblicazione, si lancia in locale (`npm test` in `app/`) prima del push.
 - **Niente anteprime dei rami, per ora (06/10):** si pubblica solo `main`, il controllo si fa sul sito online. Per attivarle: in "Controllo ramificazione" le build dei rami non di produzione, con `npx wrangler versions upload --name jugacreator --assets ./dist` (stesse opzioni del comando di distribuzione), e gli URL di anteprima in "Domini e route".
 - **Ordine fino al lancio (04/10):** post-it in `app/` → peso → pubblicazione; le attività 3-5 (config, motore, `/studio`) e TypeScript vengono dopo il lancio.
-- **Nessun dominio proprio, per ora**: il sito sta all'indirizzo `workers.dev` del Worker `jugacreator`. La protezione di `/studio` si configura quando il dominio arriva. Sull'account c'è anche un Worker `jugaspace`, da chiarire se serve o va cancellato.
+- **Dominio: `jugaspace.xyz`** (17/10), comprato su Cloudflare, attivo e unico dominio: risponde già col sito. `www.jugaspace.xyz` non risponde. L’indirizzo `workers.dev` del Worker `jugacreator` resta raggiungibile. Da controllare a quale Worker è collegato il dominio: sull’account c’è anche un Worker `jugaspace`, da chiarire se serve o va cancellato. La protezione di `/studio` si configura col dominio.
 - **Nome del sito: Juga Space** (17/10), da GIUlia GAlizzi. "jugacreator" / "juga.creator" è solo l’handle di Instagram e della Gmail, non il nome del sito. Giulia è di **Bergamo**: va nei testi (About, descrizione per i motori di ricerca).
 - **Il sito è in inglese** (30/09). Codice, commenti, commit e documentazione restano in italiano.
 - **Branch: `main` più al massimo un branch di lavoro alla volta**, cancellato (anche su GitHub) appena unito a `main`. Nessun branch aperto.
@@ -97,7 +97,7 @@ Nessuno aperto in `app/`. Le criticità di design aperte sono nella scheda qui s
 
 1. **Controllare il sito online** (pulsante "Visita" del Worker `jugacreator`): i tre livelli, un video, lo zoom, la mail, il trascinamento col dito e i nomi dei satelliti, su desktop e su un iPhone e un iPad veri (il tocco è stato collaudato solo in emulazione). Se la build su Cloudflare è fallita, il log sta in Distribuzioni. Sul telefono in particolare lo scroll al livello 2: se va ancora a scatti, il passo dopo è ridurre i ricalcoli dell'impaginazione per fotogramma (~12 al livello 2) e l'area SVG ridipinta.
 2. Sul telefono vero: il post-it (entrata e scambio tra thumb) e il logo, chiudendo About più volte (il cerchio giallo vuoto non si riproduceva in emulazione).
-3. Decidere cosa fare del Worker `jugaspace`.
+3. Decidere cosa fare del Worker `jugaspace`. **SEO di base**: spec `docs/superpowers/specs/2026-10-17-seo-di-base.md`, in attesa di conferma.
 4. Contenuti veri per Flower.
 5. Dopo il lancio: rimandare il caricamento delle immagini dei progetti (oggi ~330 KB all'avvio), poi le attività 3-5; anteprime dei rami se serviranno.
 
